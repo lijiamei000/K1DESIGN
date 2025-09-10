@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, LeftOutlined, RightOutlined, StarFilled, StarOutlined, DeleteOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, DeleteOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
 import LabelInput from '@/components/LabelInput';
@@ -10,20 +10,7 @@ import type { UploadFile, UploadProps } from 'antd';
 import ReactECharts from 'echarts-for-react';
 import { RiFileCopyLine, RiFullscreenLine } from "@remixicon/react";
 
-// 置信度星星组件
-const ConfidenceStars: React.FC<{ level: number }> = ({ level }) => {
-    return (
-        <div style={{ display: 'flex', gap: '2px' }}>
-            {[1, 2, 3].map((star) => (
-                star <= level ? (
-                    <StarFilled key={star} style={{ color: '#faad14', fontSize: 16 }} />
-                ) : (
-                    <StarOutlined key={star} style={{ color: '#d9d9d9', fontSize: 16 }} />
-                )
-            ))}
-        </div>
-    );
-};
+
 
 // 自定义波浪移动loading组件
 const WaveLoading: React.FC<{ size?: number; color?: string }> = ({ size = 12, color = '#1890ff' }) => {
@@ -104,7 +91,7 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const [feedbackVisible, setFeedbackVisible] = useState(false);
     const [feedbackForm] = Form.useForm();
     const [fileList, setFileList] = useState<UploadFile[]>([]);
-    const carouselRef = useRef<any>(null);
+
 
     const [attackTraceLoading, setAttackTraceLoading] = useState(true);
     const [fingerprintLoading, setFingerprintLoading] = useState(false);
@@ -116,9 +103,9 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const [subdomainsLoading, setSubdomainsLoading] = useState(false);
 
     const [overviewFieldsLoading, setOverviewFieldsLoading] = useState(true);
-    const [currentSlide, setCurrentSlide] = useState(0);
+
     const [communicationModalVisible, setCommunicationModalVisible] = useState(false);
-    const [currentVendor, setCurrentVendor] = useState<string>('');
+    const [currentVendor] = useState<string>('');
     const [virusFamilyModalVisible, setVirusFamilyModalVisible] = useState(false);
     const [currentVirusFamily, setCurrentVirusFamily] = useState<string>('');
     const [threatTypeModalVisible, setThreatTypeModalVisible] = useState(false);
@@ -1298,10 +1285,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         ]
     };
 
-    const handleVendorSampleClick = (vendor: string) => {
-        setCurrentVendor(vendor);
-        setCommunicationModalVisible(true);
-    };
+
 
     const handleVirusFamilyClick = (familyName: string) => {
         setCurrentVirusFamily(familyName);

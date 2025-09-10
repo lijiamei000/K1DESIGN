@@ -1,12 +1,13 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Carousel } from 'antd';
-import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, CopyOutlined, GlobalOutlined, ApiOutlined, LeftOutlined, RightOutlined, UpOutlined, DownOutlined, CalendarOutlined, LinkOutlined } from '@ant-design/icons';
+import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, CopyOutlined, GlobalOutlined, ApiOutlined, LeftOutlined, RightOutlined, UpOutlined, DownOutlined, CalendarOutlined, LinkOutlined, DownloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
+import EvidenceFlow from '@/components/EvidenceFlow';
 import { useNavigate } from 'react-router-dom';
 
 // 2. 类型定义
@@ -1818,6 +1819,24 @@ const ExternalLogs: React.FC = () => {
                                         <div>
                                             {tabContents[activeTraceTab as keyof typeof tabContents]}
                                         </div>
+                                    </Card>
+
+                                    {/* 受控主机取证详情卡片 */}
+                                    <Card 
+                                        title="受控主机取证详情"
+                                        extra={
+                                            <Button 
+                                                icon={<DownloadOutlined />}
+                                                onClick={() => {
+                                                    console.log('下载受控主机取证报告');
+                                                    // 实际项目中会调用API下载整体取证报告
+                                                }}
+                                            >
+                                                下载取证报告
+                                            </Button>
+                                        }
+                                    >
+                                        <EvidenceFlow />
                                     </Card>
                                 </Space>
                             ),

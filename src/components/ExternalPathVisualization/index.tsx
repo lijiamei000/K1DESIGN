@@ -127,11 +127,6 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
               <Typography.Text copyable style={{ fontSize: '14px' }}>
                 {victimInfo.ip}
               </Typography.Text>
-              {victimInfo.isForeign && (
-                <Tag className={styles.foreignTag}>
-                  出境流量
-                </Tag>
-              )}
             </Space>
           </div>
         </div>
