@@ -33,6 +33,7 @@ import SyslogConfig from './pages/SyslogConfig';
 import Backup from './pages/Backup';
 import UpgradeManagement from './pages/UpgradeManagement';
 import UnderDevelopment from './pages/UnderDevelopment';
+import ExternalPolicy from './pages/ExternalPolicy';
 import MaintenanceTools from './pages/MaintenanceTools';
 // Set dayjs locale
 dayjs.locale('zh-cn');
@@ -78,6 +79,7 @@ const App: React.FC = () => {
             <Route path="false-positive" element={<FalsePositive />} />
 
             {/* 策略配置 */}
+            <Route path="external-policy" element={<ExternalPolicy />} />
             <Route path="password-policy" element={<PasswordPolicy />} />
             <Route path="blackwhite-list" element={<BlackWhiteList />} />
             <Route path="anti-mapping-strategy" element={<AntiMappingStrategy />} />

@@ -202,7 +202,7 @@ const generateMockData = (): AttackLog[] => {
     const getRandomDomain = () => `${Math.random().toString(36).substring(7)}.example.com`;
 
     const targetTypes = TARGET_TYPES;
-    const hitTypes = ['情报命中', '规则命中', 'AI检测', '行为分析'];
+    const hitTypes = ['IP情报', 'URL情报', '域名情报'];
 
     const getRandomUserAgent = () => {
         const userAgents = [
@@ -226,9 +226,17 @@ const generateMockData = (): AttackLog[] => {
     };
 
     return Array.from({ length: 100 }, (_, index) => {
-        // 确保第一条是DNS请求
         const isFirstRecord = index === 0;
         const protocol = isFirstRecord ? 'dns' : getRandomItem(['http', 'https', 'dns', 'tcp', 'udp']);
+        
+        let destinationIpValue = '';
+        let nextHopDnsValue = '';
+
+        if (Math.random() > 0.5) {
+            destinationIpValue = getRandomIp();
+        } else {
+            nextHopDnsValue = getRandomIp();
+        }
 
         return {
             key: String(index + 1),
@@ -236,8 +244,8 @@ const generateMockData = (): AttackLog[] => {
             controlledHost: getRandomIp(),
             sourcePort: String(getRandomNumber(1024, 65535)),
             externalDomain: getRandomDomain(),
-            nextHopDns: getRandomIp(),
-            destinationIp: getRandomIp(),
+            nextHopDns: nextHopDnsValue,
+            destinationIp: destinationIpValue,
             destinationPort: String(getRandomNumber(1, 65535)),
             targetType: getRandomItem(targetTypes),
             hitType: getRandomItem(hitTypes),
@@ -358,7 +366,7 @@ const generateMockData = (): AttackLog[] => {
 };
 
 const FILTER_OPTIONS = {
-    hitType: ['情报命中', '规则命中', 'AI检测', '行为分析'],
+    hitType: ['IP情报', 'URL情报', '域名情报'],
     action: MOCK_DATA_CONFIG.actions,
     targetType: TARGET_TYPES,
     threatLevel: MOCK_DATA_CONFIG.threatLevels,
@@ -448,27 +456,30 @@ const ExternalLogs: React.FC = () => {
         addToFavorites: (ip: string, type: 'attack' | 'target') => void,
         setSelectedLog: (log: any) => void
     ) => {
-        const renderIpColumn = (ip: string, type: 'attack' | 'target', showStar = true, showAssetTag = false) => (
-            <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                {showStar && (
-                    <Button
-                        type="link"
-                        style={{ padding: 0, minWidth: 32, marginRight: 8 }}
-                        icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            addToFavorites(ip, type);
-                        }}
-                    />
-                )}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                    <Typography.Text copyable style={{ margin: 0 }}>
-                        {ip}
-                    </Typography.Text>
-                    {showAssetTag && <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>}
+        const renderIpColumn = (ip: string, type: 'attack' | 'target', showStar = true, showAssetTag = false) => {
+            if (!ip) return '-';
+            return (
+                <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                    {showStar && (
+                        <Button
+                            type="link"
+                            style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                            icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                addToFavorites(ip, type);
+                            }}
+                        />
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                        <Typography.Text copyable style={{ margin: 0 }}>
+                            {ip}
+                        </Typography.Text>
+                        {showAssetTag && <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>}
+                    </div>
                 </div>
-            </div>
-        );
+            );
+        }
 
         return [
             {
@@ -482,27 +493,30 @@ const ExternalLogs: React.FC = () => {
                 dataIndex: 'controlledHost',
                 width: 280,
                 render: (ip: string) => {
-                    const renderIpWithLink = (ip: string, type: 'attack' | 'target', showStar = true, showAssetTag = false) => (
-                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                            {showStar && (
-                                <Button
-                                    type="link"
-                                    style={{ padding: 0, minWidth: 32, marginRight: 8 }}
-                                    icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        addToFavorites(ip, type);
-                                    }}
-                                />
-                            )}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                                <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
-                                    {ip}
-                                </Typography.Link>
-                                {showAssetTag && <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>}
+                    const renderIpWithLink = (ip: string, type: 'attack' | 'target', showStar = true, showAssetTag = false) => {
+                        if (!ip) return '-';
+                        return (
+                            <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                {showStar && (
+                                    <Button
+                                        type="link"
+                                        style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                                        icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            addToFavorites(ip, type);
+                                        }}
+                                    />
+                                )}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                                    <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
+                                        {ip}
+                                    </Typography.Link>
+                                    {showAssetTag && <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>}
+                                </div>
                             </div>
-                        </div>
-                    );
+                        );
+                    }
                     return renderIpWithLink(ip, 'attack', true, true);
                 },
             },
@@ -535,27 +549,18 @@ const ExternalLogs: React.FC = () => {
                 dataIndex: 'destinationIp',
                 width: 240,
                 ellipsis: true,
-                render: (ip: string) => (
-                    <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                            <Typography.Text copyable style={{ margin: 0 }}>
-                                {ip}
-                            </Typography.Text>
-                            {Math.random() > 0.5 && (
-                                <Tag
-                                    style={{
-                                        color: '#722ed1',
-                                        backgroundColor: 'rgba(114, 46, 209, 0.1)',
-                                        border: 'none',
-                                        whiteSpace: 'nowrap'
-                                    }}
-                                >
-                                    出境流量
-                                </Tag>
-                            )}
+                render: (ip: string) => {
+                    if (!ip) return '-';
+                    return (
+                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                                <Typography.Text copyable style={{ margin: 0 }}>
+                                    {ip}
+                                </Typography.Text>
+                            </div>
                         </div>
-                    </div>
-                ),
+                    );
+                },
             },
             {
                 title: '目的端口',
