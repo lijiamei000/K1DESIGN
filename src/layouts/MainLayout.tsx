@@ -7,7 +7,6 @@ import {
     AlertOutlined,
     GlobalOutlined,
     KeyOutlined,
-    RadarChartOutlined,
     EyeInvisibleOutlined,
     SettingOutlined,
     FileOutlined,
@@ -16,7 +15,6 @@ import {
     LogoutOutlined,
     LockOutlined,
     InfoCircleOutlined,
-    CloudUploadOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelRangePicker from '@/components/LabelRangePicker';
@@ -87,36 +85,36 @@ const MainLayout = () => {
             icon: <KeyOutlined />,
             label: '弱口令登录告警',
         },
-        {
-            key: 'anti-mapping',
-            icon: <RadarChartOutlined />,
-            label: '反测绘监测告警',
-            children: [
-                {
-                    key: 'anti-mapping-logs',
-                    label: '反测绘日志',
-                },
-                {
-                    key: 'anti-mapping-sources',
-                    label: '测绘源分析',
-                },
-                {
-                    key: 'anti-mapping-assets',
-                    label: '测绘资产分析',
-                },
-            ],
-        },
-        {
-            key: 'outbound-traffic',
-            icon: <CloudUploadOutlined />,
-            label: '出境流量告警',
-            children: [
-                {
-                    key: 'outbound-logs',
-                    label: '出境流量日志',
-                },
-            ],
-        },
+        // {
+        //     key: 'anti-mapping',
+        //     icon: <RadarChartOutlined />,
+        //     label: '反测绘监测告警',
+        //     children: [
+        //         {
+        //             key: 'anti-mapping-logs',
+        //             label: '反测绘日志',
+        //         },
+        //         {
+        //             key: 'anti-mapping-sources',
+        //             label: '测绘源分析',
+        //         },
+        //         {
+        //             key: 'anti-mapping-assets',
+        //             label: '测绘资产分析',
+        //         },
+        //     ],
+        // },
+        // {
+        //     key: 'outbound-traffic',
+        //     icon: <CloudUploadOutlined />,
+        //     label: '出境流量告警',
+        //     children: [
+        //         {
+        //             key: 'outbound-logs',
+        //             label: '出境流量日志',
+        //         },
+        //     ],
+        // },
         {
             key: 'threat-intelligence',
             icon: <InfoCircleOutlined />,
@@ -284,9 +282,10 @@ const MainLayout = () => {
 
     const handleUserMenuClick = ({ key }: { key: string }) => {
         if (key === 'logout') {
-            console.log('logout clicked');
+            sessionStorage.removeItem('isLoggedIn');
+            navigate('/login');
         } else if (key === 'change-password') {
-            console.log('change-password clicked');
+            navigate('/password-policy');
         }
     };
 

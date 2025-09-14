@@ -226,8 +226,14 @@ const generateMockData = (): AttackLog[] => {
     };
 
     return Array.from({ length: 100 }, (_, index) => {
-        const isFirstRecord = index === 0;
-        const protocol = isFirstRecord ? 'dns' : getRandomItem(['http', 'https', 'dns', 'tcp', 'udp']);
+        const hitType = getRandomItem(hitTypes);
+        let protocol;
+
+        if (hitType === 'IP情报') {
+            protocol = getRandomItem(['tcp', 'udp']);
+        } else { // URL情报 or 域名情报
+            protocol = getRandomItem(['http', 'https', 'dns']);
+        }
         
         let destinationIpValue = '';
         let nextHopDnsValue = '';
@@ -248,7 +254,7 @@ const generateMockData = (): AttackLog[] => {
             destinationIp: destinationIpValue,
             destinationPort: String(getRandomNumber(1, 65535)),
             targetType: getRandomItem(targetTypes),
-            hitType: getRandomItem(hitTypes),
+            hitType: hitType,
             threatLevel: getRandomItem(MOCK_DATA_CONFIG.threatLevels),
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
@@ -1272,7 +1278,7 @@ const ExternalLogs: React.FC = () => {
                                                 ip: selectedLog?.controlledHost || '',
                                             }}
                                             victimInfo={{
-                                                ip: selectedLog?.destinationIp || '',
+                                                ip: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
                                                 isForeign: true,
                                             }}
                                             protocol={selectedLog?.requestInfo?.protocol?.toUpperCase() || 'HTTP'}
@@ -1282,7 +1288,7 @@ const ExternalLogs: React.FC = () => {
                                         />
                                     </Card>
 
-                                    {(selectedLog?.dnsResponse || selectedLog?.requestInfo?.protocol === 'dns') && (
+                                    {selectedLog?.requestInfo?.protocol === 'dns' && (
                                         <Card title="DNS响应">
                                             <Tabs
                                                 items={[
@@ -1386,7 +1392,18 @@ const ExternalLogs: React.FC = () => {
                                         </Card>
                                     )}
 
-                                    {selectedLog?.requestInfo && (
+                                    {selectedLog?.requestInfo?.protocol === 'https' && (
+                                        <Card title="SNI扩展信息">
+                                            <Descriptions bordered column={1} size="small">
+                                                <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
+                                                <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
+                                                <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
+                                                <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
+                                            </Descriptions>
+                                        </Card>
+                                    )}
+
+                                    {selectedLog?.requestInfo?.protocol === 'http' && selectedLog?.requestInfo && (
                                         <Card title="请求信息">
                                             <Tabs
                                                 items={[
@@ -1428,7 +1445,7 @@ const ExternalLogs: React.FC = () => {
                                         </Card>
                                     )}
 
-                                    {selectedLog?.responseInfo && (
+                                    {selectedLog?.requestInfo?.protocol === 'http' && selectedLog?.responseInfo && (
                                         <Card title="响应信息">
                                             <Tabs
                                                 items={[

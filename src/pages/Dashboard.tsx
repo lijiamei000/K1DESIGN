@@ -1,9 +1,9 @@
-import { Card, Row, Col, Space, Tooltip } from 'antd';
+import { Card, Row, Col, Space } from 'antd';
 import {
     AlertOutlined, GlobalOutlined,
     DesktopOutlined, TeamOutlined, BugOutlined,
     SecurityScanOutlined,
-    RiseOutlined, RightOutlined, ExclamationCircleOutlined
+    RiseOutlined, RightOutlined
 } from '@ant-design/icons';
 import ReactECharts from 'echarts-for-react';
 import { useNavigate } from 'react-router-dom';
@@ -910,6 +910,14 @@ const Dashboard = () => {
                                     trendType: 'up'
                                 },
                                 {
+                                    title: 'APT情报',
+                                    value: mockData.securityData.aptGroups,
+                                    icon: <TeamOutlined />,
+                                    color: '#722ed1',
+                                    trend: '0%',
+                                    trendType: 'stable'
+                                },
+                                {
                                     title: '黑名单',
                                     value: mockData.securityData.blacklist,
                                     icon: <SecurityScanOutlined />,
@@ -918,49 +926,15 @@ const Dashboard = () => {
                                     trendType: 'down'
                                 },
                                 {
-                                    title: (
-                                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                            反测绘目标
-                                            <Tooltip title="可识别测绘，爬虫，扫描器等的数量">
-                                                <ExclamationCircleOutlined
-                                                    style={{
-                                                        fontSize: '14px',
-                                                        color: 'rgba(0,0,0,0.45)',
-                                                        cursor: 'help'
-                                                    }}
-                                                />
-                                            </Tooltip>
-                                        </span>
-                                    ),
+                                    title: '白名单',
                                     value: mockData.securityData.zeroOneDayVulns,
                                     icon: <BugOutlined />,
                                     color: '#ff4d4f',
                                     trend: '+8%',
                                     trendType: 'up'
                                 },
-                                {
-                                    title: (
-                                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                            APT组织
-                                            <Tooltip title="可识别APT组织的情报数量">
-                                                <ExclamationCircleOutlined
-                                                    style={{
-                                                        fontSize: '14px',
-                                                        color: 'rgba(0,0,0,0.45)',
-                                                        cursor: 'help'
-                                                    }}
-                                                />
-                                            </Tooltip>
-                                        </span>
-                                    ),
-                                    value: mockData.securityData.aptGroups,
-                                    icon: <TeamOutlined />,
-                                    color: '#722ed1',
-                                    trend: '0%',
-                                    trendType: 'stable'
-                                },
                             ].map((item, index) => (
-                                <Col span={index < 2 ? 12 : 12} key={index}>
+                                <Col span={12} key={index}>
                                     <div style={{
                                         background: `linear-gradient(135deg, ${item.color}08, ${item.color}02)`,
                                         borderRadius: '12px',

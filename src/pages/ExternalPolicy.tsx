@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form, Select } from 'antd';
+import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form } from 'antd';
 import { ExclamationCircleOutlined, PlusOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
@@ -55,10 +55,10 @@ const ExternalPolicy: React.FC = () => {
         },
     ]);
 
-    const [customUrlData, setCustomUrlData] = useState<CustomUrlData[]>([
+    const [customUrlData] = useState<CustomUrlData[]>([
         { key: '1', url: 'http://example.com/malicious', description: '恶意软件下载地址' }
     ]);
-    const [customIpData, setCustomIpData] = useState<CustomIpData[]>([
+    const [customIpData] = useState<CustomIpData[]>([
         { key: '1', ip: '1.2.3.4', description: 'C&C服务器' }
     ]);
 
@@ -172,9 +172,9 @@ const ExternalPolicy: React.FC = () => {
     const policyColumns = [
         { title: '策略名称', dataIndex: 'policyName', key: 'policyName' },
         { title: '资产分组', dataIndex: 'assetGroup', key: 'assetGroup' },
-        { 
-            title: '情报源设置', 
-            dataIndex: 'intelligenceSource', 
+        {
+            title: '情报源设置',
+            dataIndex: 'intelligenceSource',
             key: 'intelligenceSource',
             render: (sources: string[]) => {
                 if (!Array.isArray(sources)) return '';
