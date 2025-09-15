@@ -8,7 +8,7 @@ import LabelTextArea from '@/components/LabelTextArea';
 interface PolicyData {
     key: string;
     policyName: string;
-    assetGroup: string;
+    assetGroup: string[];
     intelligenceSource: string[];
     action: string;
     description: string;
@@ -36,7 +36,8 @@ const tabList = [
 
 const intelSourceOptions = [
     { label: '公有情报源', value: 'public' },
-    { label: '自定义情报', value: 'custom' },
+    { label: '自定义外联URL', value: 'custom_url' },
+    { label: '自定义外联IP', value: 'custom_ip' },
 ];
 
 const ExternalPolicy: React.FC = () => {
@@ -47,7 +48,7 @@ const ExternalPolicy: React.FC = () => {
         {
             key: '1',
             policyName: '默认外联检测策略',
-            assetGroup: '所有资产',
+            assetGroup: ['所有资产'],
             intelligenceSource: ['public'],
             action: '阻断',
             description: '系统默认的外联检测策略',
@@ -74,9 +75,9 @@ const ExternalPolicy: React.FC = () => {
         });
         setPolicyData(newData);
         if (checked) {
-            message.success(`${record.policyName}已启用`);
+            message.success(`${record.policyName} 已启用`);
         } else {
-            message.warning(`${record.policyName}已禁用`);
+            message.warning(`${record.policyName} 已禁用`);
         }
     };
 
@@ -90,7 +91,7 @@ const ExternalPolicy: React.FC = () => {
         setEditingPolicy(record);
         form.setFieldsValue({
             policyName: record.policyName,
-            assetGroup: assetGroupOptions.find(option => option.label === record.assetGroup)?.value,
+            assetGroup: record.assetGroup.map(label => assetGroupOptions.find(option => option.label === label)?.value).filter(Boolean),
             intelligenceSource: record.intelligenceSource,
             action: actionOptions.find(option => option.label === record.action)?.value,
             description: record.description,
@@ -120,7 +121,9 @@ const ExternalPolicy: React.FC = () => {
     };
 
     const handleAdd = (values: any) => {
-        const assetGroupLabel = assetGroupOptions.find(option => option.value === values.assetGroup)?.label || '';
+        const assetGroupLabels = (values.assetGroup || []).map((value: string) =>
+            assetGroupOptions.find(option => option.value === value)?.label || ''
+        ).filter(Boolean);
         const actionLabel = actionOptions.find(option => option.value === values.action)?.label || '';
 
         if (editingPolicy) {
@@ -129,7 +132,7 @@ const ExternalPolicy: React.FC = () => {
                     return {
                         ...item,
                         policyName: values.policyName,
-                        assetGroup: assetGroupLabel,
+                        assetGroup: assetGroupLabels,
                         intelligenceSource: values.intelligenceSource,
                         action: actionLabel,
                         description: values.description || '',
@@ -142,7 +145,7 @@ const ExternalPolicy: React.FC = () => {
         } else {
             const newPolicy: Omit<PolicyData, 'key' | 'status'> & { key?: string; status?: boolean } = {
                 policyName: values.policyName,
-                assetGroup: assetGroupLabel,
+                assetGroup: assetGroupLabels,
                 intelligenceSource: values.intelligenceSource,
                 action: actionLabel,
                 description: values.description || '',
@@ -171,7 +174,12 @@ const ExternalPolicy: React.FC = () => {
 
     const policyColumns = [
         { title: '策略名称', dataIndex: 'policyName', key: 'policyName' },
-        { title: '资产分组', dataIndex: 'assetGroup', key: 'assetGroup' },
+        {
+            title: '资产分组',
+            dataIndex: 'assetGroup',
+            key: 'assetGroup',
+            render: (groups: string[]) => (Array.isArray(groups) ? groups.join(', ') : ''),
+        },
         {
             title: '情报源设置',
             dataIndex: 'intelligenceSource',
@@ -299,7 +307,7 @@ const ExternalPolicy: React.FC = () => {
                         <LabelInput label="策略名称" required placeholder="请输入策略名称" />
                     </Form.Item>
                     <Form.Item name="assetGroup">
-                        <LabelSelect label="资产分组" placeholder="请选择资产分组" options={assetGroupOptions} />
+                        <LabelSelect label="资产分组" mode="multiple" placeholder="请选择资产分组" options={assetGroupOptions} />
                     </Form.Item>
                     <Form.Item name="intelligenceSource">
                         <LabelSelect
@@ -310,7 +318,13 @@ const ExternalPolicy: React.FC = () => {
                         />
                     </Form.Item>
                     <Form.Item name="action" rules={[{ required: true, message: '请选择处理动作' }]}>
-                        <LabelSelect label="处理动作" required placeholder="请选择处理动作" options={actionOptions} />
+                        <LabelSelect
+                            label="处理动作"
+                            required
+                            placeholder="请选择处理动作"
+                            options={actionOptions}
+                            tooltip="如果策略存在冲突（相同资产，相同情报源，使用不同处理动作），优先实行阻断。"
+                        />
                     </Form.Item>
                     <Form.Item name="description">
                         <LabelTextArea label="备注" placeholder="请输入备注信息" autoSize={{ minRows: 2, maxRows: 6 }} />

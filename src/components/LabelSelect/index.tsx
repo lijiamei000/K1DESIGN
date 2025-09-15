@@ -1,16 +1,19 @@
 import React from 'react';
-import { Select } from 'antd';
+import { Select, Tooltip } from 'antd';
 import type { SelectProps } from 'antd/es/select';
+import { QuestionCircleOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 
 interface LabelSelectProps extends SelectProps {
     label: string;
     required?: boolean;
+    tooltip?: string;
 }
 
 const LabelSelect: React.FC<LabelSelectProps> = ({
     label,
     required,
+    tooltip,
     className,
     ...restProps
 }) => {
@@ -21,6 +24,11 @@ const LabelSelect: React.FC<LabelSelectProps> = ({
                 <span className={styles.label}>
                     {required && <span className={styles.required}>*</span>}
                     {label}
+                    {tooltip && (
+                        <Tooltip title={tooltip}>
+                            <QuestionCircleOutlined style={{ marginLeft: 4, color: 'rgba(0, 0, 0, 0.45)' }} />
+                        </Tooltip>
+                    )}
                 </span>
             }
             {...restProps}
