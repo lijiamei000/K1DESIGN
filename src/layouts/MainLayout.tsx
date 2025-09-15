@@ -81,6 +81,29 @@ const MainLayout = () => {
             ],
         },
         {
+            key: 'threat-intelligence',
+            icon: <InfoCircleOutlined />,
+            label: '威胁情报',
+            children: [
+                {
+                    key: 'threat-intelligence-trace',
+                    label: '威胁情报溯源',
+                },
+                {
+                    key: 'public-intelligence',
+                    label: '公有情报源管理',
+                },
+                {
+                    key: 'private-intelligence',
+                    label: '私有情报管理',
+                },
+                {
+                    key: 'false-positive',
+                    label: '误报反馈',
+                },
+            ],
+        },
+        {
             key: 'weak-password',
             icon: <KeyOutlined />,
             label: '弱口令登录告警',
@@ -115,29 +138,6 @@ const MainLayout = () => {
         //         },
         //     ],
         // },
-        {
-            key: 'threat-intelligence',
-            icon: <InfoCircleOutlined />,
-            label: '威胁情报',
-            children: [
-                {
-                    key: 'threat-intelligence-trace',
-                    label: '威胁情报溯源',
-                },
-                {
-                    key: 'public-intelligence',
-                    label: '公有情报源管理',
-                },
-                {
-                    key: 'private-intelligence',
-                    label: '私有情报管理',
-                },
-                {
-                    key: 'false-positive',
-                    label: '误报反馈',
-                },
-            ],
-        },
         {
             key: 'app-stealth',
             icon: <EyeInvisibleOutlined />,

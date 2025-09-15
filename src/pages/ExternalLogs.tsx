@@ -226,13 +226,17 @@ const generateMockData = (): AttackLog[] => {
     };
 
     return Array.from({ length: 100 }, (_, index) => {
-        const hitType = getRandomItem(hitTypes);
+        let hitType = getRandomItem(hitTypes);
         let protocol;
 
         if (hitType === 'IP情报') {
             protocol = getRandomItem(['tcp', 'udp']);
         } else { // URL情报 or 域名情报
-            protocol = getRandomItem(['http', 'https', 'dns']);
+            protocol = getRandomItem(['http', 'tls', 'dns']);
+        }
+
+        if (protocol === 'tls') {
+            hitType = '域名情报';
         }
         
         let destinationIpValue = '';
@@ -691,7 +695,7 @@ const ExternalLogs: React.FC = () => {
 
 
     // 添加TagList组件
-    const TagList: React.FC<{
+    const TagList: React.FC <{ 
         title: string;
         tags: string[];
         maxDisplayCount?: number;
@@ -729,7 +733,7 @@ const ExternalLogs: React.FC = () => {
     };
 
     // 添加PortCard组件
-    const PortCard: React.FC<{
+    const PortCard: React.FC <{ 
         port: number;
         time: string;
         protocol: string;
@@ -875,7 +879,7 @@ const ExternalLogs: React.FC = () => {
     const renderCSegment = () => {
         return (
             <Table
-                columns={[
+                columns={[ 
                     {
                         title: 'IP地址',
                         dataIndex: 'ip',
@@ -922,7 +926,7 @@ const ExternalLogs: React.FC = () => {
                         key: 'updateTime',
                     }
                 ]}
-                dataSource={[
+                dataSource={[ 
                     {
                         key: '1',
                         ip: '156.254.127.100',
@@ -1200,7 +1204,7 @@ const ExternalLogs: React.FC = () => {
                 </Row>
 
                 <Table
-                    columns={[
+                    columns={[ 
                         {
                             title: 'IP',
                             dataIndex: 'ip',
@@ -1227,7 +1231,7 @@ const ExternalLogs: React.FC = () => {
                             )
                         }
                     ]}
-                    dataSource={[
+                    dataSource={[ 
                         {
                             key: '1',
                             ip: '192.168.1.100',
@@ -1266,7 +1270,7 @@ const ExternalLogs: React.FC = () => {
                 open={!!selectedLog}
             >
                 <Tabs
-                    items={[
+                    items={[ 
                         {
                             key: 'logInfo',
                             label: '日志信息',
@@ -1291,7 +1295,7 @@ const ExternalLogs: React.FC = () => {
                                     {selectedLog?.requestInfo?.protocol === 'dns' && (
                                         <Card title="DNS响应">
                                             <Tabs
-                                                items={[
+                                                items={[ 
                                                     {
                                                         key: 'header',
                                                         label: '报文头',
@@ -1342,7 +1346,7 @@ const ExternalLogs: React.FC = () => {
                                                         children: (
                                                             <Table
                                                                 dataSource={selectedLog?.dnsResponse?.answers.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                columns={[
+                                                                columns={[ 
                                                                     { title: '域名', dataIndex: 'name', key: 'name' },
                                                                     { title: '记录类型', dataIndex: 'type', key: 'type' },
                                                                     { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
@@ -1359,7 +1363,7 @@ const ExternalLogs: React.FC = () => {
                                                         children: (
                                                             <Table
                                                                 dataSource={selectedLog?.dnsResponse?.authority.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                columns={[
+                                                                columns={[ 
                                                                     { title: '域名', dataIndex: 'name', key: 'name' },
                                                                     { title: '记录类型', dataIndex: 'type', key: 'type' },
                                                                     { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
@@ -1376,7 +1380,7 @@ const ExternalLogs: React.FC = () => {
                                                         children: (
                                                             <Table
                                                                 dataSource={selectedLog?.dnsResponse?.additional.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                columns={[
+                                                                columns={[ 
                                                                     { title: '域名', dataIndex: 'name', key: 'name' },
                                                                     { title: '记录类型', dataIndex: 'type', key: 'type' },
                                                                     { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
@@ -1392,7 +1396,7 @@ const ExternalLogs: React.FC = () => {
                                         </Card>
                                     )}
 
-                                    {selectedLog?.requestInfo?.protocol === 'https' && (
+                                    {selectedLog?.requestInfo?.protocol === 'tls' && (
                                         <Card title="SNI扩展信息">
                                             <Descriptions bordered column={1} size="small">
                                                 <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
@@ -1406,17 +1410,17 @@ const ExternalLogs: React.FC = () => {
                                     {selectedLog?.requestInfo?.protocol === 'http' && selectedLog?.requestInfo && (
                                         <Card title="请求信息">
                                             <Tabs
-                                                items={[
+                                                items={[ 
                                                     {
                                                         key: 'headers',
                                                         label: '请求头',
                                                         children: (
                                                             <Table
-                                                                columns={[
+                                                                columns={[ 
                                                                     { title: '名称', dataIndex: 'name', key: 'name' },
                                                                     { title: '值', dataIndex: 'value', key: 'value' },
                                                                 ]}
-                                                                dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
+                                                                dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({ 
                                                                     key: index,
                                                                     name: key,
                                                                     value: value
@@ -1448,17 +1452,17 @@ const ExternalLogs: React.FC = () => {
                                     {selectedLog?.requestInfo?.protocol === 'http' && selectedLog?.responseInfo && (
                                         <Card title="响应信息">
                                             <Tabs
-                                                items={[
+                                                items={[ 
                                                     {
                                                         key: 'headers',
                                                         label: '响应头',
                                                         children: (
                                                             <Table
-                                                                columns={[
+                                                                columns={[ 
                                                                     { title: '名称', dataIndex: 'name', key: 'name' },
                                                                     { title: '值', dataIndex: 'value', key: 'value' },
                                                                 ]}
-                                                                dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({
+                                                                dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({ 
                                                                     key: index,
                                                                     name: key,
                                                                     value: value
@@ -1521,7 +1525,7 @@ const ExternalLogs: React.FC = () => {
                                                                     </Space>
                                                                 </Col>
                                                                 <Col>
-                                                                    <Button>
+                                                                    <Button> 
                                                                         误报反馈
                                                                     </Button>
                                                                 </Col>
@@ -1714,7 +1718,7 @@ const ExternalLogs: React.FC = () => {
                                                                     slidesToShow={3}
                                                                     slidesToScroll={1}
                                                                     infinite={true}
-                                                                    responsive={[
+                                                                    responsive={[ 
                                                                         {
                                                                             breakpoint: 1200,
                                                                             settings: {
@@ -1731,7 +1735,7 @@ const ExternalLogs: React.FC = () => {
                                                                         }
                                                                     ]}
                                                                 >
-                                                                    {[
+                                                                    {[ 
                                                                         { logo: '/images/华为.png', name: '华为威胁情报' },
                                                                         { logo: '/images/奇安信.png', name: '奇安信威胁情报' },
                                                                         { logo: '/images/腾讯.png', name: '腾讯威胁情报' },
@@ -1742,14 +1746,14 @@ const ExternalLogs: React.FC = () => {
                                                                         { logo: '/images/知道创宇.png', name: '知道创宇威胁情报' }
                                                                     ].map((vendor, index) => (
                                                                         <div key={index} style={{ padding: '0 8px' }}>
-                                                                            <div style={{
+                                                                            <div style={{ 
                                                                                 padding: '8px 0',
                                                                                 marginBottom: '8px',
                                                                                 height: '40px',
                                                                                 position: 'relative',
                                                                                 overflow: 'hidden'
                                                                             }}>
-                                                                                <div style={{
+                                                                                <div style={{ 
                                                                                     position: 'relative',
                                                                                     width: 'fit-content',
                                                                                     margin: '0 auto',
@@ -1757,7 +1761,7 @@ const ExternalLogs: React.FC = () => {
                                                                                     lineHeight: '40px',
                                                                                     whiteSpace: 'nowrap'
                                                                                 }}>
-                                                                                    <div style={{
+                                                                                    <div style={{ 
                                                                                         position: 'absolute',
                                                                                         right: '100%',
                                                                                         top: '47%',
@@ -1767,13 +1771,13 @@ const ExternalLogs: React.FC = () => {
                                                                                         <img
                                                                                             src={vendor.logo}
                                                                                             alt={vendor.name}
-                                                                                            style={{
+                                                                                            style={{ 
                                                                                                 width: 32,
                                                                                                 height: 32
                                                                                             }}
                                                                                         />
                                                                                     </div>
-                                                                                    <span style={{
+                                                                                    <span style={{ 
                                                                                         fontSize: 16,
                                                                                         fontWeight: 500,
                                                                                         whiteSpace: 'nowrap',
@@ -1784,9 +1788,9 @@ const ExternalLogs: React.FC = () => {
                                                                                 </div>
                                                                             </div>
                                                                             <div>
-                                                                                {[
+                                                                                {[ 
                                                                                     {
-                                                                                        label: '威胁等级', value: index === 0 ? <Tag color="red">高危</Tag> :
+                                                                                        label: '威胁等级', value: index === 0 ? <Tag color="red">高危</Tag> : 
                                                                                             index === 1 ? <Tag color="green">低危</Tag> : <Tag color="orange">中危</Tag>
                                                                                     },
                                                                                     { label: '置信度', value: '高' },
@@ -1806,12 +1810,12 @@ const ExternalLogs: React.FC = () => {
                                                                                             textAlign: 'center'
                                                                                         }}
                                                                                     >
-                                                                                        <div style={{
+                                                                                        <div style={{ 
                                                                                             color: '#666',
                                                                                             marginBottom: '8px',
                                                                                             textAlign: 'center'
                                                                                         }}>{item.label}</div>
-                                                                                        <div style={{
+                                                                                        <div style={{ 
                                                                                             textAlign: 'center'
                                                                                         }}>{item.value}</div>
                                                                                     </div>
@@ -1830,7 +1834,7 @@ const ExternalLogs: React.FC = () => {
 
                                     {/* 带tabs的卡片 */}
                                     <Card
-                                        tabList={[
+                                        tabList={[ 
                                             { key: 'fingerprint', tab: '指纹信息' },
                                             { key: 'ports', tab: '端口信息' },
                                             { key: 'cSegment', tab: '同C段信息' }
