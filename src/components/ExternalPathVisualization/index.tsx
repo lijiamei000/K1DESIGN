@@ -31,6 +31,7 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
       'HTTP': 'blue',
       'HTTPS': 'green',
       'DNS': 'purple',
+      'TLS': 'orange',
       'TCP': 'default',
       'UDP': 'default'
     };
