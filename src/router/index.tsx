@@ -42,6 +42,7 @@ const ThreatIntelligenceDetailV2 = React.lazy(() => import('../pages/ThreatIntel
 const ThreatIntelligenceTrace = React.lazy(() => import('../pages/ThreatIntelligenceTrace'));
 const UnderDevelopment = React.lazy(() => import('../pages/UnderDevelopment'));
 const UpgradeManagement = React.lazy(() => import('../pages/UpgradeManagement'));
+const V01Config = React.lazy(() => import('../pages/V01Config'));
 
 // Private Route component to protect routes
 const PrivateRoute: React.FC = () => {
@@ -89,6 +90,7 @@ export const router = createBrowserRouter([
       { path: 'threat-intelligence-trace', element: lazyLoad(ThreatIntelligenceTrace) },
       { path: 'under-development', element: lazyLoad(UnderDevelopment) },
       { path: 'upgrade-management', element: lazyLoad(UpgradeManagement) },
+      { path: 'v01-config', element: lazyLoad(V01Config) },
       { path: '*', element: <Navigate to="/dashboard" replace /> } // Fallback for unknown routes
     ],
   },

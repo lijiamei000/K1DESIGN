@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown } from 'antd';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, DeleteOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
@@ -83,9 +83,10 @@ const VendorCardWithLoading: React.FC<{
 const ThreatIntelligenceDetail: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const queryType = location.state?.type;
-    const inputType = location.state?.inputType;
-    const query = location.state?.query;
+    const [searchParams] = useSearchParams();
+    const queryType = searchParams.get('type');
+    const inputType = searchParams.get('inputType');
+    const query = searchParams.get('query');
 
     const [activeTabKey, setActiveTabKey] = useState<string>('attackTrace');
     const [feedbackVisible, setFeedbackVisible] = useState(false);
@@ -233,10 +234,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
     };
 
     useEffect(() => {
-        if (!location.state?.type) {
+        if (!queryType || !query) {
             navigate('/threat-intelligence-trace');
         }
-    }, [location.state, navigate]);
+    }, [queryType, query, navigate]);
 
     useEffect(() => {
         const tabs = getTabs();
@@ -1627,6 +1628,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         '知道创宇': ['网络钓鱼', '恶意链接', '欺诈网站', '恶意广告']
     };
 
+    if (!query || !queryType) {
+        return null;
+    }
+
     return (
         <div>
             <Row gutter={[24, 24]}>
@@ -2157,7 +2162,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                         opacity: 0,
                                                                         visibility: 'hidden',
                                                                         transition: 'all 0.2s ease',
-                                                                        minWidth: '360px'
+                                                                        minWidth: '450px'
                                                                     }}
                                                                     onMouseEnter={(e) => {
                                                                         e.currentTarget.style.opacity = '1';
@@ -2171,13 +2176,15 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                                                                         <thead>
                                                                             <tr style={{ backgroundColor: '#fafafa' }}>
-                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', minWidth: '120px' }}>过期时间</th>
-                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0' }}>过期情报标签</th>
+                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', minWidth: '100px' }}>过期时间</th>
+                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', width: '110px' }}>威胁类型</th>
+                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0' }}>情报标签</th>
                                                                             </tr>
                                                                         </thead>
                                                                         <tbody>
                                                                             <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '120px', verticalAlign: 'top' }}>2024-01-15</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>2024-01-15</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>操作系统暴力破解攻击</td>
                                                                                 <td style={{ padding: '8px 12px' }}>
                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                                                                         <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
@@ -2187,7 +2194,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                 </td>
                                                                             </tr>
                                                                             <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '120px', verticalAlign: 'top' }}>2024-02-20</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>2024-02-20</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>恶意软件</td>
                                                                                 <td style={{ padding: '8px 12px' }}>
                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                                                                         <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
@@ -2200,7 +2208,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                 </td>
                                                                             </tr>
                                                                             <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '120px', verticalAlign: 'top' }}>2024-03-10</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>2024-03-10</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>钓鱼攻击</td>
                                                                                 <td style={{ padding: '8px 12px' }}>
                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                                                                         <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>

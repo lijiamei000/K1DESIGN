@@ -21,7 +21,8 @@ const ThreatIntelligenceTrace: React.FC = () => {
                 message.error('攻击情报仅支持输入IP');
                 return;
             }
-            navigate('detail', { state: { type, query: inputValue, inputType: 'ip' } });
+            const inputType = 'ip';
+            navigate(`/threat-intelligence-detail?type=${type}&query=${inputValue}&inputType=${inputType}`);
         } else { // external
             const isIp = ipRegex.test(inputValue);
             const isDomain = domainRegex.test(inputValue);
@@ -41,7 +42,7 @@ const ThreatIntelligenceTrace: React.FC = () => {
                 inputType = 'domain';
             }
 
-            navigate('detail', { state: { type, query: inputValue, inputType } });
+            navigate(`/threat-intelligence-detail?type=${type}&query=${inputValue}&inputType=${inputType}`);
         }
     };
 

@@ -39,6 +39,7 @@ interface AttackLog {
     action: string;
     intelSource: string;
     lastAttackUnit: string;
+    tag?: string;
     requestInfo: {
         protocol: string;
         url: string;
@@ -263,6 +264,7 @@ const generateMockData = (): AttackLog[] => {
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
             lastAttackUnit: getRandomNumber(0, 1) ? `${getRandomNumber(1, 24)}小时前` : `${getRandomNumber(1, 60)}分钟前`,
+            tag: Math.random() > 0.5 ? 'KV联动' : undefined,
             requestInfo: {
                 protocol,
                 url: `https://${getRandomDomain()}/api/v1/${getRandomItem(['users', 'orders', 'products'])}`,
@@ -609,6 +611,18 @@ const ExternalLogs: React.FC = () => {
                 dataIndex: 'action',
                 width: 120,
                 ellipsis: true,
+            },
+            {
+                title: 'KV联动',
+                dataIndex: 'tag',
+                width: 120,
+                ellipsis: true,
+                render: (tag: string) => {
+                    if (tag === 'KV联动') {
+                        return <Tag color="purple">KV联动</Tag>;
+                    }
+                    return '-';
+                }
             },
             {
                 title: '操作',
@@ -1851,18 +1865,20 @@ const ExternalLogs: React.FC = () => {
                                     <Card 
                                         title="受控主机取证详情"
                                         extra={
-                                            <Button 
-                                                icon={<DownloadOutlined />}
-                                                onClick={() => {
-                                                    console.log('下载受控主机取证报告');
-                                                    // 实际项目中会调用API下载整体取证报告
-                                                }}
-                                            >
-                                                下载取证报告
-                                            </Button>
+                                            selectedLog?.tag === 'KV联动' ? (
+                                                <Button 
+                                                    icon={<DownloadOutlined />}
+                                                    onClick={() => {
+                                                        console.log('下载受控主机取证报告');
+                                                        // 实际项目中会调用API下载整体取证报告
+                                                    }}
+                                                >
+                                                    下载取证报告
+                                                </Button>
+                                            ) : null
                                         }
                                     >
-                                        <EvidenceFlow />
+                                        {selectedLog?.tag === 'KV联动' ? <EvidenceFlow /> : <Empty description="暂无数据" />}
                                     </Card>
                                 </Space>
                             ),
