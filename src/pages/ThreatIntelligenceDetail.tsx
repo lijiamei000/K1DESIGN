@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown } from 'antd';
-import { useLocation, useNavigate, useSearchParams, Navigate } from 'react-router-dom';
+import { useNavigate, useSearchParams, } from 'react-router-dom';
 import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, DeleteOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
@@ -81,7 +81,6 @@ const VendorCardWithLoading: React.FC<{
 };
 
 const ThreatIntelligenceDetail: React.FC = () => {
-    const location = useLocation();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const queryType = searchParams.get('type');
