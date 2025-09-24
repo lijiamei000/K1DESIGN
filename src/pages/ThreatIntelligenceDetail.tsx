@@ -2182,7 +2182,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                         </thead>
                                                                         <tbody>
                                                                             <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>2024-01-15</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
+                                                                                    <div>2024-01-15</div>
+                                                                                    <div>10:30:00</div>
+                                                                                </td>
                                                                                 <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>操作系统暴力破解攻击</td>
                                                                                 <td style={{ padding: '8px 12px' }}>
                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
@@ -2193,7 +2196,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                 </td>
                                                                             </tr>
                                                                             <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>2024-02-20</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
+                                                                                    <div>2024-02-20</div>
+                                                                                    <div>11:30:00</div>
+                                                                                </td>
                                                                                 <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>恶意软件</td>
                                                                                 <td style={{ padding: '8px 12px' }}>
                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
@@ -2207,7 +2213,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                 </td>
                                                                             </tr>
                                                                             <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>2024-03-10</td>
+                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
+                                                                                    <div>2024-03-10</div>
+                                                                                    <div>12:30:00</div>
+                                                                                </td>
                                                                                 <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>钓鱼攻击</td>
                                                                                 <td style={{ padding: '8px 12px' }}>
                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>

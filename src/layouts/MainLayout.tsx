@@ -225,7 +225,7 @@ const MainLayout = () => {
                 },
                 {
                     key: 'v01-config',
-                    label: 'V01通道配置',
+                    label: 'V01联动配置',
                 },
                 {
                     key: 'license',

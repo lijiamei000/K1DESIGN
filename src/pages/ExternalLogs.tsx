@@ -1509,364 +1509,364 @@ const ExternalLogs: React.FC = () => {
                                 <Space direction="vertical" style={{ width: '100%' }} size="large">
                                     {/* 威胁情报详情卡片 */}
                                     <Card styles={{ body: { padding: '24px' } }}>
-                                        <Row gutter={[24, 24]} align="middle">
-                                            <Col span={4}>
-                                                <img
-                                                    src="/images/ThreatOut.png"
-                                                    alt="威胁分数"
-                                                    style={{ width: '100%' }}
-                                                />
-                                            </Col>
-                                            <Col span={20}>
-                                                <Row gutter={[0, 16]}>
-                                                    <Col span={24}>
-                                                        <div style={{ marginBottom: 8 }}>
-                                                            <Row justify="space-between" align="middle">
-                                                                <Col>
-                                                                    <Space size={36} align="center">
-                                                                        <Space align="center">
-                                                                            <span style={{ fontSize: 24, fontWeight: 500, display: 'flex', alignItems: 'center' }}>
-                                                                                {selectedLog?.destinationIp || '192.168.1.100'}
-                                                                                <CopyOutlined
-                                                                                    style={{ cursor: 'pointer', color: '#1890ff', fontSize: 14, marginLeft: 8 }}
-                                                                                    onClick={() => {
-                                                                                        navigator.clipboard.writeText(selectedLog?.destinationIp || '192.168.1.100');
-                                                                                        message.success('IP已复制到剪贴板');
-                                                                                    }}
-                                                                                />
-                                                                            </span>
+                                            <Row gutter={[24, 24]} align="middle">
+                                                <Col span={4}>
+                                                    <img
+                                                        src="/images/ThreatOut.png"
+                                                        alt="威胁分数"
+                                                        style={{ width: '100%' }}
+                                                    />
+                                                </Col>
+                                                <Col span={20}>
+                                                    <Row gutter={[0, 16]}>
+                                                        <Col span={24}>
+                                                            <div style={{ marginBottom: 8 }}>
+                                                                <Row justify="space-between" align="middle">
+                                                                    <Col>
+                                                                        <Space size={36} align="center">
+                                                                            <Space align="center">
+                                                                                <span style={{ fontSize: 24, fontWeight: 500, display: 'flex', alignItems: 'center' }}>
+                                                                                    {selectedLog?.destinationIp || '192.168.1.100'}
+                                                                                    <CopyOutlined
+                                                                                        style={{ cursor: 'pointer', color: '#1890ff', fontSize: 14, marginLeft: 8 }}
+                                                                                        onClick={() => {
+                                                                                            navigator.clipboard.writeText(selectedLog?.destinationIp || '192.168.1.100');
+                                                                                            message.success('IP已复制到剪贴板');
+                                                                                        }}
+                                                                                    />
+                                                                                </span>
+                                                                            </Space>
                                                                         </Space>
-                                                                    </Space>
+                                                                    </Col>
+                                                                    <Col>
+                                                                        <Button> 
+                                                                            误报反馈
+                                                                        </Button>
+                                                                    </Col>
+                                                                </Row>
+                                                            </div>
+                                                            <Space size={8} wrap>
+                                                                <Tag color="blue">SQL注入</Tag>
+                                                                <Tag color="blue">XSS攻击</Tag>
+                                                                <Tag color="blue">DDoS攻击</Tag>
+                                                                <Tag color="blue">暴力破解</Tag>
+                                                            </Space>
+                                                        </Col>
+                                                        <Col span={24}>
+                                                            <Row gutter={0}>
+                                                                <Col span={8}>
+                                                                    <div style={{
+                                                                        width: '100%',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'flex-start'
+                                                                    }}>
+                                                                        <div style={{
+                                                                            width: 32,
+                                                                            height: 32,
+                                                                            borderRadius: '50%',
+                                                                            backgroundColor: '#1890ff',
+                                                                            display: 'flex',
+                                                                            alignItems: 'center',
+                                                                            justifyContent: 'center',
+                                                                            marginRight: 8
+                                                                        }}>
+                                                                            <GlobalOutlined style={{ color: '#fff', fontSize: 16 }} />
+                                                                        </div>
+                                                                        <span style={{ color: '#999', marginRight: 8 }}>端口信息</span>
+                                                                        <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>10</span>
+                                                                    </div>
                                                                 </Col>
-                                                                <Col>
-                                                                    <Button> 
-                                                                        误报反馈
-                                                                    </Button>
+                                                                <Col span={8}>
+                                                                    <div style={{
+                                                                        width: '100%',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'flex-start'
+                                                                    }}>
+                                                                        <div style={{
+                                                                            width: 32,
+                                                                            height: 32,
+                                                                            borderRadius: '50%',
+                                                                            backgroundColor: '#1890ff',
+                                                                            display: 'flex',
+                                                                            alignItems: 'center',
+                                                                            justifyContent: 'center',
+                                                                            marginRight: 8
+                                                                        }}>
+                                                                            <LinkOutlined style={{ color: '#fff', fontSize: 16 }} />
+                                                                        </div>
+                                                                        <span style={{ color: '#999', marginRight: 8 }}>同C段信息</span>
+                                                                        <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>4</span>
+                                                                    </div>
+                                                                </Col>
+                                                                <Col span={8}>
+                                                                    <div style={{
+                                                                        width: '100%',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'flex-start'
+                                                                    }}>
+                                                                        <div style={{
+                                                                            width: 32,
+                                                                            height: 32,
+                                                                            borderRadius: '50%',
+                                                                            backgroundColor: '#1890ff',
+                                                                            display: 'flex',
+                                                                            alignItems: 'center',
+                                                                            justifyContent: 'center',
+                                                                            marginRight: 8
+                                                                        }}>
+                                                                            <ApiOutlined style={{ color: '#fff', fontSize: 16 }} />
+                                                                        </div>
+                                                                        <span style={{ color: '#999', marginRight: 8 }}>情报厂商</span>
+                                                                        <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>8</span>
+                                                                    </div>
                                                                 </Col>
                                                             </Row>
-                                                        </div>
-                                                        <Space size={8} wrap>
-                                                            <Tag color="blue">SQL注入</Tag>
-                                                            <Tag color="blue">XSS攻击</Tag>
-                                                            <Tag color="blue">DDoS攻击</Tag>
-                                                            <Tag color="blue">暴力破解</Tag>
-                                                        </Space>
-                                                    </Col>
-                                                    <Col span={24}>
-                                                        <Row gutter={0}>
-                                                            <Col span={8}>
-                                                                <div style={{
-                                                                    width: '100%',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'flex-start'
-                                                                }}>
-                                                                    <div style={{
-                                                                        width: 32,
-                                                                        height: 32,
-                                                                        borderRadius: '50%',
-                                                                        backgroundColor: '#1890ff',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        marginRight: 8
-                                                                    }}>
-                                                                        <GlobalOutlined style={{ color: '#fff', fontSize: 16 }} />
-                                                                    </div>
-                                                                    <span style={{ color: '#999', marginRight: 8 }}>端口信息</span>
-                                                                    <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>10</span>
-                                                                </div>
-                                                            </Col>
-                                                            <Col span={8}>
-                                                                <div style={{
-                                                                    width: '100%',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'flex-start'
-                                                                }}>
-                                                                    <div style={{
-                                                                        width: 32,
-                                                                        height: 32,
-                                                                        borderRadius: '50%',
-                                                                        backgroundColor: '#1890ff',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        marginRight: 8
-                                                                    }}>
-                                                                        <LinkOutlined style={{ color: '#fff', fontSize: 16 }} />
-                                                                    </div>
-                                                                    <span style={{ color: '#999', marginRight: 8 }}>同C段信息</span>
-                                                                    <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>4</span>
-                                                                </div>
-                                                            </Col>
-                                                            <Col span={8}>
-                                                                <div style={{
-                                                                    width: '100%',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'flex-start'
-                                                                }}>
-                                                                    <div style={{
-                                                                        width: 32,
-                                                                        height: 32,
-                                                                        borderRadius: '50%',
-                                                                        backgroundColor: '#1890ff',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        marginRight: 8
-                                                                    }}>
-                                                                        <ApiOutlined style={{ color: '#fff', fontSize: 16 }} />
-                                                                    </div>
-                                                                    <span style={{ color: '#999', marginRight: 8 }}>情报厂商</span>
-                                                                    <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>8</span>
-                                                                </div>
-                                                            </Col>
-                                                        </Row>
-                                                    </Col>
-                                                </Row>
-                                            </Col>
-                                        </Row>
-                                        <div style={{
-                                            height: '1px',
-                                            background: '#f0f0f0',
-                                            margin: '16px 0 8px 0'
-                                        }} />
-                                        <Row>
-                                            <Col flex="1">
-                                                <Row gutter={[0, 16]}>
-                                                    <Col span={24}>
-                                                        <div style={{ position: 'relative' }}>
-                                                            {/* 左侧切换按钮 */}
-                                                            <div
-                                                                style={{
-                                                                    position: 'absolute',
-                                                                    left: -40,
-                                                                    top: '50%',
-                                                                    transform: 'translateY(-50%)',
-                                                                    width: 32,
-                                                                    height: 32,
-                                                                    borderRadius: '50%',
-                                                                    backgroundColor: '#fff',
-                                                                    border: '1px solid #d9d9d9',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    cursor: 'pointer',
-                                                                    zIndex: 10,
-                                                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                                                    transition: 'all 0.3s'
-                                                                }}
-                                                                onMouseEnter={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#f0f9ff';
-                                                                    e.currentTarget.style.borderColor = '#1890ff';
-                                                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
-                                                                }}
-                                                                onMouseLeave={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#fff';
-                                                                    e.currentTarget.style.borderColor = '#d9d9d9';
-                                                                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
-                                                                }}
-                                                                onClick={() => {
-                                                                    if (carouselRef.current) {
-                                                                        carouselRef.current.prev();
-                                                                    }
-                                                                }}
-                                                            >
-                                                                <LeftOutlined style={{ fontSize: 14, color: '#666' }} />
-                                                            </div>
-
-                                                            {/* 右侧切换按钮 */}
-                                                            <div
-                                                                style={{
-                                                                    position: 'absolute',
-                                                                    right: -40,
-                                                                    top: '50%',
-                                                                    transform: 'translateY(-50%)',
-                                                                    width: 32,
-                                                                    height: 32,
-                                                                    borderRadius: '50%',
-                                                                    backgroundColor: '#fff',
-                                                                    border: '1px solid #d9d9d9',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    cursor: 'pointer',
-                                                                    zIndex: 10,
-                                                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                                                    transition: 'all 0.3s'
-                                                                }}
-                                                                onMouseEnter={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#f0f9ff';
-                                                                    e.currentTarget.style.borderColor = '#1890ff';
-                                                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
-                                                                }}
-                                                                onMouseLeave={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#fff';
-                                                                    e.currentTarget.style.borderColor = '#d9d9d9';
-                                                                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
-                                                                }}
-                                                                onClick={() => {
-                                                                    if (carouselRef.current) {
-                                                                        carouselRef.current.next();
-                                                                    }
-                                                                }}
-                                                            >
-                                                                <RightOutlined style={{ fontSize: 14, color: '#666' }} />
-                                                            </div>
-
-                                                            {/* 厂商数据展示 */}
-                                                            <div style={{ padding: '0 0px' }}>
-                                                                <Carousel
-                                                                    key={`vendor-carousel-${activeTraceTab}`}
-                                                                    ref={carouselRef}
-                                                                    dots={false}
-                                                                    arrows={false}
-                                                                    autoplay={false}
+                                                        </Col>
+                                                    </Row>
+                                                </Col>
+                                            </Row>
+                                            <div style={{
+                                                height: '1px',
+                                                background: '#f0f0f0',
+                                                margin: '16px 0 8px 0'
+                                            }} />
+                                            <Row>
+                                                <Col flex="1">
+                                                    <Row gutter={[0, 16]}>
+                                                        <Col span={24}>
+                                                            <div style={{ position: 'relative' }}>
+                                                                {/* 左侧切换按钮 */}
+                                                                <div
                                                                     style={{
-                                                                        padding: '0 40px',
-                                                                        willChange: 'transform',
-                                                                        transform: 'translate3d(0, 0, 0)'
+                                                                        position: 'absolute',
+                                                                        left: -40,
+                                                                        top: '50%',
+                                                                        transform: 'translateY(-50%)',
+                                                                        width: 32,
+                                                                        height: 32,
+                                                                        borderRadius: '50%',
+                                                                        backgroundColor: '#fff',
+                                                                        border: '1px solid #d9d9d9',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        cursor: 'pointer',
+                                                                        zIndex: 10,
+                                                                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                                        transition: 'all 0.3s'
                                                                     }}
-                                                                    slidesToShow={3}
-                                                                    slidesToScroll={1}
-                                                                    infinite={true}
-                                                                    responsive={[ 
-                                                                        {
-                                                                            breakpoint: 1200,
-                                                                            settings: {
-                                                                                slidesToShow: 3,
-                                                                                slidesToScroll: 1
-                                                                            }
-                                                                        },
-                                                                        {
-                                                                            breakpoint: 768,
-                                                                            settings: {
-                                                                                slidesToShow: 2,
-                                                                                slidesToScroll: 1
-                                                                            }
+                                                                    onMouseEnter={(e) => {
+                                                                        e.currentTarget.style.backgroundColor = '#f0f9ff';
+                                                                        e.currentTarget.style.borderColor = '#1890ff';
+                                                                        e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
+                                                                    }}
+                                                                    onMouseLeave={(e) => {
+                                                                        e.currentTarget.style.backgroundColor = '#fff';
+                                                                        e.currentTarget.style.borderColor = '#d9d9d9';
+                                                                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                                                                    }}
+                                                                    onClick={() => {
+                                                                        if (carouselRef.current) {
+                                                                            carouselRef.current.prev();
                                                                         }
-                                                                    ]}
+                                                                    }}
                                                                 >
-                                                                    {[ 
-                                                                        { logo: '/images/华为.png', name: '华为威胁情报' },
-                                                                        { logo: '/images/奇安信.png', name: '奇安信威胁情报' },
-                                                                        { logo: '/images/腾讯.png', name: '腾讯威胁情报' },
-                                                                        { logo: '/images/360.png', name: '360威胁情报' },
-                                                                        { logo: '/images/阿里.png', name: '阿里云威胁情报' },
-                                                                        { logo: '/images/绿盟.png', name: '绿盟威胁情报' },
-                                                                        { logo: '/images/长亭.png', name: '长亭威胁情报' },
-                                                                        { logo: '/images/知道创宇.png', name: '知道创宇威胁情报' }
-                                                                    ].map((vendor, index) => (
-                                                                        <div key={index} style={{ padding: '0 8px' }}>
-                                                                            <div style={{ 
-                                                                                padding: '8px 0',
-                                                                                marginBottom: '8px',
-                                                                                height: '40px',
-                                                                                position: 'relative',
-                                                                                overflow: 'hidden'
-                                                                            }}>
+                                                                    <LeftOutlined style={{ fontSize: 14, color: '#666' }} />
+                                                                </div>
+
+                                                                {/* 右侧切换按钮 */}
+                                                                <div
+                                                                    style={{
+                                                                        position: 'absolute',
+                                                                        right: -40,
+                                                                        top: '50%',
+                                                                        transform: 'translateY(-50%)',
+                                                                        width: 32,
+                                                                        height: 32,
+                                                                        borderRadius: '50%',
+                                                                        backgroundColor: '#fff',
+                                                                        border: '1px solid #d9d9d9',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        cursor: 'pointer',
+                                                                        zIndex: 10,
+                                                                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                                                        transition: 'all 0.3s'
+                                                                    }}
+                                                                    onMouseEnter={(e) => {
+                                                                        e.currentTarget.style.backgroundColor = '#f0f9ff';
+                                                                        e.currentTarget.style.borderColor = '#1890ff';
+                                                                        e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
+                                                                    }}
+                                                                    onMouseLeave={(e) => {
+                                                                        e.currentTarget.style.backgroundColor = '#fff';
+                                                                        e.currentTarget.style.borderColor = '#d9d9d9';
+                                                                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                                                                    }}
+                                                                    onClick={() => {
+                                                                        if (carouselRef.current) {
+                                                                            carouselRef.current.next();
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <RightOutlined style={{ fontSize: 14, color: '#666' }} />
+                                                                </div>
+
+                                                                {/* 厂商数据展示 */}
+                                                                <div style={{ padding: '0 0px' }}>
+                                                                    <Carousel
+                                                                        key={`vendor-carousel-${activeTraceTab}`}
+                                                                        ref={carouselRef}
+                                                                        dots={false}
+                                                                        arrows={false}
+                                                                        autoplay={false}
+                                                                        style={{
+                                                                            padding: '0 40px',
+                                                                            willChange: 'transform',
+                                                                            transform: 'translate3d(0, 0, 0)'
+                                                                        }}
+                                                                        slidesToShow={3}
+                                                                        slidesToScroll={1}
+                                                                        infinite={true}
+                                                                        responsive={[ 
+                                                                            {
+                                                                                breakpoint: 1200,
+                                                                                settings: {
+                                                                                    slidesToShow: 3,
+                                                                                    slidesToScroll: 1
+                                                                                }
+                                                                            },
+                                                                            {
+                                                                                breakpoint: 768,
+                                                                                settings: {
+                                                                                    slidesToShow: 2,
+                                                                                    slidesToScroll: 1
+                                                                                }
+                                                                            }
+                                                                        ]}
+                                                                    >
+                                                                        {[ 
+                                                                            { logo: '/images/华为.png', name: '华为威胁情报' },
+                                                                            { logo: '/images/奇安信.png', name: '奇安信威胁情报' },
+                                                                            { logo: '/images/腾讯.png', name: '腾讯威胁情报' },
+                                                                            { logo: '/images/360.png', name: '360威胁情报' },
+                                                                            { logo: '/images/阿里.png', name: '阿里云威胁情报' },
+                                                                            { logo: '/images/绿盟.png', name: '绿盟威胁情报' },
+                                                                            { logo: '/images/长亭.png', name: '长亭威胁情报' },
+                                                                            { logo: '/images/知道创宇.png', name: '知道创宇威胁情报' }
+                                                                        ].map((vendor, index) => (
+                                                                            <div key={index} style={{ padding: '0 8px' }}>
                                                                                 <div style={{ 
-                                                                                    position: 'relative',
-                                                                                    width: 'fit-content',
-                                                                                    margin: '0 auto',
+                                                                                    padding: '8px 0',
+                                                                                    marginBottom: '8px',
                                                                                     height: '40px',
-                                                                                    lineHeight: '40px',
-                                                                                    whiteSpace: 'nowrap'
+                                                                                    position: 'relative',
+                                                                                    overflow: 'hidden'
                                                                                 }}>
                                                                                     <div style={{ 
-                                                                                        position: 'absolute',
-                                                                                        right: '100%',
-                                                                                        top: '47%',
-                                                                                        transform: 'translateY(-50%)',
-                                                                                        marginRight: '12px'
+                                                                                        position: 'relative',
+                                                                                        width: 'fit-content',
+                                                                                        margin: '0 auto',
+                                                                                        height: '40px',
+                                                                                        lineHeight: '40px',
+                                                                                        whiteSpace: 'nowrap'
                                                                                     }}>
-                                                                                        <img
-                                                                                            src={vendor.logo}
-                                                                                            alt={vendor.name}
-                                                                                            style={{ 
-                                                                                                width: 32,
-                                                                                                height: 32
-                                                                                            }}
-                                                                                        />
+                                                                                        <div style={{ 
+                                                                                            position: 'absolute',
+                                                                                            right: '100%',
+                                                                                            top: '47%',
+                                                                                            transform: 'translateY(-50%)',
+                                                                                            marginRight: '12px'
+                                                                                        }}>
+                                                                                            <img
+                                                                                                src={vendor.logo}
+                                                                                                alt={vendor.name}
+                                                                                                style={{ 
+                                                                                                    width: 32,
+                                                                                                    height: 32
+                                                                                                }}
+                                                                                            />
+                                                                                        </div>
+                                                                                        <span style={{ 
+                                                                                            fontSize: 16,
+                                                                                            fontWeight: 500,
+                                                                                            whiteSpace: 'nowrap',
+                                                                                            display: 'inline-block'
+                                                                                        }}>
+                                                                                            {vendor.name}
+                                                                                        </span>
                                                                                     </div>
-                                                                                    <span style={{ 
-                                                                                        fontSize: 16,
-                                                                                        fontWeight: 500,
-                                                                                        whiteSpace: 'nowrap',
-                                                                                        display: 'inline-block'
-                                                                                    }}>
-                                                                                        {vendor.name}
-                                                                                    </span>
+                                                                                </div>
+                                                                                <div>
+                                                                                    {[ 
+                                                                                        {
+                                                                                            label: '威胁等级', value: index === 0 ? <Tag color="red">高危</Tag> : 
+                                                                                                index === 1 ? <Tag color="green">低危</Tag> : <Tag color="orange">中危</Tag>
+                                                                                        },
+                                                                                        { label: '置信度', value: '高' },
+                                                                                        { label: '情报类型', value: '恶意代码下载' },
+                                                                                        { label: '情报归属', value: '公有情报源' },
+                                                                                        { label: '经纬度信息', value: '30.34324,343.3434' },
+                                                                                        { label: '情报相关组织', value: index === 1 ? 'APT32' : 'Lazarus' },
+                                                                                        { label: '关联病毒家族', value: 'Lockbit勒索病毒' },
+                                                                                        { label: '入库时间', value: '2024-12-11 12:03:44' },
+                                                                                        { label: '过期时间', value: '2024-12-31 11:22:31' }
+                                                                                    ].map((item, idx) => (
+                                                                                        <div
+                                                                                            key={idx}
+                                                                                            style={{
+                                                                                                padding: '12px 0',
+                                                                                                borderBottom: idx !== 8 ? '1px solid #f0f0f0' : 'none',
+                                                                                                textAlign: 'center'
+                                                                                            }}
+                                                                                        >
+                                                                                            <div style={{ 
+                                                                                                color: '#666',
+                                                                                                marginBottom: '8px',
+                                                                                                textAlign: 'center'
+                                                                                            }}>{item.label}</div>
+                                                                                            <div style={{ 
+                                                                                                textAlign: 'center'
+                                                                                            }}>{item.value}</div>
+                                                                                        </div>
+                                                                                    ))}
                                                                                 </div>
                                                                             </div>
-                                                                            <div>
-                                                                                {[ 
-                                                                                    {
-                                                                                        label: '威胁等级', value: index === 0 ? <Tag color="red">高危</Tag> : 
-                                                                                            index === 1 ? <Tag color="green">低危</Tag> : <Tag color="orange">中危</Tag>
-                                                                                    },
-                                                                                    { label: '置信度', value: '高' },
-                                                                                    { label: '情报类型', value: '恶意代码下载' },
-                                                                                    { label: '情报归属', value: '公有情报源' },
-                                                                                    { label: '经纬度信息', value: '30.34324,343.3434' },
-                                                                                    { label: '情报相关组织', value: index === 1 ? 'APT32' : 'Lazarus' },
-                                                                                    { label: '关联病毒家族', value: 'Lockbit勒索病毒' },
-                                                                                    { label: '入库时间', value: '2024-12-11 12:03:44' },
-                                                                                    { label: '过期时间', value: '2024-12-31 11:22:31' }
-                                                                                ].map((item, idx) => (
-                                                                                    <div
-                                                                                        key={idx}
-                                                                                        style={{
-                                                                                            padding: '12px 0',
-                                                                                            borderBottom: idx !== 8 ? '1px solid #f0f0f0' : 'none',
-                                                                                            textAlign: 'center'
-                                                                                        }}
-                                                                                    >
-                                                                                        <div style={{ 
-                                                                                            color: '#666',
-                                                                                            marginBottom: '8px',
-                                                                                            textAlign: 'center'
-                                                                                        }}>{item.label}</div>
-                                                                                        <div style={{ 
-                                                                                            textAlign: 'center'
-                                                                                        }}>{item.value}</div>
-                                                                                    </div>
-                                                                                ))}
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
-                                                                </Carousel>
+                                                                        ))}
+                                                                    </Carousel>
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    </Col>
-                                                </Row>
-                                            </Col>
-                                        </Row>
-                                    </Card>
+                                                        </Col>
+                                                    </Row>
+                                                </Col>
+                                            </Row>
+                                        </Card>
 
                                     {/* 带tabs的卡片 */}
                                     <Card
-                                        tabList={[ 
-                                            { key: 'fingerprint', tab: '指纹信息' },
-                                            { key: 'ports', tab: '端口信息' },
-                                            { key: 'cSegment', tab: '同C段信息' }
-                                        ]}
-                                        activeTabKey={activeTraceTab}
-                                        onTabChange={handleTraceTabChange}
-                                    >
-                                        <div>
-                                            {tabContents[activeTraceTab as keyof typeof tabContents]}
-                                        </div>
-                                    </Card>
+                                            tabList={[ 
+                                                { key: 'fingerprint', tab: '指纹信息' },
+                                                { key: 'ports', tab: '端口信息' },
+                                                { key: 'cSegment', tab: '同C段信息' }
+                                            ]}
+                                            activeTabKey={activeTraceTab}
+                                            onTabChange={handleTraceTabChange}
+                                        >
+                                            <div>
+                                                {tabContents[activeTraceTab as keyof typeof tabContents]}
+                                            </div>
+                                        </Card>
 
                                     {/* 受控主机取证详情卡片 */}
-                                    <Card 
+                                    <Card
                                         title="受控主机取证详情"
                                         extra={
                                             selectedLog?.tag === 'KV联动' ? (
-                                                <Button 
+                                                <Button
                                                     icon={<DownloadOutlined />}
                                                     onClick={() => {
                                                         console.log('下载受控主机取证报告');

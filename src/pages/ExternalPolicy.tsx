@@ -303,12 +303,13 @@ const ExternalPolicy: React.FC = () => {
                     <Form.Item name="policyName" rules={[{ required: true, message: '请输入策略名称' }]}>
                         <LabelInput label="策略名称" required placeholder="请输入策略名称" />
                     </Form.Item>
-                    <Form.Item name="assetGroup">
-                        <LabelSelect label="资产分组" placeholder="请选择资产分组" options={assetGroupOptions} />
+                    <Form.Item name="assetGroup" rules={[{ required: true, message: '请选择资产分组' }]}>
+                        <LabelSelect label="资产分组" required placeholder="请选择资产分组" options={assetGroupOptions} />
                     </Form.Item>
-                    <Form.Item name="intelligenceSource">
+                    <Form.Item name="intelligenceSource" rules={[{ required: true, message: '请选择情报源' }]}>
                         <LabelSelect
                             label="情报源设置"
+                            required
                             mode="multiple"
                             placeholder="请选择情报源"
                             options={intelSourceOptions}
