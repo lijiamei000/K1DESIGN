@@ -182,14 +182,14 @@ const MainLayout = () => {
                     key: 'blackwhite-list',
                     label: '黑白名单',
                 },
-                {
-                    key: 'anti-mapping-strategy',
-                    label: '反测绘监测策略',
-                },
-                {
-                    key: 'outbound-strategy',
-                    label: '出境流量策略',
-                },
+                // {
+                //     key: 'anti-mapping-strategy',
+                //     label: '反测绘监测策略',
+                // },
+                // {
+                //     key: 'outbound-strategy',
+                //     label: '出境流量策略',
+                // },
             ],
         },
         {
@@ -298,6 +298,9 @@ const MainLayout = () => {
         if (currentPath.startsWith('/threat-intelligence-trace/')) {
             return ['threat-intelligence-trace'];
         }
+        if (currentPath.startsWith('/v01-config/rules/')) {
+            return ['v01-config'];
+        }
         return [currentPath.substring(1)];
     };
 
@@ -307,6 +310,9 @@ const MainLayout = () => {
         }
         if (currentPath.startsWith('/threat-intelligence-trace/')) {
             return ['threat-intelligence'];
+        }
+        if (currentPath.startsWith('/v01-config/rules/')) {
+            return ['system'];
         }
         const parentKey = menuItems.find(item =>
             item.children?.some(child => child.key === pathname)

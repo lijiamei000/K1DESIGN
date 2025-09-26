@@ -1,4 +1,3 @@
-
 import React, { Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
@@ -28,6 +27,7 @@ const Dashboard = React.lazy(() => import('../pages/Dashboard'));
 const ExternalLogs = React.lazy(() => import('../pages/ExternalLogs'));
 const ExternalPolicy = React.lazy(() => import('../pages/ExternalPolicy'));
 const FalsePositive = React.lazy(() => import('../pages/FalsePositive'));
+const ForensicsRules = React.lazy(() => import('../pages/ForensicsRules'));
 const License = React.lazy(() => import('../pages/License'));
 const MaintenanceTools = React.lazy(() => import('../pages/MaintenanceTools'));
 const OutboundLogs = React.lazy(() => import('../pages/OutboundLogs'));
@@ -65,7 +65,7 @@ export const router = createBrowserRouter([
       { path: 'anti-mapping-sources', element: lazyLoad(AntiMappingSources) },
       { path: 'anti-mapping-strategy', element: lazyLoad(AntiMappingStrategy) },
       { path: 'app-stealth-logs', element: lazyLoad(AppStealthLogs) },
-      { path: 'asset-list', element: lazyLoad(AssetList) },
+      { path: 'asset-management/:groupId', element: lazyLoad(AssetList) },
       { path: 'asset-management', element: lazyLoad(AssetManagement) },
       { path: 'attacked-ip-analysis', element: lazyLoad(AttackedIpAnalysis) },
       { path: 'attack-ip-analysis', element: lazyLoad(AttackIpAnalysis) },
@@ -91,6 +91,7 @@ export const router = createBrowserRouter([
       { path: 'under-development', element: lazyLoad(UnderDevelopment) },
       { path: 'upgrade-management', element: lazyLoad(UpgradeManagement) },
       { path: 'v01-config', element: lazyLoad(V01Config) },
+      { path: 'v01-config/rules/:configId', element: lazyLoad(ForensicsRules) },
       { path: '*', element: <Navigate to="/dashboard" replace /> } // Fallback for unknown routes
     ],
   },
