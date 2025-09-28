@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Button } from 'antd';
+import { Button, Tabs, Descriptions, Space } from 'antd';
 import { DesktopOutlined, CloudOutlined, StopOutlined } from '@ant-design/icons';
 import {
   ReactFlow,
@@ -134,6 +134,39 @@ interface ProcessDetail {
   accessTime: string;
   createUser: string;
 }
+
+// 新的详情面板组件，使用Tabs进行分组展示，并统一标签宽度
+const ProcessDetailPanel: React.FC<{ process: ProcessDetail }> = ({ process }) => (
+  <div style={{ padding: '0 24px 24px 24px' }}>
+    <Tabs defaultActiveKey="1">
+      <Tabs.TabPane tab="进程信息" key="1">
+        <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: 120 }}>
+          <Descriptions.Item label="进程ID">{process.processId}</Descriptions.Item>
+          <Descriptions.Item label="创建用户">{process.createUser}</Descriptions.Item>
+          <Descriptions.Item label="子进程">{process.childProcess}</Descriptions.Item>
+          <Descriptions.Item label="进程命令" contentStyle={{wordBreak: 'break-all'}}>{process.command}</Descriptions.Item>
+        </Descriptions>
+      </Tabs.TabPane>
+      <Tabs.TabPane tab="文件信息" key="2">
+        <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: 120 }}>
+          <Descriptions.Item label="文件路径" contentStyle={{wordBreak: 'break-all'}}>{process.filePath}</Descriptions.Item>
+          <Descriptions.Item label="文件大小">{process.fileSize}</Descriptions.Item>
+          <Descriptions.Item label="文件厂商">{process.vendor}</Descriptions.Item>
+          <Descriptions.Item label="MD5" contentStyle={{wordBreak: 'break-all'}}>{process.md5}</Descriptions.Item>
+          <Descriptions.Item label="SHA256" contentStyle={{wordBreak: 'break-all'}}>{process.sha256}</Descriptions.Item>
+        </Descriptions>
+      </Tabs.TabPane>
+      <Tabs.TabPane tab="文件时间戳" key="3">
+        <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: 120 }}>
+          <Descriptions.Item label="创建时间">{process.createTime}</Descriptions.Item>
+          <Descriptions.Item label="修改时间">{process.modifyTime}</Descriptions.Item>
+          <Descriptions.Item label="访问时间">{process.accessTime}</Descriptions.Item>
+        </Descriptions>
+      </Tabs.TabPane>
+    </Tabs>
+  </div>
+);
+
 
 interface HostInfo {
   hostName: string;
@@ -433,7 +466,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
           </Button>
         </div>
 
-        <div style={{ width: '100%', height: '250px' }}>
+        <div style={{ width: '100%', height: '200px', marginBottom: '16px' }}>
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -443,73 +476,15 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
             onNodeClick={onNodeClick}
             nodeTypes={nodeTypes}
             fitView
+            fitViewOptions={{ padding: 0.1 }}
+            zoomOnScroll={false}
           >
-            <Controls showZoom={false} showFitView={true} showInteractive={false} />
+            <Controls showZoom={true} showFitView={true} showInteractive={false} />
             <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
           </ReactFlow>
         </div>
 
-        <div style={{ padding: '20px 24px', backgroundColor: '#fafafa', margin: '20px 20px 20px 20px', borderRadius: '6px' }}>
-          <div style={{ marginBottom: '16px', fontSize: '16px', fontWeight: 'bold', color: '#333' }}>
-            进程详细信息
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>进程ID：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.processId}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>子进程：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.childProcess}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px', paddingTop: '2px' }}>文件路径：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace', wordBreak: 'break-all', flex: 1 }} title={selectedProcess.filePath}>
-                {selectedProcess.filePath}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px', paddingTop: '2px' }}>进程命令：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace', wordBreak: 'break-all', lineHeight: '20px', flex: 1 }}>
-                {selectedProcess.command}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>文件大小：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.fileSize}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>创建时间：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.createTime}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>修改时间：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.modifyTime}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>访问时间：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.accessTime}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>创建用户：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.createUser}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>文件MD5：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedProcess.md5}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px', paddingTop: '2px' }}>文件SHA256：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace', wordBreak: 'break-all', flex: 1 }}>
-                {selectedProcess.sha256}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>文件厂商：</span>
-              <span style={{ color: '#333', fontSize: '14px' }}>{selectedProcess.vendor}</span>
-            </div>
-          </div>
-        </div>
+        <ProcessDetailPanel process={selectedProcess} />
       </div>
 
       {/* 虚拟机流程图 */}
@@ -542,7 +517,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
           </Button>
         </div>
 
-        <div style={{ width: '100%', height: '250px' }}>
+        <div style={{ width: '100%', height: '200px', marginBottom: '16px' }}>
           <ReactFlow
             nodes={vmNodes}
             edges={vmEdges}
@@ -552,73 +527,15 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
             onNodeClick={onVmNodeClick}
             nodeTypes={nodeTypes}
             fitView
+            fitViewOptions={{ padding: 0.1 }}
+            zoomOnScroll={false}
           >
-            <Controls showZoom={false} showFitView={true} showInteractive={false} />
+            <Controls showZoom={true} showFitView={true} showInteractive={false} />
             <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
           </ReactFlow>
         </div>
 
-        <div style={{ padding: '20px 24px', backgroundColor: '#fafafa', margin: '20px 20px 20px 20px', borderRadius: '6px' }}>
-          <div style={{ marginBottom: '16px', fontSize: '16px', fontWeight: 'bold', color: '#333' }}>
-            进程详细信息
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>进程ID：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.processId}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>子进程：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.childProcess}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px', paddingTop: '2px' }}>文件路径：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace', wordBreak: 'break-all', flex: 1 }} title={selectedVmProcess.filePath}>
-                {selectedVmProcess.filePath}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px', paddingTop: '2px' }}>进程命令：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace', wordBreak: 'break-all', lineHeight: '20px', flex: 1 }}>
-                {selectedVmProcess.command}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>文件大小：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.fileSize}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>创建时间：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.createTime}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>修改时间：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.modifyTime}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>访问时间：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.accessTime}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>创建用户：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.createUser}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>文件MD5：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace' }}>{selectedVmProcess.md5}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px', paddingTop: '2px' }}>文件SHA256：</span>
-              <span style={{ color: '#333', fontSize: '14px', fontFamily: 'Consolas, Monaco, monospace', wordBreak: 'break-all', flex: 1 }}>
-                {selectedVmProcess.sha256}
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <span style={{ color: '#666', fontSize: '14px', minWidth: '100px' }}>文件厂商：</span>
-              <span style={{ color: '#333', fontSize: '14px' }}>{selectedVmProcess.vendor}</span>
-            </div>
-          </div>
-        </div>
+        <ProcessDetailPanel process={selectedVmProcess} />
       </div>
     </>
   );

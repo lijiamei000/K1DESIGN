@@ -1906,20 +1906,29 @@ const ExternalLogs: React.FC = () => {
                             label: '取证详情',
                             children: (
                                 <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                    {selectedLog?.tag === 'KV联动' && (
-                                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-                                            <Button
-                                                icon={<DownloadOutlined />}
-                                                onClick={() => {
-                                                    console.log('下载受控主机取证报告');
-                                                    // 实际项目中会调用API下载整体取证报告
-                                                }}
-                                            >
-                                                下载取证报告
-                                            </Button>
-                                        </div>
-                                    )}
-                                    {selectedLog?.tag === 'KV联动' ? <EvidenceFlowReactFlow /> : <Empty description="暂无数据" />}
+                                    {selectedLog?.tag === 'KV联动' ? (
+                                        <>
+                                            <Card title="攻击摘要" size="small">
+                                                <Descriptions column={1} size="small" layout="horizontal" bordered>
+                                                    <Descriptions.Item label="核心结论">
+                                                        <Tag color="error">高危</Tag> PowerShell脚本通过Office宏执行，尝试连接已知C2服务器。
+                                                    </Descriptions.Item>
+                                                    <Descriptions.Item label="关键实体链">
+                                                        <Space>
+                                                            <Tag>explorer.exe</Tag> → <Tag color="orange">powershell.exe</Tag> → <Tag color="red">cmd.exe</Tag> → <Tag color="red">p.exe</Tag>
+                                                        </Space>
+                                                    </Descriptions.Item>
+                                                    <Descriptions.Item label="攻击阶段">
+                                                        <Tag>Execution</Tag> <Tag>Command and Control</Tag>
+                                                    </Descriptions.Item>
+                                                    <Descriptions.Item label="建议操作">
+                                                        建议立即隔离该主机，并阻断相关恶意进程。
+                                                    </Descriptions.Item>
+                                                </Descriptions>
+                                            </Card>
+                                            <EvidenceFlowReactFlow />
+                                        </>
+                                    ) : <Empty description="暂无数据" />}
                                 </Space>
                             ),
                         },
