@@ -447,10 +447,10 @@ const ForensicsRules: React.FC = () => {
                     initialValues={{ action: 'forensics' }}
                     onFinish={handleOk}
                 >
-                    <Form.Item name="type" rules={[{ required: true, message: '请选择规则归属' }]}>
+                    <Form.Item name="type" rules={[{ required: true, message: '请选择规则类型' }]}>
                         <LabelSelect
-                            label="规则归属"
-                            placeholder="请选择规则归属"
+                            label="规则类型"
+                            placeholder="请选择规则类型"
                             options={RULE_TYPE_OPTIONS}
                             required
                         />

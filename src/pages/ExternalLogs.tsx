@@ -39,6 +39,7 @@ interface AttackLog {
     action: string;
     intelSource: string;
     lastAttackUnit: string;
+    hitConfig?: string; // 命中配置
     tag?: string;
     requestInfo: {
         protocol: string;
@@ -264,6 +265,7 @@ const generateMockData = (): AttackLog[] => {
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
             lastAttackUnit: getRandomNumber(0, 1) ? `${getRandomNumber(1, 24)}小时前` : `${getRandomNumber(1, 60)}分钟前`,
+            hitConfig: getRandomItem(['默认配置（全规则取证）', '高风险威胁监控', '忽略可信业务流量']),
             tag: Math.random() > 0.5 ? 'KV联动' : undefined,
             requestInfo: {
                 protocol,
@@ -692,6 +694,100 @@ const ExternalLogs: React.FC = () => {
 
         message.success(`已将IP ${selectedLog?.attackIp} 添加到${listType === 'black' ? '黑' : '白'}名单，时长：${totalSeconds === -1 ? '永久' : `${duration}${selectedUnit?.label}`}`);
         setTimeModalVisible(false);
+    };
+
+    const getAttackStage = (targetType: string): string[] => {
+        if (!targetType) return ['Unknown'];
+        const mapping: { [key: string]: string[] } = {
+            '僵尸网络类': ['Command and Control'],
+            '挖矿软件类': ['Impact'],
+            '恶意代码下载': ['Execution'],
+            '社工钓鱼类': ['Initial Access'],
+            '后门软件': ['Command and Control', 'Persistence'],
+            '黑客工具': ['Execution'],
+            '漏洞利用类': ['Execution', 'Initial Access'],
+            '流氓程序': ['Persistence'],
+            '勒索软件类': ['Impact'],
+            '蠕虫': ['Lateral Movement'],
+            '远控木马类': ['Command and Control'],
+            '窃密木马类': ['Exfiltration', 'Collection'],
+            '普通木马': ['Execution'],
+            'APT攻击类': ['Initial Access', 'Execution', 'Persistence'],
+            '其他类型': ['Unknown'],
+        };
+        return mapping[targetType] || ['Unknown'];
+    };
+
+    const getSuggestedAction = (log: AttackLog): React.ReactNode[] => {
+        if (!log) return [];
+        const { action, threatLevel, controlledHost } = log;
+        const highlightStyle = { color: '#0E7CFD', fontWeight: 500 };
+        const suggestions: React.ReactNode[] = [];
+
+        if (action === '监控') {
+            suggestions.push(
+                <div key="action-monitor">
+                    {'当前处理动作为“'}
+                    <Typography.Text style={highlightStyle}>监控</Typography.Text>
+                    {'”。建议分析主机 '}
+                    <Typography.Text style={highlightStyle}>{controlledHost}</Typography.Text>
+                    {' 的其他行为，并考虑升级为“'}
+                    <Typography.Text style={highlightStyle}>阻断</Typography.Text>
+                    {'”策略以阻止未来的访问。'}
+                </div>
+            );
+        } else if (action === '阻断') {
+            suggestions.push(
+                <div key="action-block">
+                    {'当前处理动作为“'}
+                    <Typography.Text style={highlightStyle}>阻断</Typography.Text>
+                    {'”，已成功阻止本次访问。建议检查是否有其他主机存在类似的外联行为。'}
+                </div>
+            );
+        }
+
+        if (threatLevel === '高危') {
+            suggestions.push(
+                <div key="level-high" style={{ marginTop: suggestions.length > 0 ? 8 : 0 }}>
+                    {'由于威胁等级为“'}
+                    <Typography.Text style={highlightStyle}>高危</Typography.Text>
+                    {'”，强烈建议立即对受控主机 '}
+                    <Typography.Text style={highlightStyle}>{controlledHost}</Typography.Text>
+                    {' 进行网络隔离，并进行深入的终端取证分析。'}
+                </div>
+            );
+        } else if (threatLevel === '中危') {
+            suggestions.push(
+                <div key="level-mid" style={{ marginTop: suggestions.length > 0 ? 8 : 0 }}>
+                    {'建议持续关注该主机的网络活动。'}
+                </div>
+            );
+        }
+
+        return suggestions;
+    };
+
+    const getCoreConclusion = (log: AttackLog): React.ReactNode => {
+        if (!log) return '';
+        const { targetType, controlledHost, destinationIp, externalDomain, requestInfo } = log;
+        const destination = destinationIp || externalDomain;
+        const protocol = requestInfo?.protocol?.toUpperCase();
+
+        const highlightStyle = { color: '#0E7CFD', fontWeight: 500 };
+
+        return (
+            <>
+                {'发现类型为“'}
+                <Typography.Text style={highlightStyle}>{targetType}</Typography.Text>
+                {'”的威胁。受控主机 '}
+                <Typography.Text style={highlightStyle}>{controlledHost}</Typography.Text>
+                {' 通过 '}
+                <Typography.Text style={highlightStyle}>{protocol}</Typography.Text>
+                {' 协议访问了目标 '}
+                <Typography.Text style={highlightStyle}>{destination}</Typography.Text>
+                {'。'}
+            </>
+        );
     };
 
 
@@ -1908,23 +2004,47 @@ const ExternalLogs: React.FC = () => {
                                 <Space direction="vertical" style={{ width: '100%' }} size="large">
                                     {selectedLog?.tag === 'KV联动' ? (
                                         <>
-                                            <Card title="攻击摘要" size="small">
-                                                <Descriptions column={1} size="small" layout="horizontal" bordered>
-                                                    <Descriptions.Item label="核心结论">
-                                                        <Tag color="error">高危</Tag> PowerShell脚本通过Office宏执行，尝试连接已知C2服务器。
-                                                    </Descriptions.Item>
-                                                    <Descriptions.Item label="关键实体链">
-                                                        <Space>
-                                                            <Tag>explorer.exe</Tag> → <Tag color="orange">powershell.exe</Tag> → <Tag color="red">cmd.exe</Tag> → <Tag color="red">p.exe</Tag>
-                                                        </Space>
-                                                    </Descriptions.Item>
-                                                    <Descriptions.Item label="攻击阶段">
-                                                        <Tag>Execution</Tag> <Tag>Command and Control</Tag>
-                                                    </Descriptions.Item>
-                                                    <Descriptions.Item label="建议操作">
-                                                        建议立即隔离该主机，并阻断相关恶意进程。
-                                                    </Descriptions.Item>
-                                                </Descriptions>
+                                            <Card title={
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <span>取证分析</span>
+                                                    <Button icon={<DownloadOutlined />}>下载报告</Button>
+                                                </div>
+                                            }>
+                                                <Row gutter={24} align="middle">
+                                                    <Col span={4} style={{ paddingLeft: 0 }}>
+                                                        <img src="/images/取证.png" alt="取证" style={{ width: '103%', objectFit: 'contain' }} />
+                                                    </Col>
+                                                    <Col span={20}>
+                                                        <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: '120px', whiteSpace: 'nowrap' }}>
+                                                            <Descriptions.Item label="受控主机">
+                                                                {selectedLog?.controlledHost}
+                                                            </Descriptions.Item>
+                                                            <Descriptions.Item label="目标地址">
+                                                                <Space>
+                                                                    <span>{selectedLog?.destinationIp || selectedLog?.externalDomain}</span>
+                                                                    <Tag color={selectedLog?.threatLevel === '高危' ? 'red' : selectedLog?.threatLevel === '中危' ? 'orange' : 'green'}>
+                                                                        {selectedLog?.threatLevel}
+                                                                    </Tag>
+                                                                </Space>
+                                                            </Descriptions.Item>
+                                                            <Descriptions.Item label="威胁类型">
+                                                                {selectedLog?.targetType}
+                                                            </Descriptions.Item>
+                                                            <Descriptions.Item label="取证配置">
+                                                                {selectedLog?.hitConfig}
+                                                            </Descriptions.Item>
+                                                        </Descriptions>
+                                                    </Col>
+                                                </Row>
+                                                <div style={{ marginTop: 16, padding: '8px 12px', background: '#f5f5f5', borderRadius: 4 }}>
+                                                    <div>{getCoreConclusion(selectedLog)}</div>
+                                                    <div style={{ marginTop: 8 }}>{getSuggestedAction(selectedLog)}</div>
+                                                    <div style={{ marginTop: 8 }}>
+                                                        <Typography.Text>
+                                                            本次取证主机数量<span style={{ color: '#1890ff', fontWeight: 500 }}>2</span>个。
+                                                        </Typography.Text>
+                                                    </div>
+                                                </div>
                                             </Card>
                                             <EvidenceFlowReactFlow />
                                         </>

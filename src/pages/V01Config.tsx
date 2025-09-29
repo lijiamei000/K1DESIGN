@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Card, Form, Button, Space, Switch, Table, Popconfirm, message, Modal, Input } from 'antd';
+import { Card, Form, Button, Space, Switch, Table, Popconfirm, message, Modal, Input, Radio, Tooltip } from 'antd';
 import LabelInput from '@/components/LabelInput';
-import { SaveOutlined, UndoOutlined, ApiOutlined, PlusOutlined } from '@ant-design/icons';
+import { SaveOutlined, UndoOutlined, ApiOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -63,14 +63,14 @@ const V01Config: React.FC = () => {
         {
             id: '1',
             name: '高风险威胁监控',
-            enabled: true,
+            enabled: false,
             ruleCount: 2,
             createTime: '2024-01-01 10:00:00'
         },
         {
             id: '2',
             name: '忽略可信业务流量',
-            enabled: true,
+            enabled: false,
             ruleCount: 1,
             createTime: '2024-01-02 11:30:00'
         },
@@ -86,10 +86,17 @@ const V01Config: React.FC = () => {
     const [editingSet, setEditingSet] = useState<ConfigSet | null>(null);
 
     const handleToggleEnable = (id: string, enabled: boolean) => {
-        setConfigSets(configSets.map(cs => cs.id === id ? { ...cs, enabled } : cs));
         if (enabled) {
+            // If a switch is being turned ON, turn all others OFF to enforce single-enable.
+            setConfigSets(configSets.map(cs =>
+                cs.id === id ? { ...cs, enabled: true } : { ...cs, enabled: false }
+            ));
             message.success('配置已启用');
         } else {
+            // If a switch is being turned OFF, just turn it off.
+            setConfigSets(configSets.map(cs =>
+                cs.id === id ? { ...cs, enabled: false } : cs
+            ));
             message.info('配置已禁用');
         }
     };
@@ -215,6 +222,23 @@ const V01Config: React.FC = () => {
                     </Form.Item>
                     <Form.Item name="appSecret" rules={[{ required: true, message: '请输入APPSECRET' }]}>
                         <LabelInput label="APPSECRET" placeholder="请输入APPSECRET" required />
+                    </Form.Item>
+                    <Form.Item
+                        name="forensicsMode"
+                        initialValue="exact"
+                        rules={[{ required: true, message: '请选择取证模式' }]}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ color: '#ff4d4f', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                            <span>取证模式:</span>
+                            <Tooltip title="精准模式按照五元组进行匹配，模糊匹配按照目的IP和端口进行匹配。">
+                                <QuestionCircleOutlined style={{ color: '#8c8c8c', cursor: 'pointer' }} />
+                            </Tooltip>
+                            <Radio.Group style={{ marginLeft: '12px' }}>
+                                <Radio value="exact">精准匹配</Radio>
+                                <Radio value="fuzzy" style={{ marginLeft: '12px' }}>模糊匹配</Radio>
+                            </Radio.Group>
+                        </div>
                     </Form.Item>
                     <Form.Item>
                         <Space>

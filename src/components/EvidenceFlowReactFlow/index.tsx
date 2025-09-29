@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { Button, Tabs, Descriptions, Space } from 'antd';
-import { DesktopOutlined, CloudOutlined, StopOutlined } from '@ant-design/icons';
+import { Button, Tabs, Descriptions, Space, Tag, Typography } from 'antd';
+import { DesktopOutlined, CloudOutlined, StopOutlined, DownOutlined, RightOutlined } from '@ant-design/icons';
 import {
   ReactFlow,
   Controls,
@@ -156,7 +156,7 @@ const ProcessDetailPanel: React.FC<{ process: ProcessDetail }> = ({ process }) =
           <Descriptions.Item label="SHA256" contentStyle={{wordBreak: 'break-all'}}>{process.sha256}</Descriptions.Item>
         </Descriptions>
       </Tabs.TabPane>
-      <Tabs.TabPane tab="文件时间戳" key="3">
+      <Tabs.TabPane tab="时间戳" key="3">
         <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: 120 }}>
           <Descriptions.Item label="创建时间">{process.createTime}</Descriptions.Item>
           <Descriptions.Item label="修改时间">{process.modifyTime}</Descriptions.Item>
@@ -176,6 +176,8 @@ interface HostInfo {
 const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) => {
   const [selectedProcessId, setSelectedProcessId] = useState<string>('1');
   const [selectedVmProcessId, setSelectedVmProcessId] = useState<string>('1');
+  const [isPhysicalHostCollapsed, setIsPhysicalHostCollapsed] = useState<boolean>(false);
+  const [isVmHostCollapsed, setIsVmHostCollapsed] = useState<boolean>(false);
 
   // Mock主机信息
   const hostInfo: HostInfo = {
@@ -248,16 +250,12 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
 
   // 节点点击事件
   const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
-    const nodeId = node.id.startsWith('vm') ? node.id.replace('vm', '') : node.id;
+    const nodeId = node.id;
     // 只处理1-5的节点ID
     if (parseInt(nodeId) >= 1 && parseInt(nodeId) <= 5) {
-      if (node.id.startsWith('vm')) {
-        setSelectedVmProcessId(nodeId);
-      } else {
-        setSelectedProcessId(nodeId);
-      }
+      setSelectedProcessId(nodeId);
     }
-  }, []);
+  }, [setSelectedProcessId]);
 
   // 虚拟机节点点击事件
   const onVmNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
@@ -266,7 +264,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
     if (parseInt(nodeId) >= 1 && parseInt(nodeId) <= 5) {
       setSelectedVmProcessId(nodeId);
     }
-  }, []);
+  }, [setSelectedVmProcessId]);
 
   // 进程详情数据（完整数据）
   const processDetails: ProcessDetail[] = [
@@ -448,6 +446,13 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Button
+                type="text"
+                size="small"
+                icon={isPhysicalHostCollapsed ? <RightOutlined /> : <DownOutlined />}
+                onClick={() => setIsPhysicalHostCollapsed(!isPhysicalHostCollapsed)}
+                style={{ padding: '0 4px', minWidth: 'auto' }}
+              />
               <span style={{ color: '#666', fontSize: '14px' }}>主机名称：</span>
               <span style={{ color: '#333', fontSize: '14px', fontWeight: 500 }}>{hostInfo.hostName}</span>
             </div>
@@ -466,25 +471,159 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
           </Button>
         </div>
 
-        <div style={{ width: '100%', height: '200px', marginBottom: '16px' }}>
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onNodeClick={onNodeClick}
-            nodeTypes={nodeTypes}
-            fitView
-            fitViewOptions={{ padding: 0.1 }}
-            zoomOnScroll={false}
-          >
-            <Controls showZoom={true} showFitView={true} showInteractive={false} />
-            <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
-          </ReactFlow>
-        </div>
+        {!isPhysicalHostCollapsed && (
+          <>
+            {/* 网络连接区域 */}
+            <div style={{
+              padding: '20px 0',
+              position: 'relative',
+              minHeight: '100px'
+            }}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                position: 'relative'
+              }}>
+                {/* 连接线层 */}
+                <div style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: '32px',
+                  height: '2px',
+                  zIndex: 1
+                }}>
+                  {/* 连接线 */}
+                  <div style={{
+                    position: 'absolute',
+                    left: 'calc(15% + 64px)',
+                    width: 'calc(70% - 128px)',
+                    height: '1px',
+                    background: '#1890ff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end'
+                  }}>
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '6px solid #1890ff',
+                      borderTop: '3px solid transparent',
+                      borderBottom: '3px solid transparent'
+                    }} />
+                  </div>
+                  {/* 协议标签 */}
+                  <div style={{
+                    position: 'absolute',
+                    left: '50%',
+                    top: '-12px',
+                    transform: 'translateX(-50%)',
+                    zIndex: 3
+                  }}>
+                    <Tag color="blue" style={{ margin: 0, fontSize: '12px', fontWeight: 500 }}>
+                      TCP
+                    </Tag>
+                  </div>
+                </div>
 
-        <ProcessDetailPanel process={selectedProcess} />
+                {/* 左侧 */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  paddingLeft: '20px'
+                }}>
+                  <div style={{
+                    width: '64px',
+                    height: '64px',
+                    background: '#f0f2f5',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: '12px',
+                    position: 'relative',
+                    zIndex: 2
+                  }}>
+                    <img
+                      src="/images/victim.png"
+                      alt="主机"
+                      style={{
+                        width: '32px',
+                        height: '32px'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <Typography.Text style={{ fontSize: '14px', fontWeight: 500, display: 'block' }}>
+                      192.168.1.100
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                      终端IP
+                    </Typography.Text>
+                  </div>
+                </div>
+
+                {/* 右侧 */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  paddingRight: '20px'
+                }}>
+                  <div style={{ textAlign: 'right', marginRight: '12px' }}>
+                    <Typography.Text style={{ fontSize: '14px', fontWeight: 500, display: 'block' }}>
+                      203.0.113.45
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                      外联目标IP
+                    </Typography.Text>
+                  </div>
+                  <div style={{
+                    width: '64px',
+                    height: '64px',
+                    background: '#f0f2f5',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                    zIndex: 2
+                  }}>
+                    <img
+                      src="/images/attack.png"
+                      alt="外部主机"
+                      style={{
+                        width: '32px',
+                        height: '32px'
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ width: '100%', height: '140px', marginBottom: '16px' }}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={onConnect}
+                onNodeClick={onNodeClick}
+                nodeTypes={nodeTypes}
+                fitView
+                fitViewOptions={{ padding: 0.4 }}
+                zoomOnScroll={false}
+              >
+                <Controls showZoom={true} showFitView={true} showInteractive={false} />
+                <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+              </ReactFlow>
+            </div>
+
+            <ProcessDetailPanel process={selectedProcess} />
+          </>
+        )}
       </div>
 
       {/* 虚拟机流程图 */}
@@ -499,6 +638,13 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Button
+                type="text"
+                size="small"
+                icon={isVmHostCollapsed ? <RightOutlined /> : <DownOutlined />}
+                onClick={() => setIsVmHostCollapsed(!isVmHostCollapsed)}
+                style={{ padding: '0 4px', minWidth: 'auto' }}
+              />
               <span style={{ color: '#666', fontSize: '14px' }}>主机名称：</span>
               <span style={{ color: '#333', fontSize: '14px', fontWeight: 500 }}>{vmHostInfo.hostName}</span>
             </div>
@@ -517,25 +663,159 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
           </Button>
         </div>
 
-        <div style={{ width: '100%', height: '200px', marginBottom: '16px' }}>
-          <ReactFlow
-            nodes={vmNodes}
-            edges={vmEdges}
-            onNodesChange={onVmNodesChange}
-            onEdgesChange={onVmEdgesChange}
-            onConnect={onVmConnect}
-            onNodeClick={onVmNodeClick}
-            nodeTypes={nodeTypes}
-            fitView
-            fitViewOptions={{ padding: 0.1 }}
-            zoomOnScroll={false}
-          >
-            <Controls showZoom={true} showFitView={true} showInteractive={false} />
-            <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
-          </ReactFlow>
-        </div>
+        {!isVmHostCollapsed && (
+          <>
+            {/* 网络连接区域 */}
+            <div style={{
+              padding: '20px 0',
+              position: 'relative',
+              minHeight: '100px'
+            }}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                position: 'relative'
+              }}>
+                {/* 连接线层 */}
+                <div style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: '32px',
+                  height: '2px',
+                  zIndex: 1
+                }}>
+                  {/* 连接线 */}
+                  <div style={{
+                    position: 'absolute',
+                    left: 'calc(15% + 64px)',
+                    width: 'calc(70% - 128px)',
+                    height: '1px',
+                    background: '#1890ff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end'
+                  }}>
+                    <div style={{
+                      width: 0,
+                      height: 0,
+                      borderLeft: '6px solid #1890ff',
+                      borderTop: '3px solid transparent',
+                      borderBottom: '3px solid transparent'
+                    }} />
+                  </div>
+                  {/* 协议标签 */}
+                  <div style={{
+                    position: 'absolute',
+                    left: '50%',
+                    top: '-12px',
+                    transform: 'translateX(-50%)',
+                    zIndex: 3
+                  }}>
+                    <Tag color="blue" style={{ margin: 0, fontSize: '12px', fontWeight: 500 }}>
+                      UDP
+                    </Tag>
+                  </div>
+                </div>
 
-        <ProcessDetailPanel process={selectedVmProcess} />
+                {/* 左侧 */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  paddingLeft: '20px'
+                }}>
+                  <div style={{
+                    width: '64px',
+                    height: '64px',
+                    background: '#f0f2f5',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: '12px',
+                    position: 'relative',
+                    zIndex: 2
+                  }}>
+                    <img
+                      src="/images/victim.png"
+                      alt="主机"
+                      style={{
+                        width: '32px',
+                        height: '32px'
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <Typography.Text style={{ fontSize: '14px', fontWeight: 500, display: 'block' }}>
+                      10.0.0.50
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                      终端IP
+                    </Typography.Text>
+                  </div>
+                </div>
+
+                {/* 右侧 */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  paddingRight: '20px'
+                }}>
+                  <div style={{ textAlign: 'right', marginRight: '12px' }}>
+                    <Typography.Text style={{ fontSize: '14px', fontWeight: 500, display: 'block' }}>
+                      198.51.100.78
+                    </Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                      外联目标IP
+                    </Typography.Text>
+                  </div>
+                  <div style={{
+                    width: '64px',
+                    height: '64px',
+                    background: '#f0f2f5',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                    zIndex: 2
+                  }}>
+                    <img
+                      src="/images/attack.png"
+                      alt="外部主机"
+                      style={{
+                        width: '32px',
+                        height: '32px'
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ width: '100%', height: '140px', marginBottom: '16px' }}>
+              <ReactFlow
+                nodes={vmNodes}
+                edges={vmEdges}
+                onNodesChange={onVmNodesChange}
+                onEdgesChange={onVmEdgesChange}
+                onConnect={onVmConnect}
+                onNodeClick={onVmNodeClick}
+                nodeTypes={nodeTypes}
+                fitView
+                fitViewOptions={{ padding: 0.4 }}
+                zoomOnScroll={false}
+              >
+                <Controls showZoom={true} showFitView={true} showInteractive={false} />
+                <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+              </ReactFlow>
+            </div>
+
+            <ProcessDetailPanel process={selectedVmProcess} />
+          </>
+        )}
       </div>
     </>
   );
