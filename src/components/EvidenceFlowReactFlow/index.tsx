@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Button, Tabs, Descriptions, Space, Tag, Typography } from 'antd';
+import { Button, Tabs, Descriptions, Tag, Typography } from 'antd';
 import { DesktopOutlined, CloudOutlined, StopOutlined, DownOutlined, RightOutlined } from '@ant-design/icons';
 import {
   ReactFlow,
@@ -57,7 +57,6 @@ const ProcessNode: React.FC<NodeProps> = ({ data, selected }) => {
         cursor: 'pointer',
       }}
     >
-      {/* 左侧连接点 */}
       <Handle
         type="target"
         position={Position.Left}
@@ -70,7 +69,6 @@ const ProcessNode: React.FC<NodeProps> = ({ data, selected }) => {
           transition: 'opacity 0.2s'
         }}
       />
-      {/* 右侧连接点 */}
       <Handle
         type="source"
         position={Position.Right}
@@ -83,7 +81,6 @@ const ProcessNode: React.FC<NodeProps> = ({ data, selected }) => {
           transition: 'opacity 0.2s'
         }}
       />
-      {/* 顶部连接点 */}
       <Handle
         type="target"
         position={Position.Top}
@@ -96,7 +93,6 @@ const ProcessNode: React.FC<NodeProps> = ({ data, selected }) => {
           transition: 'opacity 0.2s'
         }}
       />
-      {/* 底部连接点 */}
       <Handle
         type="source"
         position={Position.Bottom}
@@ -109,7 +105,7 @@ const ProcessNode: React.FC<NodeProps> = ({ data, selected }) => {
           transition: 'opacity 0.2s'
         }}
       />
-      {data.label}
+      {data.label as string}
     </div>
   );
 };
@@ -173,7 +169,7 @@ interface HostInfo {
   isVirtualMachine: boolean;
 }
 
-const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) => {
+const EvidenceFlowReactFlow: React.FC<{ className?: string }> = () => {
   const [selectedProcessId, setSelectedProcessId] = useState<string>('1');
   const [selectedVmProcessId, setSelectedVmProcessId] = useState<string>('1');
   const [isPhysicalHostCollapsed, setIsPhysicalHostCollapsed] = useState<boolean>(false);
@@ -249,7 +245,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
   );
 
   // 节点点击事件
-  const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+  const onNodeClick = useCallback((_event: React.MouseEvent, node: Node) => {
     const nodeId = node.id;
     // 只处理1-5的节点ID
     if (parseInt(nodeId) >= 1 && parseInt(nodeId) <= 5) {
@@ -258,7 +254,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = ({ className }) 
   }, [setSelectedProcessId]);
 
   // 虚拟机节点点击事件
-  const onVmNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+  const onVmNodeClick = useCallback((_event: React.MouseEvent, node: Node) => {
     const nodeId = node.id.replace('vm', '');
     // 只处理1-5的节点ID
     if (parseInt(nodeId) >= 1 && parseInt(nodeId) <= 5) {

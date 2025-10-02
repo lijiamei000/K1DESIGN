@@ -696,27 +696,27 @@ const ExternalLogs: React.FC = () => {
         setTimeModalVisible(false);
     };
 
-    const getAttackStage = (targetType: string): string[] => {
-        if (!targetType) return ['Unknown'];
-        const mapping: { [key: string]: string[] } = {
-            '僵尸网络类': ['Command and Control'],
-            '挖矿软件类': ['Impact'],
-            '恶意代码下载': ['Execution'],
-            '社工钓鱼类': ['Initial Access'],
-            '后门软件': ['Command and Control', 'Persistence'],
-            '黑客工具': ['Execution'],
-            '漏洞利用类': ['Execution', 'Initial Access'],
-            '流氓程序': ['Persistence'],
-            '勒索软件类': ['Impact'],
-            '蠕虫': ['Lateral Movement'],
-            '远控木马类': ['Command and Control'],
-            '窃密木马类': ['Exfiltration', 'Collection'],
-            '普通木马': ['Execution'],
-            'APT攻击类': ['Initial Access', 'Execution', 'Persistence'],
-            '其他类型': ['Unknown'],
-        };
-        return mapping[targetType] || ['Unknown'];
-    };
+    // const getAttackStage = (targetType: string): string[] => {
+    //     if (!targetType) return ['Unknown'];
+    //     const mapping: { [key: string]: string[] } = {
+    //         '僵尸网络类': ['Command and Control'],
+    //         '挖矿软件类': ['Impact'],
+    //         '恶意代码下载': ['Execution'],
+    //         '社工钓鱼类': ['Initial Access'],
+    //         '后门软件': ['Command and Control', 'Persistence'],
+    //         '黑客工具': ['Execution'],
+    //         '漏洞利用类': ['Execution', 'Initial Access'],
+    //         '流氓程序': ['Persistence'],
+    //         '勒索软件类': ['Impact'],
+    //         '蠕虫': ['Lateral Movement'],
+    //         '远控木马类': ['Command and Control'],
+    //         '窃密木马类': ['Exfiltration', 'Collection'],
+    //         '普通木马': ['Execution'],
+    //         'APT攻击类': ['Initial Access', 'Execution', 'Persistence'],
+    //         '其他类型': ['Unknown'],
+    //     };
+    //     return mapping[targetType] || ['Unknown'];
+    // };
 
     const getSuggestedAction = (log: AttackLog): React.ReactNode[] => {
         if (!log) return [];
@@ -1270,7 +1270,7 @@ const ExternalLogs: React.FC = () => {
                             selectedRowKeys: selectedRows.map(row => row.key),
                             onChange: (_, rows) => setSelectedRows(rows),
                             columnWidth: 50,
-                            renderCell: (checked, record, index, originNode) => (
+                            renderCell: (_checked, record, _index, originNode) => (
                                 <div style={{
                                     position: 'relative',
                                     height: '100%',

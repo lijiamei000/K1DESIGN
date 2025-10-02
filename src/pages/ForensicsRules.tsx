@@ -353,7 +353,7 @@ const ForensicsRules: React.FC = () => {
             key: 'priority',
             width: 80,
             align: 'center',
-            render: (text, record, index) => <Tag color="blue">{index + 1}</Tag>,
+            render: (_text, _record, index) => <Tag color="blue">{index + 1}</Tag>,
         },
         {
             title: '规则摘要',
