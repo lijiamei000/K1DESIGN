@@ -236,7 +236,7 @@ const MainLayout = () => {
                     label: 'Syslog配置',
                 },
                 {
-                    key: 'upgrade',
+                    key: 'upgrade-management',
                     label: '升级管理',
                 },
                 {

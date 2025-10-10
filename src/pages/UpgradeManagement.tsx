@@ -317,11 +317,11 @@ const UpgradeManagement: React.FC = () => {
 
     const contentList = {
         system: (
-            <div style={{ width: 1280, margin: '0 auto' }}>
+            <div style={{ maxWidth: 1280, margin: '0 auto' }}>
                 <div>
                     <h3 style={{ marginBottom: 16, marginLeft: 8 }}>在线升级</h3>
                     <div style={{ paddingLeft: 8 }}>
-                        <Space style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
                             <Space>
                                 <Button type="primary" onClick={handleCheckUpdate}>
                                     检查更新
@@ -339,12 +339,12 @@ const UpgradeManagement: React.FC = () => {
                                 </Button>
                             </Space>
                             {hasNewVersion && (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>发现最新版本：</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)', whiteSpace: 'nowrap' }}>发现最新版本：</span>
                                     <Tag color="blue">{latestVersion}</Tag>
                                 </div>
                             )}
-                        </Space>
+                        </div>
                     </div>
                 </div>
 
@@ -512,16 +512,17 @@ const UpgradeManagement: React.FC = () => {
                             border: '1px solid #91d5ff',
                             lineHeight: '1.6',
                             fontSize: '14px',
-                            marginBottom: '16px'
+                            marginBottom: '16px',
+                            maxWidth: '100%'
                         }}>
-                            <p style={{ margin: 0, color: 'rgba(0, 0, 0, 0.65)' }}>
+                            <p style={{ margin: 0, color: 'rgba(0, 0, 0, 0.65)', wordBreak: 'break-word' }}>
                                 自动升级功能说明：启用后系统将在指定时间范围内自动检查并执行升级操作，确保系统始终运行最新版本。开启后下载和升级不需要手动操作。
                             </p>
                         </div>
                         {/* 自动升级开关 */}
                         <div style={{ marginBottom: 24 }}>
                             <Space>
-                                <span>自动下载开关</span>
+                                <span>自动下载</span>
                                 <Switch
                                     checked={autoUpgradeEnabled}
                                     onChange={handleAutoUpgradeChange}
@@ -550,20 +551,21 @@ const UpgradeManagement: React.FC = () => {
                                     padding: '12px',
                                     background: '#fafafa',
                                     borderRadius: '6px',
-                                    opacity: autoUpgradeEnabled ? 1 : 0.5
+                                    opacity: autoUpgradeEnabled ? 1 : 0.5,
+                                    flexWrap: 'wrap'
                                 }}>
-                                    <span style={{ minWidth: '60px' }}>升级时间范围 {index + 1}：</span>
+                                    <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
                                     <Select
                                         value={rule.weekDay}
                                         onChange={(value) => updateTimeRule(rule.id, 'weekDay', value)}
-                                        style={{ width: 460 }}
+                                        style={{ minWidth: 200, flex: '1 1 auto', maxWidth: 460 }}
                                         options={weekDayOptions}
                                         mode="multiple"
                                         placeholder="选择星期"
                                         maxTagCount="responsive"
                                         disabled={!autoUpgradeEnabled}
                                     />
-                                    <span>从</span>
+                                    <span style={{ whiteSpace: 'nowrap' }}>从</span>
                                     <TimePicker
                                         value={rule.startTime}
                                         onChange={(time) => updateTimeRule(rule.id, 'startTime', time)}
@@ -571,7 +573,7 @@ const UpgradeManagement: React.FC = () => {
                                         placeholder="开始时间"
                                         disabled={!autoUpgradeEnabled}
                                     />
-                                    <span>到</span>
+                                    <span style={{ whiteSpace: 'nowrap' }}>到</span>
                                     <TimePicker
                                         value={rule.endTime}
                                         onChange={(time) => updateTimeRule(rule.id, 'endTime', time)}
@@ -604,7 +606,7 @@ const UpgradeManagement: React.FC = () => {
                         {/* 自动升级开关 */}
                         <div style={{ marginTop: 32, marginBottom: 24 }}>
                             <Space>
-                                <span>自动升级开关</span>
+                                <span>自动升级</span>
                                 <Switch
                                     checked={autoUpgradeSwitchEnabled}
                                     onChange={handleAutoUpgradeSwitchChange}
@@ -631,20 +633,21 @@ const UpgradeManagement: React.FC = () => {
                                     padding: '12px',
                                     background: '#fafafa',
                                     borderRadius: '6px',
-                                    opacity: autoUpgradeSwitchEnabled ? 1 : 0.5
+                                    opacity: autoUpgradeSwitchEnabled ? 1 : 0.5,
+                                    flexWrap: 'wrap'
                                 }}>
-                                    <span style={{ minWidth: '60px' }}>升级时间范围 {index + 1}：</span>
+                                    <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
                                     <Select
                                         value={rule.weekDay}
                                         onChange={(value) => updateUpgradeTimeRule(rule.id, 'weekDay', value)}
-                                        style={{ width: 460 }}
+                                        style={{ minWidth: 200, flex: '1 1 auto', maxWidth: 460 }}
                                         options={weekDayOptions}
                                         mode="multiple"
                                         placeholder="选择星期"
                                         maxTagCount="responsive"
                                         disabled={!autoUpgradeSwitchEnabled}
                                     />
-                                    <span>从</span>
+                                    <span style={{ whiteSpace: 'nowrap' }}>从</span>
                                     <TimePicker
                                         value={rule.startTime}
                                         onChange={(time) => updateUpgradeTimeRule(rule.id, 'startTime', time)}
@@ -652,7 +655,7 @@ const UpgradeManagement: React.FC = () => {
                                         placeholder="开始时间"
                                         disabled={!autoUpgradeSwitchEnabled}
                                     />
-                                    <span>到</span>
+                                    <span style={{ whiteSpace: 'nowrap' }}>到</span>
                                     <TimePicker
                                         value={rule.endTime}
                                         onChange={(time) => updateUpgradeTimeRule(rule.id, 'endTime', time)}
@@ -699,67 +702,124 @@ const UpgradeManagement: React.FC = () => {
 
     return (
         <div>
+            <style>{`
+                .upgrade-card-content {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+
+                .upgrade-card-content h3 {
+                    margin: 0;
+                    white-space: nowrap;
+                }
+
+                .upgrade-card-data-group {
+                    display: flex;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+
+                .upgrade-card-data-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    flex-shrink: 0;
+                    white-space: nowrap;
+                }
+
+                /* 容器查询：当卡片容器宽度 > 488px 时，所有内容横向排列 */
+                @container (min-width: 489px) {
+                    .upgrade-card-content {
+                        flex-direction: row;
+                        justify-content: space-between;
+                        align-items: center;
+                    }
+
+                    .upgrade-card-data-group {
+                        flex-wrap: nowrap;
+                    }
+                }
+
+                /* 容器查询：当卡片容器宽度在 397px ~ 488px 之间时，标题一行，数据一行 */
+                @container (min-width: 397px) and (max-width: 488px) {
+                    .upgrade-card-data-group {
+                        flex-wrap: nowrap;
+                    }
+                }
+
+                /* 容器查询：当卡片容器宽度 ≤ 396px 时，标题、数据1、数据2 各占一行 */
+                @container (max-width: 396px) {
+                    .upgrade-card-data-group {
+                        flex-direction: column;
+                        width: 100%;
+                    }
+
+                    .upgrade-card-data-item {
+                        width: 100%;
+                    }
+                }
+
+                /* 为 Card 添加容器查询支持 */
+                .upgrade-card-wrapper {
+                    container-type: inline-size;
+                }
+            `}</style>
             {/* 上部分三等分区域 */}
             <Row gutter={24} style={{ marginBottom: '24px' }}>
                 <Col span={8}>
-                    <Card>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ textAlign: 'left' }}>
-                                <Space style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <h3 style={{ margin: 0 }}>系统版本</h3>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前系统版本号：</span>
-                                        <Badge dot offset={[-8, 0]}>
-                                            <Tag color="blue">V9.0.1-R1</Tag>
-                                        </Badge>
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
-                                        <Tag color="success">已启用</Tag>
-                                    </div>
-                                </Space>
+                    <Card className="upgrade-card-wrapper">
+                        <div className="upgrade-card-content">
+                            <h3>系统版本</h3>
+                            <div className="upgrade-card-data-group">
+                                <div className="upgrade-card-data-item">
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前系统版本号：</span>
+                                    <Badge dot offset={[-8, 0]}>
+                                        <Tag color="blue">V9.0.1-R1</Tag>
+                                    </Badge>
+                                </div>
+                                <div className="upgrade-card-data-item">
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
+                                    <Tag color="success">已启用</Tag>
+                                </div>
                             </div>
                         </div>
                     </Card>
                 </Col>
                 <Col span={8}>
-                    <Card>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ textAlign: 'left' }}>
-                                <Space style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <h3 style={{ margin: 0 }}>补丁版本</h3>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前补丁版本号：</span>
-                                        <Badge dot offset={[-8, 0]}>
-                                            <Tag color="blue">V9.0.1-R1-P1</Tag>
-                                        </Badge>
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
-                                        <Tag color="success">已启用</Tag>
-                                    </div>
-                                </Space>
+                    <Card className="upgrade-card-wrapper">
+                        <div className="upgrade-card-content">
+                            <h3>补丁版本</h3>
+                            <div className="upgrade-card-data-group">
+                                <div className="upgrade-card-data-item">
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前补丁版本号：</span>
+                                    <Badge dot offset={[-8, 0]}>
+                                        <Tag color="blue">V9.0.1-R1-P1</Tag>
+                                    </Badge>
+                                </div>
+                                <div className="upgrade-card-data-item">
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
+                                    <Tag color="success">已启用</Tag>
+                                </div>
                             </div>
                         </div>
                     </Card>
                 </Col>
                 <Col span={8}>
-                    <Card>
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ textAlign: 'left' }}>
-                                <Space style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <h3 style={{ margin: 0 }}>规则库版本</h3>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前规则库版本号：</span>
-                                        <Badge dot offset={[-8, 0]}>
-                                            <Tag color="blue">9.270</Tag>
-                                        </Badge>
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
-                                        <Tag color="error">未启用</Tag>
-                                    </div>
-                                </Space>
+                    <Card className="upgrade-card-wrapper">
+                        <div className="upgrade-card-content">
+                            <h3>规则库版本</h3>
+                            <div className="upgrade-card-data-group">
+                                <div className="upgrade-card-data-item">
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前规则库版本号：</span>
+                                    <Badge dot offset={[-8, 0]}>
+                                        <Tag color="blue">9.270</Tag>
+                                    </Badge>
+                                </div>
+                                <div className="upgrade-card-data-item">
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
+                                    <Tag color="error">未启用</Tag>
+                                </div>
                             </div>
                         </div>
                     </Card>
