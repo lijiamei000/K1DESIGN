@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Radio, Input, Form, Steps } from 'antd';
+import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Radio, Input, Form, Steps, Checkbox } from 'antd';
 import { PlusOutlined, DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined, DownloadOutlined, CloudUploadOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -26,6 +26,7 @@ const UpgradeManagement: React.FC = () => {
     const [isDownloadPaused, setIsDownloadPaused] = useState(false);
     const downloadIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const upgradeCompletedOnlineRef = useRef<boolean>(false);
+    const [autoInstallAfterDownload, setAutoInstallAfterDownload] = useState(true);
 
     // 本地升级相关状态
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -118,6 +119,28 @@ const UpgradeManagement: React.FC = () => {
         upgradeCompletedOnlineRef.current = false;
     };
 
+    const handleStartUpgrade = () => {
+        setCurrentStep('upgrade');
+        setUpgradeProgress(0);
+
+        // 模拟5秒升级进度
+        const upgradeInterval = setInterval(() => {
+            setUpgradeProgress(prev => {
+                if (prev >= 100) {
+                    clearInterval(upgradeInterval);
+                    if (!upgradeCompletedOnlineRef.current) {
+                        upgradeCompletedOnlineRef.current = true;
+                        setTimeout(() => {
+                            resetUpgradeState();
+                        }, 1000);
+                    }
+                    return 100;
+                }
+                return prev + 10; // 每100ms增加10%，5秒完成
+            });
+        }, 100);
+    }
+
     const startDownload = () => {
         // 模拟5秒下载进度
         downloadIntervalRef.current = setInterval(() => {
@@ -127,26 +150,9 @@ const UpgradeManagement: React.FC = () => {
                         clearInterval(downloadIntervalRef.current);
                         downloadIntervalRef.current = null;
                     }
-                    setCurrentStep('upgrade');
-                    setUpgradeProgress(0);
-
-                    // 模拟5秒升级进度
-                    const upgradeInterval = setInterval(() => {
-                        setUpgradeProgress(prev => {
-                            if (prev >= 100) {
-                                clearInterval(upgradeInterval);
-                                if (!upgradeCompletedOnlineRef.current) {
-                                    upgradeCompletedOnlineRef.current = true;
-                                    setTimeout(() => {
-                                        resetUpgradeState();
-                                        message.success('升级完成！');
-                                    }, 1000);
-                                }
-                                return 100;
-                            }
-                            return prev + 10; // 每100ms增加10%，5秒完成
-                        });
-                    }, 100);
+                    if (autoInstallAfterDownload) {
+                        handleStartUpgrade();
+                    }
                     return 100;
                 }
                 return prev + 5; // 每100ms增加5%，5秒完成
@@ -206,7 +212,6 @@ const UpgradeManagement: React.FC = () => {
                                         setLocalCurrentStep('upload');
                                         setIsUploadPaused(false);
                                         setUploadedFile(null);
-                                        message.success('本地升级完成！');
                                     }, 1000);
                                 }
                                 return 100;
@@ -1005,7 +1010,7 @@ const UpgradeManagement: React.FC = () => {
                 maskClosable={false}
                 width={500}
             >
-                <div style={{ padding: '20px 0' }}>
+                <div>
                     {currentStep === 'download' && (
                         <div>
                             <div style={{ marginBottom: 16 }}>
@@ -1020,17 +1025,35 @@ const UpgradeManagement: React.FC = () => {
                                     status={downloadProgress === 100 ? 'success' : 'active'}
                                     style={{ flex: 1 }}
                                 />
-                                <Button
-                                    type="text"
-                                    icon={isDownloadPaused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
-                                    onClick={handlePauseResumeDownload}
-                                    disabled={downloadProgress === 100}
-                                    style={{
-                                        color: isDownloadPaused ? '#52c41a' : '#1890ff',
-                                        fontSize: '16px'
-                                    }}
-                                />
+                                {downloadProgress < 100 &&
+                                    <Button
+                                        type="text"
+                                        icon={isDownloadPaused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
+                                        onClick={handlePauseResumeDownload}
+                                        style={{
+                                            color: isDownloadPaused ? '#52c41a' : '#1890ff',
+                                            fontSize: '16px'
+                                        }}
+                                    />
+                                }
                             </div>
+                            {downloadProgress === 100 && !autoInstallAfterDownload ? (
+                                <div style={{ marginTop: 16, textAlign: 'right' }}>
+                                    <Button type="primary" onClick={handleStartUpgrade}>
+                                        开始升级
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div style={{ marginTop: 16 }}>
+                                    <Checkbox
+                                        checked={autoInstallAfterDownload}
+                                        onChange={(e) => setAutoInstallAfterDownload(e.target.checked)}
+                                        disabled={downloadProgress === 100}
+                                    >
+                                        下载完成后自动安装
+                                    </Checkbox>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -1115,7 +1138,7 @@ const UpgradeManagement: React.FC = () => {
                 cancelText="取消"
                 width={800}
             >
-                <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                <div style={{ maxHeight: '400px', overflowY: 'auto' , marginBottom: '24px'}}>
                     <div style={{ marginBottom: 16 }}>
                         <h4 style={{ margin: '0 0 12px 0' }}>更新内容：</h4>
                         <div style={{
