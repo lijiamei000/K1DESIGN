@@ -1,12 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Row, Col, Space, Tag, Badge, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Radio, Input, Form } from 'antd';
-import { PlusOutlined, DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Radio, Input, Form, Steps } from 'antd';
+import { PlusOutlined, DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined, DownloadOutlined, CloudUploadOutlined } from '@ant-design/icons';
+import { useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
 
 const UpgradeManagement: React.FC = () => {
+    const location = useLocation();
     const [activeTabKey, setActiveTabKey] = useState<string>('system');
+
+    // 根据路由 state 设置初始 tab
+    useEffect(() => {
+        if (location.state?.activeTab) {
+            setActiveTabKey(location.state.activeTab);
+        }
+    }, [location.state]);
     const [hasNewVersion, setHasNewVersion] = useState(false);
     const [latestVersion, setLatestVersion] = useState<string>('');
+    const [isLatestVersion, setIsLatestVersion] = useState(false);
+    const checkUpdateToggleRef = useRef<boolean>(true); // true表示下次显示有新版本，false表示下次显示已是最新
     const [isUpgradeModalVisible, setIsUpgradeModalVisible] = useState(false);
     const [isConfirmModalVisible, setIsConfirmModalVisible] = useState(false);
     const [downloadProgress, setDownloadProgress] = useState(0);
@@ -14,6 +25,7 @@ const UpgradeManagement: React.FC = () => {
     const [currentStep, setCurrentStep] = useState<'download' | 'upgrade'>('download');
     const [isDownloadPaused, setIsDownloadPaused] = useState(false);
     const downloadIntervalRef = useRef<NodeJS.Timeout | null>(null);
+    const upgradeCompletedOnlineRef = useRef<boolean>(false);
 
     // 本地升级相关状态
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -35,6 +47,14 @@ const UpgradeManagement: React.FC = () => {
         { id: 1, weekDay: ['monday'], startTime: dayjs('02:00:00', 'HH:mm:ss'), endTime: dayjs('04:00:00', 'HH:mm:ss') }
     ]);
 
+    // 自动升级配置弹窗
+    const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+
+    // 自动升级进度相关状态
+    const [autoUpgradeStatus, setAutoUpgradeStatus] = useState<'idle' | 'downloading' | 'upgrading' | 'completed'>('downloading');
+    const [autoDownloadProgress, setAutoDownloadProgress] = useState(45);
+    const [autoUpgradeProgress, setAutoUpgradeProgress] = useState(0);
+
     const tabList = [
         {
             key: 'system',
@@ -55,9 +75,23 @@ const UpgradeManagement: React.FC = () => {
     };
 
     const handleCheckUpdate = () => {
-        // 模拟检查更新
-        setHasNewVersion(true);
-        setLatestVersion('V9.0.1-R2');
+        // 模拟检查更新 - 交替返回两种结果
+        const hasUpdate = checkUpdateToggleRef.current;
+
+        if (hasUpdate) {
+            // 发现新版本
+            setHasNewVersion(true);
+            setLatestVersion('V9.0.2');
+            setIsLatestVersion(false);
+        } else {
+            // 已是最新版本
+            setHasNewVersion(false);
+            setLatestVersion('');
+            setIsLatestVersion(true);
+        }
+
+        // 切换下次显示的结果
+        checkUpdateToggleRef.current = !checkUpdateToggleRef.current;
     };
 
     const handleUpgrade = () => {
@@ -67,8 +101,21 @@ const UpgradeManagement: React.FC = () => {
         setUpgradeProgress(0);
         setCurrentStep('download');
         setIsDownloadPaused(false);
+        upgradeCompletedOnlineRef.current = false;
 
         startDownload();
+    };
+
+    const resetUpgradeState = () => {
+        setHasNewVersion(false);
+        setLatestVersion('');
+        setIsLatestVersion(false);
+        setIsUpgradeModalVisible(false);
+        setDownloadProgress(0);
+        setUpgradeProgress(0);
+        setCurrentStep('download');
+        setIsDownloadPaused(false);
+        upgradeCompletedOnlineRef.current = false;
     };
 
     const startDownload = () => {
@@ -88,13 +135,13 @@ const UpgradeManagement: React.FC = () => {
                         setUpgradeProgress(prev => {
                             if (prev >= 100) {
                                 clearInterval(upgradeInterval);
-                                setTimeout(() => {
-                                    setIsUpgradeModalVisible(false);
-                                    setDownloadProgress(0);
-                                    setUpgradeProgress(0);
-                                    setCurrentStep('download');
-                                    setIsDownloadPaused(false);
-                                }, 1000);
+                                if (!upgradeCompletedOnlineRef.current) {
+                                    upgradeCompletedOnlineRef.current = true;
+                                    setTimeout(() => {
+                                        resetUpgradeState();
+                                        message.success('升级完成！');
+                                    }, 1000);
+                                }
                                 return 100;
                             }
                             return prev + 10; // 每100ms增加10%，5秒完成
@@ -237,9 +284,7 @@ const UpgradeManagement: React.FC = () => {
     };
 
     const removeTimeRule = (id: number) => {
-        if (timeRules.length > 1) {
-            setTimeRules(timeRules.filter(rule => rule.id !== id));
-        }
+        setTimeRules(timeRules.filter(rule => rule.id !== id));
     };
 
     const updateTimeRule = (id: number, field: 'weekDay' | 'startTime' | 'endTime', value: any) => {
@@ -262,9 +307,7 @@ const UpgradeManagement: React.FC = () => {
     };
 
     const removeUpgradeTimeRule = (id: number) => {
-        if (upgradeTimeRules.length > 1) {
-            setUpgradeTimeRules(upgradeTimeRules.filter(rule => rule.id !== id));
-        }
+        setUpgradeTimeRules(upgradeTimeRules.filter(rule => rule.id !== id));
     };
 
     const updateUpgradeTimeRule = (id: number, field: 'weekDay' | 'startTime' | 'endTime', value: any) => {
@@ -342,6 +385,11 @@ const UpgradeManagement: React.FC = () => {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)', whiteSpace: 'nowrap' }}>发现最新版本：</span>
                                     <Tag color="blue">{latestVersion}</Tag>
+                                </div>
+                            )}
+                            {isLatestVersion && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)', whiteSpace: 'nowrap' }}>当前系统版本为最新版本！</span>
                                 </div>
                             )}
                         </div>
@@ -519,173 +567,290 @@ const UpgradeManagement: React.FC = () => {
                                 自动升级功能说明：启用后系统将在指定时间范围内自动检查并执行升级操作，确保系统始终运行最新版本。开启后下载和升级不需要手动操作。
                             </p>
                         </div>
-                        {/* 自动升级开关 */}
+
+                        {/* 自动升级进度显示 */}
+                        {autoUpgradeStatus !== 'idle' && (
+                            <Card
+                                size="small"
+                                style={{ marginBottom: 16, background: '#fafafa' }}
+                                title={
+                                    <Space>
+                                        <SyncOutlined spin={autoUpgradeStatus !== 'completed'} />
+                                        <span>自动升级进度</span>
+                                    </Space>
+                                }
+                            >
+                                <Steps
+                                    current={
+                                        autoUpgradeStatus === 'downloading' ? 0 :
+                                            autoUpgradeStatus === 'upgrading' ? 1 :
+                                                autoUpgradeStatus === 'completed' ? 2 : 0
+                                    }
+                                    items={[
+                                        {
+                                            title: '下载升级包',
+                                            description: autoUpgradeStatus === 'downloading' ? (
+                                                <Progress percent={autoDownloadProgress} size="small" />
+                                            ) : autoUpgradeStatus === 'upgrading' || autoUpgradeStatus === 'completed' ? '已完成' : '待执行',
+                                            icon: autoUpgradeStatus === 'downloading' ? <DownloadOutlined /> :
+                                                autoUpgradeStatus === 'upgrading' || autoUpgradeStatus === 'completed' ? <CheckCircleOutlined /> : undefined
+                                        },
+                                        {
+                                            title: '安装升级',
+                                            description: autoUpgradeStatus === 'upgrading' ? (
+                                                <Progress percent={autoUpgradeProgress} size="small" />
+                                            ) : autoUpgradeStatus === 'completed' ? '已完成' : '待执行',
+                                            icon: autoUpgradeStatus === 'upgrading' ? <CloudUploadOutlined /> :
+                                                autoUpgradeStatus === 'completed' ? <CheckCircleOutlined /> : undefined
+                                        },
+                                        {
+                                            title: '升级完成',
+                                            description: autoUpgradeStatus === 'completed' ? '系统已成功升级' : '待完成',
+                                            icon: autoUpgradeStatus === 'completed' ? <CheckCircleOutlined /> : undefined
+                                        }
+                                    ]}
+                                />
+                            </Card>
+                        )}
+
+                        {/* 配置和测试按钮 */}
                         <div style={{ marginBottom: 24 }}>
                             <Space>
-                                <span>自动下载</span>
-                                <Switch
-                                    checked={autoUpgradeEnabled}
-                                    onChange={handleAutoUpgradeChange}
-                                />
+                                <Button
+                                    icon={<SettingOutlined />}
+                                    onClick={() => setIsConfigModalOpen(true)}
+                                >
+                                    自动升级配置
+                                </Button>
+                                {autoUpgradeStatus === 'idle' && (
+                                    <Button
+                                        type="primary"
+                                        onClick={() => {
+                                            setAutoUpgradeStatus('downloading');
+                                            setAutoDownloadProgress(0);
+                                            // 模拟下载进度
+                                            const downloadInterval = setInterval(() => {
+                                                setAutoDownloadProgress(prev => {
+                                                    if (prev >= 100) {
+                                                        clearInterval(downloadInterval);
+                                                        setAutoUpgradeStatus('upgrading');
+                                                        setAutoUpgradeProgress(0);
+                                                        // 模拟升级进度
+                                                        const upgradeInterval = setInterval(() => {
+                                                            setAutoUpgradeProgress(prev => {
+                                                                if (prev >= 100) {
+                                                                    clearInterval(upgradeInterval);
+                                                                    setAutoUpgradeStatus('completed');
+                                                                    setTimeout(() => {
+                                                                        setAutoUpgradeStatus('idle');
+                                                                    }, 3000);
+                                                                    return 100;
+                                                                }
+                                                                return prev + 10;
+                                                            });
+                                                        }, 200);
+                                                        return 100;
+                                                    }
+                                                    return prev + 5;
+                                                });
+                                            }, 200);
+                                        }}
+                                    >
+                                        模拟自动升级
+                                    </Button>
+                                )}
                             </Space>
-                        </div>
-
-
-
-                        {/* 允许升级时间规则 */}
-                        <div>
-                            <div style={{ marginBottom: 16 }}>
-                                <Space>
-                                    <span>允许下载时间</span>
-                                    <Tooltip title="设置下载升级包的时间范围，多个条件满足其中任意一条都会执行下载。">
-                                        <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
-                                    </Tooltip>
-                                </Space>
-                            </div>
-                            {timeRules.map((rule, index) => (
-                                <div key={rule.id} style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '16px',
-                                    marginBottom: '12px',
-                                    padding: '12px',
-                                    background: '#fafafa',
-                                    borderRadius: '6px',
-                                    opacity: autoUpgradeEnabled ? 1 : 0.5,
-                                    flexWrap: 'wrap'
-                                }}>
-                                    <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
-                                    <Select
-                                        value={rule.weekDay}
-                                        onChange={(value) => updateTimeRule(rule.id, 'weekDay', value)}
-                                        style={{ minWidth: 200, flex: '1 1 auto', maxWidth: 460 }}
-                                        options={weekDayOptions}
-                                        mode="multiple"
-                                        placeholder="选择星期"
-                                        maxTagCount="responsive"
-                                        disabled={!autoUpgradeEnabled}
-                                    />
-                                    <span style={{ whiteSpace: 'nowrap' }}>从</span>
-                                    <TimePicker
-                                        value={rule.startTime}
-                                        onChange={(time) => updateTimeRule(rule.id, 'startTime', time)}
-                                        format="HH:mm:ss"
-                                        placeholder="开始时间"
-                                        disabled={!autoUpgradeEnabled}
-                                    />
-                                    <span style={{ whiteSpace: 'nowrap' }}>到</span>
-                                    <TimePicker
-                                        value={rule.endTime}
-                                        onChange={(time) => updateTimeRule(rule.id, 'endTime', time)}
-                                        format="HH:mm:ss"
-                                        placeholder="结束时间"
-                                        disabled={!autoUpgradeEnabled}
-                                    />
-                                    {timeRules.length > 1 && (
-                                        <Button
-                                            type="text"
-                                            icon={<DeleteOutlined />}
-                                            onClick={() => removeTimeRule(rule.id)}
-                                            style={{ color: '#ff4d4f' }}
-                                            disabled={!autoUpgradeEnabled}
-                                        />
-                                    )}
-                                </div>
-                            ))}
-                            <Button
-                                type="dashed"
-                                icon={<PlusOutlined />}
-                                onClick={addTimeRule}
-                                style={{ marginTop: 8, width: '100%' }}
-                                disabled={!autoUpgradeEnabled}
-                            >
-                                增加时间范围
-                            </Button>
-                        </div>
-
-                        {/* 自动升级开关 */}
-                        <div style={{ marginTop: 32, marginBottom: 24 }}>
-                            <Space>
-                                <span>自动升级</span>
-                                <Switch
-                                    checked={autoUpgradeSwitchEnabled}
-                                    onChange={handleAutoUpgradeSwitchChange}
-                                />
-                            </Space>
-                        </div>
-
-                        {/* 允许升级时间规则 */}
-                        <div>
-                            <div style={{ marginBottom: 16 }}>
-                                <Space>
-                                    <span>允许升级时间</span>
-                                    <Tooltip title="设置升级系统的时间范围，多个条件满足其中任意一条都会执行升级。升级开始之后，如果超过时间允许范围，仍会执行到升级完成，且无法暂停。">
-                                        <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
-                                    </Tooltip>
-                                </Space>
-                            </div>
-                            {upgradeTimeRules.map((rule, index) => (
-                                <div key={rule.id} style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '16px',
-                                    marginBottom: '12px',
-                                    padding: '12px',
-                                    background: '#fafafa',
-                                    borderRadius: '6px',
-                                    opacity: autoUpgradeSwitchEnabled ? 1 : 0.5,
-                                    flexWrap: 'wrap'
-                                }}>
-                                    <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
-                                    <Select
-                                        value={rule.weekDay}
-                                        onChange={(value) => updateUpgradeTimeRule(rule.id, 'weekDay', value)}
-                                        style={{ minWidth: 200, flex: '1 1 auto', maxWidth: 460 }}
-                                        options={weekDayOptions}
-                                        mode="multiple"
-                                        placeholder="选择星期"
-                                        maxTagCount="responsive"
-                                        disabled={!autoUpgradeSwitchEnabled}
-                                    />
-                                    <span style={{ whiteSpace: 'nowrap' }}>从</span>
-                                    <TimePicker
-                                        value={rule.startTime}
-                                        onChange={(time) => updateUpgradeTimeRule(rule.id, 'startTime', time)}
-                                        format="HH:mm:ss"
-                                        placeholder="开始时间"
-                                        disabled={!autoUpgradeSwitchEnabled}
-                                    />
-                                    <span style={{ whiteSpace: 'nowrap' }}>到</span>
-                                    <TimePicker
-                                        value={rule.endTime}
-                                        onChange={(time) => updateUpgradeTimeRule(rule.id, 'endTime', time)}
-                                        format="HH:mm:ss"
-                                        placeholder="结束时间"
-                                        disabled={!autoUpgradeSwitchEnabled}
-                                    />
-                                    {upgradeTimeRules.length > 1 && (
-                                        <Button
-                                            type="text"
-                                            icon={<DeleteOutlined />}
-                                            onClick={() => removeUpgradeTimeRule(rule.id)}
-                                            style={{ color: '#ff4d4f' }}
-                                            disabled={!autoUpgradeSwitchEnabled}
-                                        />
-                                    )}
-                                </div>
-                            ))}
-                            <Button
-                                type="dashed"
-                                icon={<PlusOutlined />}
-                                onClick={addUpgradeTimeRule}
-                                style={{ marginTop: 8, width: '100%' }}
-                                disabled={!autoUpgradeSwitchEnabled}
-                            >
-                                增加时间范围
-                            </Button>
                         </div>
                     </div>
                 </div>
+
+                {/* 自动升级配置弹窗 */}
+                <Modal
+                    title="自动升级配置"
+                    open={isConfigModalOpen}
+                    onCancel={() => setIsConfigModalOpen(false)}
+                    onOk={() => {
+                        message.success('配置已保存');
+                        setIsConfigModalOpen(false);
+                    }}
+                    width={900}
+                    okText="保存"
+                    cancelText="取消"
+                >
+                    <div>
+                        {/* 自动下载开关和标题 */}
+                        <div style={{ marginBottom: 24 }}>
+                            <div style={{ marginBottom: 16 }}>
+                                <Space size="large">
+                                    <Space>
+                                        <span>自动下载</span>
+                                        <Switch
+                                            checked={autoUpgradeEnabled}
+                                            onChange={handleAutoUpgradeChange}
+                                        />
+                                    </Space>
+                                    <Space>
+                                        <span>允许下载时间</span>
+                                        <Tooltip title="设置下载升级包的时间范围，多个条件满足其中任意一条都会执行下载。">
+                                            <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
+                                        </Tooltip>
+                                    </Space>
+                                </Space>
+                            </div>
+
+                            {/* 允许下载时间规则 */}
+                            <div>
+                                <div>
+                                    {timeRules.map((rule, index) => (
+                                        <div key={rule.id} style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '16px',
+                                            marginBottom: '12px',
+                                            padding: '12px',
+                                            background: '#fafafa',
+                                            borderRadius: '6px',
+                                            opacity: autoUpgradeEnabled ? 1 : 0.5,
+                                            flexWrap: 'wrap'
+                                        }}>
+                                            <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>下载时间范围 {index + 1}：</span>
+                                            <Select
+                                                value={rule.weekDay}
+                                                onChange={(value) => updateTimeRule(rule.id, 'weekDay', value)}
+                                                style={{ minWidth: 200, flex: '1 1 auto', maxWidth: 460 }}
+                                                options={weekDayOptions}
+                                                mode="multiple"
+                                                placeholder="选择星期"
+                                                maxTagCount="responsive"
+                                                disabled={!autoUpgradeEnabled}
+                                            />
+                                            <span style={{ whiteSpace: 'nowrap' }}>从</span>
+                                            <TimePicker
+                                                value={rule.startTime}
+                                                onChange={(time) => updateTimeRule(rule.id, 'startTime', time)}
+                                                format="HH:mm:ss"
+                                                placeholder="开始时间"
+                                                disabled={!autoUpgradeEnabled}
+                                            />
+                                            <span style={{ whiteSpace: 'nowrap' }}>到</span>
+                                            <TimePicker
+                                                value={rule.endTime}
+                                                onChange={(time) => updateTimeRule(rule.id, 'endTime', time)}
+                                                format="HH:mm:ss"
+                                                placeholder="结束时间"
+                                                disabled={!autoUpgradeEnabled}
+                                            />
+                                            {index > 0 && (
+                                                <Button
+                                                    type="text"
+                                                    icon={<DeleteOutlined />}
+                                                    onClick={() => removeTimeRule(rule.id)}
+                                                    style={{ color: 'rgba(0, 0, 0, 0.25)' }}
+                                                    disabled={!autoUpgradeEnabled}
+                                                />
+                                            )}
+                                        </div>
+                                    ))}
+                                    <Button
+                                        type="dashed"
+                                        icon={<PlusOutlined />}
+                                        onClick={addTimeRule}
+                                        style={{ marginTop: 8, width: '100%' }}
+                                        disabled={!autoUpgradeEnabled}
+                                    >
+                                        增加时间范围
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 自动升级开关和标题 */}
+                        <div style={{ marginTop: 32, marginBottom: 24 }}>
+                            <div style={{ marginBottom: 16 }}>
+                                <Space size="large">
+                                    <Space>
+                                        <span>自动升级</span>
+                                        <Switch
+                                            checked={autoUpgradeSwitchEnabled}
+                                            onChange={handleAutoUpgradeSwitchChange}
+                                        />
+                                    </Space>
+                                    <Space>
+                                        <span>允许升级时间</span>
+                                        <Tooltip title="设置升级系统的时间范围，多个条件满足其中任意一条都会执行升级。升级开始之后，如果超过时间允许范围，仍会执行到升级完成，且无法暂停。">
+                                            <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
+                                        </Tooltip>
+                                    </Space>
+                                </Space>
+                            </div>
+
+                            {/* 允许升级时间规则 */}
+                            <div>
+                                <div>
+                                    {upgradeTimeRules.map((rule, index) => (
+                                        <div key={rule.id} style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '16px',
+                                            marginBottom: '12px',
+                                            padding: '12px',
+                                            background: '#fafafa',
+                                            borderRadius: '6px',
+                                            opacity: autoUpgradeSwitchEnabled ? 1 : 0.5,
+                                            flexWrap: 'wrap'
+                                        }}>
+                                            <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
+                                            <Select
+                                                value={rule.weekDay}
+                                                onChange={(value) => updateUpgradeTimeRule(rule.id, 'weekDay', value)}
+                                                style={{ minWidth: 200, flex: '1 1 auto', maxWidth: 460 }}
+                                                options={weekDayOptions}
+                                                mode="multiple"
+                                                placeholder="选择星期"
+                                                maxTagCount="responsive"
+                                                disabled={!autoUpgradeSwitchEnabled}
+                                            />
+                                            <span style={{ whiteSpace: 'nowrap' }}>从</span>
+                                            <TimePicker
+                                                value={rule.startTime}
+                                                onChange={(time) => updateUpgradeTimeRule(rule.id, 'startTime', time)}
+                                                format="HH:mm:ss"
+                                                placeholder="开始时间"
+                                                disabled={!autoUpgradeSwitchEnabled}
+                                            />
+                                            <span style={{ whiteSpace: 'nowrap' }}>到</span>
+                                            <TimePicker
+                                                value={rule.endTime}
+                                                onChange={(time) => updateUpgradeTimeRule(rule.id, 'endTime', time)}
+                                                format="HH:mm:ss"
+                                                placeholder="结束时间"
+                                                disabled={!autoUpgradeSwitchEnabled}
+                                            />
+                                            {index > 0 && (
+                                                <Button
+                                                    type="text"
+                                                    icon={<DeleteOutlined />}
+                                                    onClick={() => removeUpgradeTimeRule(rule.id)}
+                                                    style={{ color: 'rgba(0, 0, 0, 0.25)' }}
+                                                    disabled={!autoUpgradeSwitchEnabled}
+                                                />
+                                            )}
+                                        </div>
+                                    ))}
+                                    <Button
+                                        type="dashed"
+                                        icon={<PlusOutlined />}
+                                        onClick={addUpgradeTimeRule}
+                                        style={{ marginTop: 8, width: '100%' }}
+                                        disabled={!autoUpgradeSwitchEnabled}
+                                    >
+                                        增加时间范围
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </Modal>
             </div>
         ),
         patch: (
@@ -774,9 +939,7 @@ const UpgradeManagement: React.FC = () => {
                             <div className="upgrade-card-data-group">
                                 <div className="upgrade-card-data-item">
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前系统版本号：</span>
-                                    <Badge dot offset={[-8, 0]}>
-                                        <Tag color="blue">V9.0.1-R1</Tag>
-                                    </Badge>
+                                    <Tag color="blue">V9.0.1-R1</Tag>
                                 </div>
                                 <div className="upgrade-card-data-item">
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
@@ -793,9 +956,7 @@ const UpgradeManagement: React.FC = () => {
                             <div className="upgrade-card-data-group">
                                 <div className="upgrade-card-data-item">
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前补丁版本号：</span>
-                                    <Badge dot offset={[-8, 0]}>
-                                        <Tag color="blue">V9.0.1-R1-P1</Tag>
-                                    </Badge>
+                                    <Tag color="blue">V9.0.1-R1-P1</Tag>
                                 </div>
                                 <div className="upgrade-card-data-item">
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
@@ -812,9 +973,7 @@ const UpgradeManagement: React.FC = () => {
                             <div className="upgrade-card-data-group">
                                 <div className="upgrade-card-data-item">
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前规则库版本号：</span>
-                                    <Badge dot offset={[-8, 0]}>
-                                        <Tag color="blue">9.270</Tag>
-                                    </Badge>
+                                    <Tag color="blue">9.270</Tag>
                                 </div>
                                 <div className="upgrade-card-data-item">
                                     <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>

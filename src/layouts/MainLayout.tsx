@@ -1,4 +1,4 @@
-import { Layout, Menu, theme, Dropdown, Space, Breadcrumb, Switch, Tooltip } from 'antd';
+import { Layout, Menu, theme, Dropdown, Space, Breadcrumb, Switch, Tooltip, Badge, Button, Tag, MenuProps, Divider, Avatar, List } from 'antd';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -15,6 +15,11 @@ import {
     LogoutOutlined,
     LockOutlined,
     InfoCircleOutlined,
+    BellOutlined,
+    DeleteOutlined,
+    ClearOutlined,
+    CloudUploadOutlined,
+    BugOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelRangePicker from '@/components/LabelRangePicker';
@@ -30,6 +35,213 @@ const MainLayout = () => {
         token: { colorBgContainer },
     } = theme.useToken();
     const [autoRefresh, setAutoRefresh] = useState(false);
+
+    // 消息通知相关状态
+    const [hasNotification, setHasNotification] = useState(true);
+    const [notifications, setNotifications] = useState([
+        {
+            id: '1',
+            type: 'system',
+            version: 'V9.0.2',
+            title: '新系统版本',
+            content: '检测到新的系统版本（V9.0.2），建议您及时更新以获得更好的体验。',
+            time: '5分钟前',
+            avatar: <CloudUploadOutlined style={{ fontSize: '20px' }} />
+        },
+        {
+            id: '2',
+            type: 'patch',
+            version: 'V9.0.2.SP1',
+            title: '新补丁版本',
+            content: '检测到新的补丁版本（V9.0.2.SP1），修复了已知问题并提升了系统稳定性。',
+            time: '1小时前',
+            avatar: <BugOutlined style={{ fontSize: '20px' }} />
+        },
+        {
+            id: '3',
+            type: 'patch',
+            version: 'V9.0.1.SP5',
+            title: '自动升级成功！',
+            content: '补丁版本（V9.0.1.SP5）已自动升级完成，系统运行正常。本次升级修复了3个已知问题，优化了系统性能。',
+            time: '2小时前',
+            avatar: <BugOutlined style={{ fontSize: '20px' }} />
+        }
+    ]);
+
+    // 删除单条消息
+    const handleDeleteNotification = (id: string) => {
+        const newNotifications = notifications.filter(n => n.id !== id);
+        setNotifications(newNotifications);
+        if (newNotifications.length === 0) {
+            setHasNotification(false);
+        }
+    };
+
+    // 清空所有消息
+    const handleClearAllNotifications = () => {
+        setNotifications([]);
+        setHasNotification(false);
+    };
+
+    // 通知下拉框内容
+    const notificationDropdownContent = (
+        <div style={{
+            width: 360,
+            maxHeight: 480,
+            overflow: 'hidden',
+            backgroundColor: '#fff',
+            borderRadius: '8px',
+            boxShadow: '0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 9px 28px 8px rgba(0, 0, 0, 0.05)'
+        }}>
+            {/* 头部 */}
+            <div style={{
+                padding: '12px 20px',
+                borderBottom: '1px solid #f0f0f0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                backgroundColor: '#fff'
+            }}>
+                <span style={{ fontSize: '15px', fontWeight: 600, color: 'rgba(0, 0, 0, 0.85)' }}>通知中心</span>
+                {notifications.length > 0 && (
+                    <Button
+                        type="link"
+                        size="small"
+                        style={{ padding: 0, fontSize: '13px', color: '#1677ff' }}
+                        onClick={handleClearAllNotifications}
+                    >
+                        清空全部
+                    </Button>
+                )}
+            </div>
+
+            {/* 消息列表 */}
+            <div style={{ maxHeight: 428, overflow: 'auto', backgroundColor: '#fff' }}>
+                {notifications.length > 0 ? (
+                    notifications.map((item, index) => (
+                        <div key={item.id}>
+                            <div
+                                style={{
+                                    padding: '16px 20px',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.3s',
+                                    backgroundColor: '#fff',
+                                    position: 'relative'
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#fafafa';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#fff';
+                                }}
+                            >
+                                {/* 标题 */}
+                                <div style={{
+                                    marginBottom: '8px'
+                                }}>
+                                    <span style={{
+                                        fontSize: '14px',
+                                        fontWeight: 500,
+                                        color: 'rgba(0, 0, 0, 0.85)',
+                                        lineHeight: '22px'
+                                    }}>
+                                        {item.title}
+                                    </span>
+                                </div>
+
+                                {/* 内容描述 */}
+                                <div style={{
+                                    fontSize: '13px',
+                                    color: 'rgba(0, 0, 0, 0.55)',
+                                    lineHeight: '1.6',
+                                    marginBottom: '10px'
+                                }}>
+                                    {item.content}
+                                </div>
+
+                                {/* 底部操作栏 */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center'
+                                }}>
+                                    <span style={{
+                                        fontSize: '12px',
+                                        color: 'rgba(0, 0, 0, 0.35)'
+                                    }}>
+                                        {item.time}
+                                    </span>
+                                    <Space size={8}>
+                                        <Button
+                                            type="link"
+                                            size="small"
+                                            style={{
+                                                padding: 0,
+                                                height: 'auto',
+                                                fontSize: '13px',
+                                                color: '#1677ff'
+                                            }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (item.type === 'system') {
+                                                    handleViewSystemUpgrade();
+                                                } else {
+                                                    handleViewPatchUpgrade();
+                                                }
+                                            }}
+                                        >
+                                            查看详情
+                                        </Button>
+                                        <Button
+                                            type="text"
+                                            size="small"
+                                            icon={<DeleteOutlined />}
+                                            style={{
+                                                padding: '0 4px',
+                                                height: 'auto',
+                                                color: 'rgba(0, 0, 0, 0.35)'
+                                            }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteNotification(item.id);
+                                            }}
+                                        />
+                                    </Space>
+                                </div>
+                            </div>
+                            {index < notifications.length - 1 && (
+                                <Divider style={{ margin: 0 }} />
+                            )}
+                        </div>
+                    ))
+                ) : (
+                    <div style={{
+                        textAlign: 'center',
+                        padding: '40px 0',
+                        color: 'rgba(0, 0, 0, 0.25)',
+                        backgroundColor: '#fff'
+                    }}>
+                        <BellOutlined style={{ fontSize: 40, marginBottom: 8, opacity: 0.25 }} />
+                        <div style={{ fontSize: '14px' }}>暂无通知</div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+
+    const handleNotificationClick = () => {
+        setHasNotification(false);
+    };
+
+    const handleViewSystemUpgrade = () => {
+        navigate('/upgrade-management', { state: { activeTab: 'system' } });
+        setHasNotification(false);
+    };
+
+    const handleViewPatchUpgrade = () => {
+        navigate('/upgrade-management', { state: { activeTab: 'patch' } });
+        setHasNotification(false);
+    };
 
     const menuItems = [
         {
@@ -499,22 +711,43 @@ const MainLayout = () => {
                     </div>
                 </div>
 
-                <Dropdown
-                    menu={{
-                        items: userMenuItems,
-                        onClick: handleUserMenuClick,
-                    }}
-                    placement="bottomRight"
-                >
-                    <Space style={{
-                        color: '#fff',
-                        cursor: 'pointer',
-                        fontSize: '14px'
-                    }}>
-                        <UserOutlined />
-                        <span>Admin</span>
-                    </Space>
-                </Dropdown>
+                <Space size="middle">
+                    {/* 消息通知按钮 */}
+                    <Dropdown
+                        dropdownRender={() => notificationDropdownContent}
+                        trigger={['click']}
+                        onOpenChange={handleNotificationClick}
+                        placement="bottomRight"
+                    >
+                        <Badge count={notifications.length} offset={[-2, 2]} size="small">
+                            <Button
+                                type="text"
+                                icon={<BellOutlined style={{ fontSize: '18px' }} />}
+                                style={{
+                                    color: notifications.length > 0 ? '#fff' : 'rgba(255, 255, 255, 0.65)',
+                                }}
+                            />
+                        </Badge>
+                    </Dropdown>
+
+                    {/* 用户下拉菜单 */}
+                    <Dropdown
+                        menu={{
+                            items: userMenuItems,
+                            onClick: handleUserMenuClick,
+                        }}
+                        placement="bottomRight"
+                    >
+                        <Space style={{
+                            color: '#fff',
+                            cursor: 'pointer',
+                            fontSize: '14px'
+                        }}>
+                            <UserOutlined />
+                            <span>Admin</span>
+                        </Space>
+                    </Dropdown>
+                </Space>
             </Header>
 
             <Layout style={{ marginTop: 64 }}>
