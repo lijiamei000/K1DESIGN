@@ -15,6 +15,7 @@ interface ExternalConnectionPathVisualProps {
   method?: string;
   statusCode?: number;
   onDownloadPcap?: () => void;
+  intelHitSource?: string; // 情报命中来源：本地命中 或 云端命中
 }
 
 const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> = ({
@@ -24,7 +25,8 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
   url,
   method,
   statusCode,
-  onDownloadPcap
+  onDownloadPcap,
+  intelHitSource
 }) => {
   const getProtocolColor = (protocol: string) => {
     const colors: Record<string, string> = {
@@ -54,6 +56,15 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
         <div className={styles.lineLayer}>
           <div className={styles.redLine} />
           <div className={styles.protocolInfo}>
+            {intelHitSource && (
+              <Tag
+                bordered={false}
+                color={intelHitSource === '本地命中' ? 'lime' : 'geekblue'}
+                style={{ position: 'absolute', top: -44, left: '50%', transform: 'translateX(-50%) translateX(-4px)' }}
+              >
+                {intelHitSource}
+              </Tag>
+            )}
             <Tag
               color={getProtocolColor(protocol)}
               className={styles.protocolTag}

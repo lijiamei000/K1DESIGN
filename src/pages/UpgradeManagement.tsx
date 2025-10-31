@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Radio, Input, Form, Steps, Checkbox } from 'antd';
-import { PlusOutlined, DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined, DownloadOutlined, CloudUploadOutlined } from '@ant-design/icons';
+import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Input, Form, Checkbox } from 'antd';
+import { PlusOutlined, DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
+import LabelInput from '../components/LabelInput';
+import LabelSelect from '../components/LabelSelect';
 
 const UpgradeManagement: React.FC = () => {
     const location = useLocation();
@@ -27,6 +29,7 @@ const UpgradeManagement: React.FC = () => {
     const downloadIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const upgradeCompletedOnlineRef = useRef<boolean>(false);
     const [autoInstallAfterDownload, setAutoInstallAfterDownload] = useState(true);
+    const autoInstallAfterDownloadRef = useRef<boolean>(true);
 
     // 本地升级相关状态
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -40,7 +43,6 @@ const UpgradeManagement: React.FC = () => {
 
     // 自动升级相关状态
     const [autoUpgradeEnabled, setAutoUpgradeEnabled] = useState(false);
-    const [autoUpgradeSwitchEnabled, setAutoUpgradeSwitchEnabled] = useState(false);
     const [timeRules, setTimeRules] = useState([
         { id: 1, weekDay: ['monday'], startTime: dayjs('02:00:00', 'HH:mm:ss'), endTime: dayjs('04:00:00', 'HH:mm:ss') }
     ]);
@@ -50,11 +52,14 @@ const UpgradeManagement: React.FC = () => {
 
     // 自动升级配置弹窗
     const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+    const [tempAutoUpgradeEnabled, setTempAutoUpgradeEnabled] = useState(false);
 
     // 自动升级进度相关状态
-    const [autoUpgradeStatus, setAutoUpgradeStatus] = useState<'idle' | 'downloading' | 'upgrading' | 'completed'>('downloading');
-    const [autoDownloadProgress, setAutoDownloadProgress] = useState(45);
+    const [autoUpgradeStatus, setAutoUpgradeStatus] = useState<'latest' | 'waiting' | 'downloading' | 'upgrading'>('latest');
+    const [autoDownloadProgress, setAutoDownloadProgress] = useState(0);
     const [autoUpgradeProgress, setAutoUpgradeProgress] = useState(0);
+    const autoStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const autoProgressTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const tabList = [
         {
@@ -103,6 +108,7 @@ const UpgradeManagement: React.FC = () => {
         setCurrentStep('download');
         setIsDownloadPaused(false);
         upgradeCompletedOnlineRef.current = false;
+        autoInstallAfterDownloadRef.current = autoInstallAfterDownload;
 
         startDownload();
     };
@@ -150,7 +156,7 @@ const UpgradeManagement: React.FC = () => {
                         clearInterval(downloadIntervalRef.current);
                         downloadIntervalRef.current = null;
                     }
-                    if (autoInstallAfterDownload) {
+                    if (autoInstallAfterDownloadRef.current) {
                         handleStartUpgrade();
                     }
                     return 100;
@@ -267,14 +273,6 @@ const UpgradeManagement: React.FC = () => {
     };
 
     // 自动升级相关函数
-    const handleAutoUpgradeChange = (checked: boolean) => {
-        setAutoUpgradeEnabled(checked);
-    };
-
-    const handleAutoUpgradeSwitchChange = (checked: boolean) => {
-        setAutoUpgradeSwitchEnabled(checked);
-    };
-
     const addTimeRule = () => {
         const newId = Math.max(...timeRules.map(rule => rule.id)) + 1;
         setTimeRules([
@@ -339,6 +337,96 @@ const UpgradeManagement: React.FC = () => {
         setFtpProtocol('SFTP');
     };
 
+    // 自动升级状态轮询
+    useEffect(() => {
+        if (!autoUpgradeEnabled) {
+            // 清理定时器
+            if (autoStatusTimerRef.current) {
+                clearTimeout(autoStatusTimerRef.current);
+                autoStatusTimerRef.current = null;
+            }
+            if (autoProgressTimerRef.current) {
+                clearInterval(autoProgressTimerRef.current);
+                autoProgressTimerRef.current = null;
+            }
+            // 重置状态
+            setAutoUpgradeStatus('latest');
+            setAutoDownloadProgress(0);
+            setAutoUpgradeProgress(0);
+            return;
+        }
+
+        // 开启自动升级，开始状态轮询
+        const switchToNextStatus = (currentStatus: typeof autoUpgradeStatus) => {
+            switch (currentStatus) {
+                case 'latest':
+                    // 10秒后切换到 waiting
+                    autoStatusTimerRef.current = setTimeout(() => {
+                        setAutoUpgradeStatus('waiting');
+                        switchToNextStatus('waiting');
+                    }, 10000);
+                    break;
+                case 'waiting':
+                    // 10秒后切换到 downloading，并启动下载进度
+                    autoStatusTimerRef.current = setTimeout(() => {
+                        setAutoUpgradeStatus('downloading');
+                        setAutoDownloadProgress(0);
+
+                        // 启动下载进度条
+                        autoProgressTimerRef.current = setInterval(() => {
+                            setAutoDownloadProgress(prev => {
+                                if (prev >= 100) {
+                                    if (autoProgressTimerRef.current) {
+                                        clearInterval(autoProgressTimerRef.current);
+                                        autoProgressTimerRef.current = null;
+                                    }
+                                    // 下载完成后延迟2秒切换到 upgrading
+                                    autoStatusTimerRef.current = setTimeout(() => {
+                                        setAutoUpgradeStatus('upgrading');
+                                        setAutoUpgradeProgress(0);
+
+                                        // 启动升级进度条
+                                        autoProgressTimerRef.current = setInterval(() => {
+                                            setAutoUpgradeProgress(prev => {
+                                                if (prev >= 100) {
+                                                    if (autoProgressTimerRef.current) {
+                                                        clearInterval(autoProgressTimerRef.current);
+                                                        autoProgressTimerRef.current = null;
+                                                    }
+                                                    // 升级完成后延迟2秒切换到 latest
+                                                    autoStatusTimerRef.current = setTimeout(() => {
+                                                        setAutoUpgradeStatus('latest');
+                                                        switchToNextStatus('latest');
+                                                    }, 2000);
+                                                    return 100;
+                                                }
+                                                return prev + 10;
+                                            });
+                                        }, 100);
+                                    }, 2000);
+                                    return 100;
+                                }
+                                return prev + 10;
+                            });
+                        }, 100);
+                    }, 10000);
+                    break;
+            }
+        };
+
+        // 开始第一次轮询
+        switchToNextStatus('latest');
+
+        return () => {
+            if (autoStatusTimerRef.current) {
+                clearTimeout(autoStatusTimerRef.current);
+            }
+            if (autoProgressTimerRef.current) {
+                clearInterval(autoProgressTimerRef.current);
+            }
+        };
+    }, [autoUpgradeEnabled]);
+
     // 清理定时器
     useEffect(() => {
         return () => {
@@ -371,11 +459,11 @@ const UpgradeManagement: React.FC = () => {
                     <div style={{ paddingLeft: 8 }}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
                             <Space>
-                                <Button type="primary" onClick={handleCheckUpdate}>
+                                <Button onClick={handleCheckUpdate}>
                                     检查更新
                                 </Button>
                                 <Button
-                                    type="default"
+                                    type="primary"
                                     disabled={!hasNewVersion}
                                     onClick={() => {
                                         if (hasNewVersion) {
@@ -460,6 +548,22 @@ const UpgradeManagement: React.FC = () => {
                                 </Card>
                             </div>
                         )}
+
+                        {/* 本地升级说明 */}
+                        <div style={{
+                            background: '#e6f7ff',
+                            padding: '12px',
+                            borderRadius: '6px',
+                            border: '1px solid #91d5ff',
+                            lineHeight: '1.6',
+                            fontSize: '14px',
+                            marginTop: '16px',
+                            maxWidth: '100%'
+                        }}>
+                            <p style={{ margin: 0, color: 'rgba(0, 0, 0, 0.65)', wordBreak: 'break-word' }}>
+                                注意：请确保系统升级文件有效，并来自官方渠道。系统升级文件格式为 ***.img。升级过程中，请勿刷新或退出当前页面。
+                            </p>
+                        </div>
                     </div>
                 </div>
 
@@ -481,50 +585,56 @@ const UpgradeManagement: React.FC = () => {
                             }}
                         >
                             <Form.Item
-                                label="协议类型"
                                 name="protocol"
                                 rules={[{ required: true, message: '请选择协议类型' }]}
                             >
-                                <Radio.Group
+                                <LabelSelect
+                                    label="协议类型"
+                                    required
+                                    labelWidth={90}
                                     value={ftpProtocol}
-                                    onChange={(e) => setFtpProtocol(e.target.value)}
-                                    buttonStyle="solid"
-                                >
-                                    <Radio.Button value="SFTP">SFTP</Radio.Button>
-                                    <Radio.Button value="FTP">FTP</Radio.Button>
-                                </Radio.Group>
+                                    onChange={(value) => setFtpProtocol(value as 'SFTP' | 'FTP')}
+                                    options={[
+                                        { label: 'SFTP', value: 'SFTP' },
+                                        { label: 'FTP', value: 'FTP' }
+                                    ]}
+                                    style={{ width: '100%' }}
+                                />
                             </Form.Item>
 
                             <Form.Item
-                                label="升级包路径"
                                 name="path"
                                 rules={[
                                     { required: true, message: '请输入升级包路径' },
                                     { pattern: /^[\/\w\-\.]+$/, message: '请输入有效的路径格式' }
                                 ]}
                             >
-                                <Input
+                                <LabelInput
+                                    label="升级包路径"
+                                    required
+                                    labelWidth={90}
                                     placeholder="请输入升级包在服务器上的完整路径，如：/upgrade/package.bin"
                                     style={{ width: '100%' }}
                                 />
                             </Form.Item>
 
                             <Form.Item
-                                label="登录名"
                                 name="username"
                                 rules={[
                                     { required: true, message: '请输入登录名' },
                                     { min: 1, max: 50, message: '登录名长度应在1-50个字符之间' }
                                 ]}
                             >
-                                <Input
+                                <LabelInput
+                                    label="登录名"
+                                    required
+                                    labelWidth={90}
                                     placeholder="请输入FTP服务器登录名"
                                     style={{ width: '100%' }}
                                 />
                             </Form.Item>
 
                             <Form.Item
-                                label="登录密码"
                                 name="password"
                                 rules={[
                                     { required: true, message: '请输入登录密码' },
@@ -533,7 +643,22 @@ const UpgradeManagement: React.FC = () => {
                             >
                                 <Input.Password
                                     placeholder="请输入FTP服务器登录密码"
-                                    style={{ width: '100%' }}
+                                    style={{ width: '100%', paddingLeft: 8 }}
+                                    prefix={
+                                        <span style={{
+                                            display: 'inline-block',
+                                            width: '86px',
+                                            marginRight: 17,
+                                            color: 'rgba(0, 0, 0, 0.45)'
+                                        }}>
+                                            <span style={{
+                                                color: '#ff4d4f',
+                                                marginRight: 4,
+                                                fontFamily: 'SimSun, sans-serif'
+                                            }}>*</span>
+                                            登录密码
+                                        </span>
+                                    }
                                 />
                             </Form.Item>
 
@@ -548,6 +673,22 @@ const UpgradeManagement: React.FC = () => {
                                 </Space>
                             </Form.Item>
                         </Form>
+
+                        {/* FTP升级说明 */}
+                        <div style={{
+                            background: '#e6f7ff',
+                            padding: '12px',
+                            borderRadius: '6px',
+                            border: '1px solid #91d5ff',
+                            lineHeight: '1.6',
+                            fontSize: '14px',
+                            marginTop: '16px',
+                            maxWidth: '100%'
+                        }}>
+                            <p style={{ margin: 0, color: 'rgba(0, 0, 0, 0.65)', wordBreak: 'break-word' }}>
+                                注意事项：1.请在外部设置好SFTP/FTP服务器，并将升级包放在相应的目录下。2.请正确填写用户名和密码。
+                            </p>
+                        </div>
                     </div>
                 </div>
 
@@ -573,98 +714,63 @@ const UpgradeManagement: React.FC = () => {
                             </p>
                         </div>
 
-                        {/* 自动升级进度显示 */}
-                        {autoUpgradeStatus !== 'idle' && (
+                        {/* 自动升级状态显示 */}
+                        {autoUpgradeEnabled && (
                             <Card
                                 size="small"
                                 style={{ marginBottom: 16, background: '#fafafa' }}
-                                title={
-                                    <Space>
-                                        <SyncOutlined spin={autoUpgradeStatus !== 'completed'} />
-                                        <span>自动升级进度</span>
-                                    </Space>
-                                }
                             >
-                                <Steps
-                                    current={
-                                        autoUpgradeStatus === 'downloading' ? 0 :
-                                            autoUpgradeStatus === 'upgrading' ? 1 :
-                                                autoUpgradeStatus === 'completed' ? 2 : 0
-                                    }
-                                    items={[
-                                        {
-                                            title: '下载升级包',
-                                            description: autoUpgradeStatus === 'downloading' ? (
-                                                <Progress percent={autoDownloadProgress} size="small" />
-                                            ) : autoUpgradeStatus === 'upgrading' || autoUpgradeStatus === 'completed' ? '已完成' : '待执行',
-                                            icon: autoUpgradeStatus === 'downloading' ? <DownloadOutlined /> :
-                                                autoUpgradeStatus === 'upgrading' || autoUpgradeStatus === 'completed' ? <CheckCircleOutlined /> : undefined
-                                        },
-                                        {
-                                            title: '安装升级',
-                                            description: autoUpgradeStatus === 'upgrading' ? (
-                                                <Progress percent={autoUpgradeProgress} size="small" />
-                                            ) : autoUpgradeStatus === 'completed' ? '已完成' : '待执行',
-                                            icon: autoUpgradeStatus === 'upgrading' ? <CloudUploadOutlined /> :
-                                                autoUpgradeStatus === 'completed' ? <CheckCircleOutlined /> : undefined
-                                        },
-                                        {
-                                            title: '升级完成',
-                                            description: autoUpgradeStatus === 'completed' ? '系统已成功升级' : '待完成',
-                                            icon: autoUpgradeStatus === 'completed' ? <CheckCircleOutlined /> : undefined
-                                        }
-                                    ]}
-                                />
+                                {autoUpgradeStatus === 'latest' && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                        <CheckCircleOutlined style={{ fontSize: '20px', color: '#1890ff' }} />
+                                        <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>
+                                            当前版本为最新版本
+                                        </span>
+                                    </div>
+                                )}
+                                {autoUpgradeStatus === 'waiting' && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                        <SyncOutlined spin style={{ fontSize: '20px', color: '#1890ff' }} />
+                                        <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>
+                                            发现新版本，待到允许时间范围，执行升级任务
+                                        </span>
+                                    </div>
+                                )}
+                                {autoUpgradeStatus === 'downloading' && (
+                                    <div>
+                                        <div style={{ marginBottom: '12px' }}>
+                                            <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>
+                                                正在下载升级包...
+                                            </span>
+                                        </div>
+                                        <Progress percent={autoDownloadProgress} />
+                                    </div>
+                                )}
+                                {autoUpgradeStatus === 'upgrading' && (
+                                    <div>
+                                        <div style={{ marginBottom: '12px' }}>
+                                            <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>
+                                                正在升级系统...
+                                            </span>
+                                        </div>
+                                        <Progress percent={autoUpgradeProgress} />
+                                    </div>
+                                )}
                             </Card>
                         )}
 
-                        {/* 配置和测试按钮 */}
+                        {/* 配置按钮 */}
                         <div style={{ marginBottom: 24 }}>
-                            <Space>
-                                <Button
-                                    icon={<SettingOutlined />}
-                                    onClick={() => setIsConfigModalOpen(true)}
-                                >
-                                    自动升级配置
-                                </Button>
-                                {autoUpgradeStatus === 'idle' && (
-                                    <Button
-                                        type="primary"
-                                        onClick={() => {
-                                            setAutoUpgradeStatus('downloading');
-                                            setAutoDownloadProgress(0);
-                                            // 模拟下载进度
-                                            const downloadInterval = setInterval(() => {
-                                                setAutoDownloadProgress(prev => {
-                                                    if (prev >= 100) {
-                                                        clearInterval(downloadInterval);
-                                                        setAutoUpgradeStatus('upgrading');
-                                                        setAutoUpgradeProgress(0);
-                                                        // 模拟升级进度
-                                                        const upgradeInterval = setInterval(() => {
-                                                            setAutoUpgradeProgress(prev => {
-                                                                if (prev >= 100) {
-                                                                    clearInterval(upgradeInterval);
-                                                                    setAutoUpgradeStatus('completed');
-                                                                    setTimeout(() => {
-                                                                        setAutoUpgradeStatus('idle');
-                                                                    }, 3000);
-                                                                    return 100;
-                                                                }
-                                                                return prev + 10;
-                                                            });
-                                                        }, 200);
-                                                        return 100;
-                                                    }
-                                                    return prev + 5;
-                                                });
-                                            }, 200);
-                                        }}
-                                    >
-                                        模拟自动升级
-                                    </Button>
-                                )}
-                            </Space>
+                            <Button
+                                icon={<SettingOutlined />}
+                                onClick={() => {
+                                    // 打开弹窗时，初始化临时状态为实际状态
+                                    setTempAutoUpgradeEnabled(autoUpgradeEnabled);
+                                    setIsConfigModalOpen(true);
+                                }}
+                            >
+                                自动升级配置
+                            </Button>
                         </div>
                     </div>
                 </div>
@@ -673,8 +779,14 @@ const UpgradeManagement: React.FC = () => {
                 <Modal
                     title="自动升级配置"
                     open={isConfigModalOpen}
-                    onCancel={() => setIsConfigModalOpen(false)}
+                    onCancel={() => {
+                        setIsConfigModalOpen(false);
+                        // 取消时恢复临时状态为实际状态
+                        setTempAutoUpgradeEnabled(autoUpgradeEnabled);
+                    }}
                     onOk={() => {
+                        // 保存时将临时状态同步到实际状态
+                        setAutoUpgradeEnabled(tempAutoUpgradeEnabled);
                         message.success('配置已保存');
                         setIsConfigModalOpen(false);
                     }}
@@ -683,23 +795,25 @@ const UpgradeManagement: React.FC = () => {
                     cancelText="取消"
                 >
                     <div>
-                        {/* 自动下载开关和标题 */}
+                        {/* 总开关 */}
+                        <div style={{ marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid #f0f0f0' }}>
+                            <Space>
+                                <span style={{ fontSize: '14px', fontWeight: 500 }}>自动升级</span>
+                                <Switch
+                                    checked={tempAutoUpgradeEnabled}
+                                    onChange={(checked) => setTempAutoUpgradeEnabled(checked)}
+                                />
+                            </Space>
+                        </div>
+
+                        {/* 允许下载时间配置 */}
                         <div style={{ marginBottom: 24 }}>
                             <div style={{ marginBottom: 16 }}>
-                                <Space size="large">
-                                    <Space>
-                                        <span>自动下载</span>
-                                        <Switch
-                                            checked={autoUpgradeEnabled}
-                                            onChange={handleAutoUpgradeChange}
-                                        />
-                                    </Space>
-                                    <Space>
-                                        <span>允许下载时间</span>
-                                        <Tooltip title="设置下载升级包的时间范围，多个条件满足其中任意一条都会执行下载。">
-                                            <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
-                                        </Tooltip>
-                                    </Space>
+                                <Space>
+                                    <span>允许下载时间</span>
+                                    <Tooltip title="设置下载升级包的时间范围，多个条件满足其中任意一条都会执行下载。">
+                                        <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
+                                    </Tooltip>
                                 </Space>
                             </div>
 
@@ -715,7 +829,7 @@ const UpgradeManagement: React.FC = () => {
                                             padding: '12px',
                                             background: '#fafafa',
                                             borderRadius: '6px',
-                                            opacity: autoUpgradeEnabled ? 1 : 0.5,
+                                            opacity: tempAutoUpgradeEnabled ? 1 : 0.5,
                                             flexWrap: 'wrap'
                                         }}>
                                             <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>下载时间范围 {index + 1}：</span>
@@ -727,7 +841,7 @@ const UpgradeManagement: React.FC = () => {
                                                 mode="multiple"
                                                 placeholder="选择星期"
                                                 maxTagCount="responsive"
-                                                disabled={!autoUpgradeEnabled}
+                                                disabled={!tempAutoUpgradeEnabled}
                                             />
                                             <span style={{ whiteSpace: 'nowrap' }}>从</span>
                                             <TimePicker
@@ -735,7 +849,7 @@ const UpgradeManagement: React.FC = () => {
                                                 onChange={(time) => updateTimeRule(rule.id, 'startTime', time)}
                                                 format="HH:mm:ss"
                                                 placeholder="开始时间"
-                                                disabled={!autoUpgradeEnabled}
+                                                disabled={!tempAutoUpgradeEnabled}
                                             />
                                             <span style={{ whiteSpace: 'nowrap' }}>到</span>
                                             <TimePicker
@@ -743,7 +857,7 @@ const UpgradeManagement: React.FC = () => {
                                                 onChange={(time) => updateTimeRule(rule.id, 'endTime', time)}
                                                 format="HH:mm:ss"
                                                 placeholder="结束时间"
-                                                disabled={!autoUpgradeEnabled}
+                                                disabled={!tempAutoUpgradeEnabled}
                                             />
                                             {index > 0 && (
                                                 <Button
@@ -751,7 +865,7 @@ const UpgradeManagement: React.FC = () => {
                                                     icon={<DeleteOutlined />}
                                                     onClick={() => removeTimeRule(rule.id)}
                                                     style={{ color: 'rgba(0, 0, 0, 0.25)' }}
-                                                    disabled={!autoUpgradeEnabled}
+                                                    disabled={!tempAutoUpgradeEnabled}
                                                 />
                                             )}
                                         </div>
@@ -761,7 +875,7 @@ const UpgradeManagement: React.FC = () => {
                                         icon={<PlusOutlined />}
                                         onClick={addTimeRule}
                                         style={{ marginTop: 8, width: '100%' }}
-                                        disabled={!autoUpgradeEnabled}
+                                        disabled={!tempAutoUpgradeEnabled}
                                     >
                                         增加时间范围
                                     </Button>
@@ -769,23 +883,14 @@ const UpgradeManagement: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* 自动升级开关和标题 */}
-                        <div style={{ marginTop: 32, marginBottom: 24 }}>
+                        {/* 允许升级时间配置 */}
+                        <div style={{ marginBottom: 24 }}>
                             <div style={{ marginBottom: 16 }}>
-                                <Space size="large">
-                                    <Space>
-                                        <span>自动升级</span>
-                                        <Switch
-                                            checked={autoUpgradeSwitchEnabled}
-                                            onChange={handleAutoUpgradeSwitchChange}
-                                        />
-                                    </Space>
-                                    <Space>
-                                        <span>允许升级时间</span>
-                                        <Tooltip title="设置升级系统的时间范围，多个条件满足其中任意一条都会执行升级。升级开始之后，如果超过时间允许范围，仍会执行到升级完成，且无法暂停。">
-                                            <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
-                                        </Tooltip>
-                                    </Space>
+                                <Space>
+                                    <span>允许升级时间</span>
+                                    <Tooltip title="设置升级系统的时间范围，多个条件满足其中任意一条都会执行升级。升级开始之后，如果超过时间允许范围，仍会执行到升级完成，且无法暂停。">
+                                        <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
+                                    </Tooltip>
                                 </Space>
                             </div>
 
@@ -801,7 +906,7 @@ const UpgradeManagement: React.FC = () => {
                                             padding: '12px',
                                             background: '#fafafa',
                                             borderRadius: '6px',
-                                            opacity: autoUpgradeSwitchEnabled ? 1 : 0.5,
+                                            opacity: tempAutoUpgradeEnabled ? 1 : 0.5,
                                             flexWrap: 'wrap'
                                         }}>
                                             <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
@@ -813,7 +918,7 @@ const UpgradeManagement: React.FC = () => {
                                                 mode="multiple"
                                                 placeholder="选择星期"
                                                 maxTagCount="responsive"
-                                                disabled={!autoUpgradeSwitchEnabled}
+                                                disabled={!tempAutoUpgradeEnabled}
                                             />
                                             <span style={{ whiteSpace: 'nowrap' }}>从</span>
                                             <TimePicker
@@ -821,7 +926,7 @@ const UpgradeManagement: React.FC = () => {
                                                 onChange={(time) => updateUpgradeTimeRule(rule.id, 'startTime', time)}
                                                 format="HH:mm:ss"
                                                 placeholder="开始时间"
-                                                disabled={!autoUpgradeSwitchEnabled}
+                                                disabled={!tempAutoUpgradeEnabled}
                                             />
                                             <span style={{ whiteSpace: 'nowrap' }}>到</span>
                                             <TimePicker
@@ -829,7 +934,7 @@ const UpgradeManagement: React.FC = () => {
                                                 onChange={(time) => updateUpgradeTimeRule(rule.id, 'endTime', time)}
                                                 format="HH:mm:ss"
                                                 placeholder="结束时间"
-                                                disabled={!autoUpgradeSwitchEnabled}
+                                                disabled={!tempAutoUpgradeEnabled}
                                             />
                                             {index > 0 && (
                                                 <Button
@@ -837,7 +942,7 @@ const UpgradeManagement: React.FC = () => {
                                                     icon={<DeleteOutlined />}
                                                     onClick={() => removeUpgradeTimeRule(rule.id)}
                                                     style={{ color: 'rgba(0, 0, 0, 0.25)' }}
-                                                    disabled={!autoUpgradeSwitchEnabled}
+                                                    disabled={!tempAutoUpgradeEnabled}
                                                 />
                                             )}
                                         </div>
@@ -847,7 +952,7 @@ const UpgradeManagement: React.FC = () => {
                                         icon={<PlusOutlined />}
                                         onClick={addUpgradeTimeRule}
                                         style={{ marginTop: 8, width: '100%' }}
-                                        disabled={!autoUpgradeSwitchEnabled}
+                                        disabled={!tempAutoUpgradeEnabled}
                                     >
                                         增加时间范围
                                     </Button>
@@ -1014,9 +1119,11 @@ const UpgradeManagement: React.FC = () => {
                     {currentStep === 'download' && (
                         <div>
                             <div style={{ marginBottom: 16 }}>
-                                <h4>正在下载升级包...</h4>
+                                <h4>{downloadProgress === 100 ? '下载完成' : '正在下载升级包...'}</h4>
                                 <p style={{ color: 'rgba(0, 0, 0, 0.65)', margin: 0 }}>
-                                    正在从服务器下载版本 {latestVersion} 的升级包
+                                    {downloadProgress === 100
+                                        ? `${latestVersion}版本升级包下载完成`
+                                        : `正在从服务器下载版本 ${latestVersion} 的升级包`}
                                 </p>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1039,15 +1146,24 @@ const UpgradeManagement: React.FC = () => {
                             </div>
                             {downloadProgress === 100 && !autoInstallAfterDownload ? (
                                 <div style={{ marginTop: 16, textAlign: 'right' }}>
-                                    <Button type="primary" onClick={handleStartUpgrade}>
-                                        开始升级
-                                    </Button>
+                                    <Space>
+                                        <Button onClick={resetUpgradeState}>
+                                            取消升级
+                                        </Button>
+                                        <Button type="primary" onClick={handleStartUpgrade}>
+                                            开始升级
+                                        </Button>
+                                    </Space>
                                 </div>
                             ) : (
                                 <div style={{ marginTop: 16 }}>
                                     <Checkbox
                                         checked={autoInstallAfterDownload}
-                                        onChange={(e) => setAutoInstallAfterDownload(e.target.checked)}
+                                        onChange={(e) => {
+                                            const checked = e.target.checked;
+                                            setAutoInstallAfterDownload(checked);
+                                            autoInstallAfterDownloadRef.current = checked;
+                                        }}
                                         disabled={downloadProgress === 100}
                                     >
                                         下载完成后自动安装
@@ -1062,7 +1178,7 @@ const UpgradeManagement: React.FC = () => {
                             <div style={{ marginBottom: 16 }}>
                                 <h4>正在升级系统...</h4>
                                 <p style={{ color: 'rgba(0, 0, 0, 0.65)', margin: 0 }}>
-                                    正在安装版本 {latestVersion}，请勿关闭系统
+                                    正在安装版本 {latestVersion}，请勿关闭浏览器和设备
                                 </p>
                             </div>
                             <Progress
@@ -1138,7 +1254,7 @@ const UpgradeManagement: React.FC = () => {
                 cancelText="取消"
                 width={800}
             >
-                <div style={{ maxHeight: '400px', overflowY: 'auto' , marginBottom: '24px'}}>
+                <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '24px' }}>
                     <div style={{ marginBottom: 16 }}>
                         <h4 style={{ margin: '0 0 12px 0' }}>更新内容：</h4>
                         <div style={{

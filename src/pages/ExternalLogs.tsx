@@ -33,6 +33,7 @@ interface AttackLog {
     nextHopDns: string;
     destinationIp: string;
     destinationPort: string;
+    intelHitSource: string; // 情报命中来源：本地命中 或 云端命中
     targetType: string;
     hitType: string;
     threatLevel: string;
@@ -259,6 +260,7 @@ const generateMockData = (): AttackLog[] => {
             nextHopDns: nextHopDnsValue,
             destinationIp: destinationIpValue,
             destinationPort: String(getRandomNumber(1, 65535)),
+            intelHitSource: getRandomItem(['本地命中', '云端命中']),
             targetType: getRandomItem(targetTypes),
             hitType: hitType,
             threatLevel: getRandomItem(MOCK_DATA_CONFIG.threatLevels),
@@ -581,6 +583,16 @@ const ExternalLogs: React.FC = () => {
                 dataIndex: 'destinationPort',
                 width: 100,
                 ellipsis: true
+            },
+            {
+                title: '情报命中来源',
+                dataIndex: 'intelHitSource',
+                width: 120,
+                ellipsis: true,
+                render: (text: string) => {
+                    const color = text === '本地命中' ? 'lime' : 'geekblue';
+                    return <Tag bordered={false} color={color}>{text}</Tag>;
+                }
             },
             {
                 title: '目标类型',
@@ -1437,6 +1449,7 @@ const ExternalLogs: React.FC = () => {
                                             url={selectedLog?.requestInfo?.url || selectedLog?.externalDomain || ''}
                                             method={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.requestInfo?.method : undefined}
                                             statusCode={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.responseInfo?.statusCode : undefined}
+                                            intelHitSource={selectedLog?.intelHitSource}
                                         />
                                     </Card>
 
@@ -1565,7 +1578,7 @@ const ExternalLogs: React.FC = () => {
                                                         children: (
                                                             <Table
                                                                 columns={[
-                                                                    { title: '名称', dataIndex: 'name', key: 'name' },
+                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
                                                                     { title: '值', dataIndex: 'value', key: 'value' },
                                                                 ]}
                                                                 dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
@@ -1607,7 +1620,7 @@ const ExternalLogs: React.FC = () => {
                                                         children: (
                                                             <Table
                                                                 columns={[
-                                                                    { title: '名称', dataIndex: 'name', key: 'name' },
+                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
                                                                     { title: '值', dataIndex: 'value', key: 'value' },
                                                                 ]}
                                                                 dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({

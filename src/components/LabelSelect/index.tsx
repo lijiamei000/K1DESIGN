@@ -8,12 +8,14 @@ interface LabelSelectProps extends SelectProps {
     label: string;
     required?: boolean;
     tooltip?: string;
+    labelWidth?: number | string;
 }
 
 const LabelSelect: React.FC<LabelSelectProps> = ({
     label,
     required,
     tooltip,
+    labelWidth,
     className,
     ...restProps
 }) => {
@@ -21,7 +23,13 @@ const LabelSelect: React.FC<LabelSelectProps> = ({
         <Select
             className={`${styles.labelSelect} ${className || ''}`}
             prefix={
-                <span className={styles.label}>
+                <span
+                    className={styles.label}
+                    style={labelWidth ? {
+                        display: 'inline-block',
+                        width: typeof labelWidth === 'number' ? `${labelWidth}px` : labelWidth
+                    } : undefined}
+                >
                     {required && <span className={styles.required}>*</span>}
                     {label}
                     {tooltip && (

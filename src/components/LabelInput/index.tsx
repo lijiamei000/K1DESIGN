@@ -5,11 +5,13 @@ import styles from './style.module.less';
 interface LabelInputProps extends InputProps {
     label: string;
     required?: boolean;
+    labelWidth?: number | string;
 }
 
 const LabelInput: React.FC<LabelInputProps> = ({
     label,
     required,
+    labelWidth,
     className,
     ...restProps
 }) => {
@@ -18,7 +20,13 @@ const LabelInput: React.FC<LabelInputProps> = ({
             <Input
                 className={`${styles.input} ${className || ''}`}
                 prefix={
-                    <span className={styles.label}>
+                    <span
+                        className={styles.label}
+                        style={labelWidth ? {
+                            display: 'inline-block',
+                            width: typeof labelWidth === 'number' ? `${labelWidth}px` : labelWidth
+                        } : undefined}
+                    >
                         {required && <span className={styles.required}>*</span>}
                         {label}
                     </span>
