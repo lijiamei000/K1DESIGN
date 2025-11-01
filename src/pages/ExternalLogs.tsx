@@ -20,7 +20,9 @@ interface FilterValues {
     controlledHost?: string; // 受控主机
     externalDomain?: string; // 外联域名/URL
     destinationIp?: string;  // 目的IP
+    intelHitSource?: string; // 情报命中来源
     threatLevel?: string;    // 威胁等级
+    protectionAssetGroup?: string; // 防护资产组
 }
 
 // 定义攻击日志数据的接口
@@ -386,6 +388,8 @@ const FILTER_OPTIONS = {
     action: MOCK_DATA_CONFIG.actions,
     targetType: TARGET_TYPES,
     threatLevel: MOCK_DATA_CONFIG.threatLevels,
+    intelHitSource: ['本地命中', '云端命中'],
+    protectionAssetGroup: ['核心业务资产组', '办公网资产组', '测试环境资产组', '生产环境资产组', 'DMZ区资产组'],
 };
 
 // 5. 组件定义
@@ -563,7 +567,7 @@ const ExternalLogs: React.FC = () => {
             {
                 title: '目的IP',
                 dataIndex: 'destinationIp',
-                width: 240,
+                width: 180,
                 ellipsis: true,
                 render: (ip: string) => {
                     if (!ip) return '-';
@@ -1117,36 +1121,6 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="hitType" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="命中类型"
-                            allowClear
-                            placeholder="请选择命中类型"
-                            options={FILTER_OPTIONS.hitType.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="action" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="处理动作"
-                            allowClear
-                            placeholder="请选择处理动作"
-                            options={FILTER_OPTIONS.action.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="targetType" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="目标类型"
-                            allowClear
-                            placeholder="请选择目标类型"
-                            options={FILTER_OPTIONS.targetType.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
                     <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="受控主机"
@@ -1155,7 +1129,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                 <Col span={4}>
                     <Form.Item name="sourcePort" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="源端口"
@@ -1192,6 +1166,36 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
+                    <Form.Item name="intelHitSource" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="情报命中来源"
+                            allowClear
+                            placeholder="请选择情报命中来源"
+                            options={FILTER_OPTIONS.intelHitSource.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
+                    <Form.Item name="targetType" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="目标类型"
+                            allowClear
+                            placeholder="请选择目标类型"
+                            options={FILTER_OPTIONS.targetType.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
+                    <Form.Item name="hitType" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="命中类型"
+                            allowClear
+                            placeholder="请选择命中类型"
+                            options={FILTER_OPTIONS.hitType.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
                     <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁等级"
@@ -1201,7 +1205,29 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={6}>
+                <Col span={4}>
+                    <Form.Item name="action" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="处理动作"
+                            allowClear
+                            placeholder="请选择处理动作"
+                            options={FILTER_OPTIONS.action.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
+                    <Form.Item name="protectionAssetGroup" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="防护资产组"
+                            allowClear
+                            placeholder="请输入或选择防护资产组"
+                            options={FILTER_OPTIONS.protectionAssetGroup.map(item => ({ label: item, value: item }))}
+                            showSearch
+                            mode="multiple"
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={12}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
@@ -1217,7 +1243,7 @@ const ExternalLogs: React.FC = () => {
                                 icon={<StarOutlined />}
                                 onClick={() => toggleModal('isIpDrawerVisible')}
                             >
-                                IP收藏夹
+                                IP收藏
                             </Button>
                         </Space>
                     </Form.Item>

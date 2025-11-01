@@ -391,7 +391,7 @@ const MainLayout = () => {
                     label: 'IP访问控制',
                 },
                 {
-                    key: 'blackwhite-list',
+                    key: 'black-white-list',
                     label: '黑白名单',
                 },
                 // {

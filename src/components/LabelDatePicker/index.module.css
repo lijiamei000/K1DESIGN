@@ -1,0 +1,72 @@
+.labelDatePickerWrapper {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    transition: all 0.3s;
+}
+
+.labelDatePickerWrapper:hover {
+    border-color: #4096ff;
+}
+
+.label {
+    padding: 0 8px;
+    color: rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+}
+
+.picker {
+    flex: 1;
+}
+
+/* 覆盖 antd 的默认样式 */
+.picker :global(.ant-picker) {
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.picker :global(.ant-picker:hover) {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.picker :global(.ant-picker-focused) {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* 添加禁用状态的样式 */
+.disabled {
+    background-color: rgba(0, 0, 0, 0.04);
+    cursor: not-allowed;
+    border-color: #d9d9d9 !important;
+}
+
+.disabled:hover {
+    border-color: #d9d9d9 !important;
+}
+
+.disabled .label {
+    color: rgba(0, 0, 0, 0.25);
+}
+
+/* 修改禁用状态下的输入框样式 */
+.disabled :global(.ant-picker) {
+    background-color: transparent !important;
+    cursor: not-allowed;
+}
+
+.disabled :global(.ant-picker-input > input) {
+    color: rgba(0, 0, 0, 0.25);
+    cursor: not-allowed;
+}
+
+/* 添加 required 星号的样式 */
+.required {
+    color: #ff4d4f;
+    margin-right: 4px;
+    font-family: SimSun, sans-serif;
+}

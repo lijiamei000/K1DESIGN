@@ -732,7 +732,7 @@ const UpgradeManagement: React.FC = () => {
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                         <SyncOutlined spin style={{ fontSize: '20px', color: '#1890ff' }} />
                                         <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>
-                                            发现新版本，待到允许时间范围，执行升级任务
+                                            发现新版本，等待执行任务
                                         </span>
                                     </div>
                                 )}

@@ -20,6 +20,7 @@ interface FilterValues {
     attackIp?: string;    // 攻击IP
     targetIp?: string;    // 被攻击IP
     location?: string[];   // 归属地
+    assetGroup?: string;  // 归属资产组
 }
 
 // 定义保存的筛选条件的类型
@@ -324,6 +325,7 @@ const FILTER_OPTIONS = {
     threatLevel: MOCK_DATA_CONFIG.threatLevels,
     action: MOCK_DATA_CONFIG.actions,
     intelSource: MOCK_DATA_CONFIG.intelSources,
+    assetGroup: ['核心业务资产组', '办公网资产组', '测试环境资产组', '生产环境资产组', 'DMZ区资产组'],
 };
 
 // 添加获取国旗组件的辅助函数
@@ -811,6 +813,18 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
+                <Col span={4}>
+                    <Form.Item name="assetGroup" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="归属资产组"
+                            allowClear
+                            placeholder="请输入或选择归属资产组"
+                            options={FILTER_OPTIONS.assetGroup.map(item => ({ label: item, value: item }))}
+                            showSearch
+                            mode="multiple"
+                        />
+                    </Form.Item>
+                </Col>
                 <Col span={8} style={{ display: 'flex', alignItems: 'flex-end' }}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
@@ -827,7 +841,7 @@ const AttackLogs: React.FC = () => {
                                 icon={<StarOutlined />}
                                 onClick={() => toggleModal('isIpDrawerVisible')}
                             >
-                                IP收藏夹
+                                IP收藏
                             </Button>
                         </Space>
                     </Form.Item>
@@ -909,7 +923,7 @@ const AttackLogs: React.FC = () => {
 
             {/* 添加 IP收藏夹抽屉组件 */}
             <Drawer
-                title="IP收藏夹"
+                title="IP收藏"
                 placement="right"
                 width={600}
                 onClose={() => toggleModal('isIpDrawerVisible')}
