@@ -310,6 +310,10 @@ const MainLayout = () => {
                     label: '私有情报管理',
                 },
                 {
+                    key: 'cloud-intelligence-config',
+                    label: '云端情报下发配置',
+                },
+                {
                     key: 'false-positive',
                     label: '误报反馈',
                 },
@@ -513,6 +517,9 @@ const MainLayout = () => {
         if (currentPath.startsWith('/v01-config/rules/')) {
             return ['v01-config'];
         }
+        if (currentPath.startsWith('/attack-policy/')) {
+            return ['attack-policy'];
+        }
         return [currentPath.substring(1)];
     };
 
@@ -525,6 +532,9 @@ const MainLayout = () => {
         }
         if (currentPath.startsWith('/v01-config/rules/')) {
             return ['system'];
+        }
+        if (currentPath.startsWith('/attack-policy/')) {
+            return ['policy'];
         }
         const parentKey = menuItems.find(item =>
             item.children?.some(child => child.key === pathname)
@@ -565,6 +575,17 @@ const MainLayout = () => {
                     onClick: () => navigate('/asset-management')
                 },
                 { title: '资产列表' }
+            ];
+        }
+
+        if (pathname.startsWith('attack-policy/')) {
+            return [
+                { title: '策略配置' },
+                {
+                    title: '攻击监测策略',
+                    onClick: () => navigate('/attack-policy')
+                },
+                { title: '防护规则列表' }
             ];
         }
 

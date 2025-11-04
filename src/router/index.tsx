@@ -21,8 +21,11 @@ const AssetManagement = React.lazy(() => import('../pages/AssetManagement'));
 const AttackedIpAnalysis = React.lazy(() => import('../pages/AttackedIpAnalysis'));
 const AttackIpAnalysis = React.lazy(() => import('../pages/AttackIpAnalysis'));
 const AttackLogs = React.lazy(() => import('../pages/AttackLogs'));
+const AttackPolicy = React.lazy(() => import('../pages/AttackPolicy'));
+const AttackPolicyRules = React.lazy(() => import('../pages/AttackPolicyRules'));
 const Backup = React.lazy(() => import('../pages/Backup'));
 const BlackWhiteList = React.lazy(() => import('../pages/BlackWhiteList'));
+const CloudIntelligenceConfig = React.lazy(() => import('../pages/CloudIntelligenceConfig'));
 const Dashboard = React.lazy(() => import('../pages/Dashboard'));
 const ExternalLogs = React.lazy(() => import('../pages/ExternalLogs'));
 const ExternalPolicy = React.lazy(() => import('../pages/ExternalPolicy'));
@@ -70,8 +73,11 @@ export const router = createBrowserRouter([
       { path: 'attacked-ip-analysis', element: lazyLoad(AttackedIpAnalysis) },
       { path: 'attack-ip-analysis', element: lazyLoad(AttackIpAnalysis) },
       { path: 'attack-logs', element: lazyLoad(AttackLogs) },
+      { path: 'attack-policy', element: lazyLoad(AttackPolicy) },
+      { path: 'attack-policy/:policyId', element: lazyLoad(AttackPolicyRules) },
       { path: 'backup', element: lazyLoad(Backup) },
       { path: 'black-white-list', element: lazyLoad(BlackWhiteList) },
+      { path: 'cloud-intelligence-config', element: lazyLoad(CloudIntelligenceConfig) },
       { path: 'dashboard', element: lazyLoad(Dashboard) },
       { path: 'external-logs', element: lazyLoad(ExternalLogs) },
       { path: 'external-policy', element: lazyLoad(ExternalPolicy) },

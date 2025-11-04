@@ -5,24 +5,67 @@
     border: 1px solid #d9d9d9;
     border-radius: 6px;
     transition: all 0.3s;
+    background: #ffffff;
+    height: 32px;
+    box-sizing: border-box;
+    padding-left: 8px;
 
     &:hover {
         border-color: #4096ff;
     }
 
+    &:focus-within {
+        border-color: #4096ff;
+        box-shadow: 0 0 0 2px rgba(5, 145, 255, 0.1);
+    }
+
     .label {
-        padding: 0 8px;
+        margin-right: 17px;
         color: rgba(0, 0, 0, 0.45);
         white-space: nowrap;
+        flex-shrink: 0;
+
+        .required {
+            color: #ff4d4f;
+            margin-right: 4px;
+            font-family: SimSun, sans-serif;
+        }
     }
 
     .cascader {
         flex: 1;
+        min-width: 0;
 
         :global {
-            .ant-cascader-input {
+            .ant-select {
+                width: 100%;
+            }
+
+            .ant-select-selector {
                 border: none !important;
                 box-shadow: none !important;
+                outline: none !important;
+                padding: 0 11px 0 0 !important;
+                background: transparent !important;
+                height: 30px !important;
+            }
+
+            .ant-select-selection-search {
+                left: 0 !important;
+            }
+
+            .ant-select-selection-search-input {
+                height: 30px !important;
+            }
+
+            .ant-select-selection-item,
+            .ant-select-selection-placeholder {
+                padding-left: 0 !important;
+                line-height: 30px !important;
+            }
+
+            .ant-select-arrow {
+                right: 11px;
             }
         }
     }
