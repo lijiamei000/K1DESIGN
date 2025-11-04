@@ -48,21 +48,13 @@ const MainLayout = () => {
             time: '5分钟前',
             avatar: <CloudUploadOutlined style={{ fontSize: '20px' }} />
         },
-        {
-            id: '2',
-            type: 'patch',
-            version: 'V9.0.2.SP1',
-            title: '新补丁版本',
-            content: '检测到新的补丁版本（V9.0.2.SP1），修复了已知问题并提升了系统稳定性。',
-            time: '1小时前',
-            avatar: <BugOutlined style={{ fontSize: '20px' }} />
-        },
+
         {
             id: '3',
             type: 'patch',
             version: 'V9.0.1.SP5',
             title: '自动升级成功！',
-            content: '补丁版本（V9.0.1.SP5）已自动升级完成，系统运行正常。本次升级修复了3个已知问题，优化了系统性能。',
+            content: '自动升级已成功完成，系统运行正常。',
             time: '2小时前',
             avatar: <BugOutlined style={{ fontSize: '20px' }} />
         }

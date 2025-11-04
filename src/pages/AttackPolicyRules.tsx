@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Row, Col } from 'antd';
+import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Col, Tooltip } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
 import LabelCascader from '@/components/LabelCascader';
-import LabelTextArea from '@/components/LabelTextArea';
-import { LeftOutlined, PlusOutlined, DeleteOutlined, HolderOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import { LeftOutlined, PlusOutlined, DeleteOutlined, HolderOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -172,15 +170,6 @@ const AttackPolicyRules: React.FC = () => {
 
   const handleOk = () => {
     form.validateFields().then((values) => {
-      const currentTime = new Date().toLocaleString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      }).replace(/\//g, '-');
 
       if (editingRule && !editingRule.isAssetGroup) {
         // 编辑规则
@@ -200,8 +189,36 @@ const AttackPolicyRules: React.FC = () => {
         setDataSource(updateDataSource(dataSource));
         message.success('编辑成功');
       } else {
-        // 新增规则 - 需要选择资产组
-        message.info('功能开发中');
+        // 新增规则
+        const parentGroup = dataSource.find(group => group.id === values.assetGroup);
+        if (parentGroup) {
+          const newRule: Omit<PolicyRule, 'children' | 'assetGroup'> = {
+            key: `${parentGroup.id}-${Date.now()}`,
+            id: `${parentGroup.id}-${Date.now()}`,
+            policyId: policyId || '',
+            isAssetGroup: false,
+            priority: (parentGroup.children?.length || 0) + 1,
+            ruleName: values.ruleName,
+            description: values.description,
+            intelIndustry: values.intelIndustry,
+            action: values.action,
+          };
+
+          const newDataSource = dataSource.map(group => {
+            if (group.id === values.assetGroup) {
+              return {
+                ...group,
+                children: [...(group.children || []), newRule as PolicyRule],
+              };
+            }
+            return group;
+          });
+
+          setDataSource(newDataSource);
+          message.success('添加成功');
+        } else {
+          message.error('未找到指定的防护资产组');
+        }
       }
 
       form.resetFields();
@@ -641,16 +658,20 @@ const AttackPolicyRules: React.FC = () => {
               options={ipRegionOptions}
               placeholder="请选择区域和国家"
               changeOnSelect
+              multiple
+              maxTagCount="responsive"
             />
           </Form.Item>
 
           <Form.Item
             name="intelSource"
+            rules={[{ required: true, message: '请选择情报源' }]}
           >
             <LabelSelect
               label="情报源设置"
               labelWidth={100}
               mode="multiple"
+              required
               placeholder="请选择情报源"
               options={[
                 { label: '本地情报', value: '本地情报' },
@@ -662,11 +683,13 @@ const AttackPolicyRules: React.FC = () => {
 
           <Form.Item
             name="intelIndustry"
+            rules={[{ required: true, message: '请选择情报行业' }]}
           >
             <LabelSelect
               label="情报行业设置"
               labelWidth={100}
               mode="multiple"
+              required
               placeholder="请选择情报行业"
               options={[
                 { label: '金融行业', value: '金融行业' },
@@ -681,11 +704,13 @@ const AttackPolicyRules: React.FC = () => {
 
           <Form.Item
             name="intelType"
+            rules={[{ required: true, message: '请选择情报类型' }]}
           >
             <LabelSelect
               label="情报类型设置"
               labelWidth={100}
               mode="multiple"
+              required
               placeholder="请选择情报类型"
               options={[
                 { label: '恶意IP', value: '恶意IP' },
@@ -698,11 +723,13 @@ const AttackPolicyRules: React.FC = () => {
 
           <Form.Item
             name="assetType"
+            rules={[{ required: true, message: '请选择资产类型' }]}
           >
             <LabelSelect
-              label="类型资产类型"
+              label="情报资产类型"
               labelWidth={100}
               mode="multiple"
+              required
               placeholder="请选择资产类型"
               options={[
                 { label: '服务器', value: 'server' },
@@ -743,7 +770,12 @@ const AttackPolicyRules: React.FC = () => {
           <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
             <Form.Item name="secondaryCalibration" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <span style={{ minWidth: '100px' }}>二次本地校准</span>
+                <span style={{ minWidth: '100px' }}>
+                  二次本地校准
+                  <Tooltip title="开启可降低误报率，但会增加漏报率">
+                    <QuestionCircleOutlined style={{ marginLeft: 4, color: 'rgba(0, 0, 0, 0.45)' }} />
+                  </Tooltip>
+                </span>
                 <Switch />
               </div>
             </Form.Item>
@@ -776,11 +808,17 @@ const AttackPolicyRules: React.FC = () => {
 
           <Form.Item>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
-              <span style={{ minWidth: '100px' }}>规则生效周期</span>
+              <span style={{ minWidth: '100px' }}>
+                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>规则生效周期
+              </span>
               <div style={{ flex: 1 }}>
-                <Form.Item name="effectiveWeekdays" noStyle>
+                <Form.Item
+                  name="effectiveWeekdays"
+                  noStyle
+                  rules={[{ required: true, message: '请选择生效周期' }]}
+                >
                   <Checkbox.Group>
-                    <Row>
+                    <Row data-row-key={''}>
                       <Col span={24}>
                         <Checkbox value="1">周一</Checkbox>
                         <Checkbox value="2">周二</Checkbox>
@@ -793,7 +831,11 @@ const AttackPolicyRules: React.FC = () => {
                     </Row>
                   </Checkbox.Group>
                 </Form.Item>
-                <Form.Item name="effectiveTimeRange" noStyle>
+                <Form.Item
+                  name="effectiveTimeRange"
+                  noStyle
+                  rules={[{ required: true, message: '请选择时间段' }]}
+                >
                   <TimePicker.RangePicker format="HH:mm" style={{ width: '100%', marginTop: '8px' }} />
                 </Form.Item>
               </div>

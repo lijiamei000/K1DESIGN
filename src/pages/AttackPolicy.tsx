@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Space, Form, Modal, Popconfirm, message } from 'antd';
+import { Card, Table, Button, Space, Form, Modal, Popconfirm, message, Switch } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { TableColumnsType } from 'antd';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +13,7 @@ interface AttackPolicy {
   createTime: string;
   updateTime: string; // 最近修改时间
   isDefault?: boolean; // 是否为默认策略
+  isEnabled?: boolean; // 策略是否启用
 }
 
 const AttackPolicy: React.FC = () => {
@@ -31,6 +32,7 @@ const AttackPolicy: React.FC = () => {
       createTime: '2024-01-01 10:00:00',
       updateTime: '2024-01-01 10:00:00',
       isDefault: true,
+      isEnabled: false,
     },
     {
       id: '2',
@@ -39,6 +41,7 @@ const AttackPolicy: React.FC = () => {
       createTime: '2024-01-01 10:00:00',
       updateTime: '2024-01-01 10:00:00',
       isDefault: true,
+      isEnabled: true,
     },
     {
       id: '3',
@@ -46,6 +49,7 @@ const AttackPolicy: React.FC = () => {
       remark: '针对高危攻击行为的专项监测策略',
       createTime: '2024-01-20 14:30:00',
       updateTime: '2024-03-15 16:45:00',
+      isEnabled: false,
     },
     {
       id: '4',
@@ -53,6 +57,7 @@ const AttackPolicy: React.FC = () => {
       remark: '专门用于Web应用层攻击的检测策略',
       createTime: '2024-02-05 09:15:00',
       updateTime: '2024-03-10 11:20:00',
+      isEnabled: false,
     },
     {
       id: '5',
@@ -60,6 +65,7 @@ const AttackPolicy: React.FC = () => {
       remark: '针对数据库相关攻击的监测策略',
       createTime: '2024-02-10 16:20:00',
       updateTime: '2024-02-10 16:20:00',
+      isEnabled: false,
     },
   ]);
 
@@ -99,6 +105,7 @@ const AttackPolicy: React.FC = () => {
           createTime: currentTime,
           updateTime: currentTime,
           isDefault: false, // 新建的策略不是默认策略
+          isEnabled: false, // 新建的策略默认不启用
         };
         setDataSource([...dataSource, newPolicy]);
         message.success('创建成功');
@@ -150,6 +157,7 @@ const AttackPolicy: React.FC = () => {
       createTime: currentTime,
       updateTime: currentTime,
       isDefault: false, // 复制的策略不是默认策略
+      isEnabled: false, // 复制的策略默认不启用
     };
     setDataSource([...dataSource, newPolicy]);
     message.success('复制成功');
@@ -157,6 +165,16 @@ const AttackPolicy: React.FC = () => {
 
   const handleViewRules = (record: AttackPolicy) => {
     navigate(`/attack-policy/${record.id}`);
+  };
+
+  const handleStatusChange = (policyId: string, checked: boolean) => {
+    if (checked) {
+      setDataSource(dataSource.map(item => ({
+        ...item,
+        isEnabled: item.id === policyId,
+      })));
+      message.success('启用成功');
+    }
   };
 
   const columns: TableColumnsType<AttackPolicy> = [
@@ -171,6 +189,17 @@ const AttackPolicy: React.FC = () => {
       dataIndex: 'remark',
       key: 'remark',
       ellipsis: true,
+    },
+    {
+      title: '状态',
+      key: 'status',
+      width: 100,
+      render: (_, record) => (
+        <Switch
+          checked={record.isEnabled}
+          onChange={(checked) => handleStatusChange(record.id, checked)}
+        />
+      ),
     },
     {
       title: '最近修改时间',

@@ -632,9 +632,6 @@ const ExternalPolicy: React.FC = () => {
                 <Row justify="space-between" style={{ marginBottom: 16 }}>
                     <Col>
                         <Space>
-                            <Button type="primary" icon={<PlusOutlined />} onClick={showModal}>
-                                添加策略
-                            </Button>
                             {selectedRowKeys.length > 0 && (
                                 <Button danger icon={<DeleteOutlined />} onClick={handleBatchDelete}>
                                     批量删除
@@ -643,9 +640,14 @@ const ExternalPolicy: React.FC = () => {
                         </Space>
                     </Col>
                     <Col>
-                        <Button icon={<ReloadOutlined />} onClick={() => message.success('刷新成功')}>
-                            刷新
-                        </Button>
+                        <Space>
+                            <Button type="primary" icon={<PlusOutlined />} onClick={showModal}>
+                                添加策略
+                            </Button>
+                            <Button icon={<ReloadOutlined />} onClick={() => message.success('刷新成功')}>
+                                刷新
+                            </Button>
+                        </Space>
                     </Col>
                 </Row>
                 <Table
