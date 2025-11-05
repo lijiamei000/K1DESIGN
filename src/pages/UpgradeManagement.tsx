@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Input, Form, Checkbox, Spin } from 'antd';
-import { PlusOutlined, DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
 import LabelInput from '../components/LabelInput';
@@ -512,7 +512,12 @@ const UpgradeManagement: React.FC = () => {
                     <Col span={12}>
                         {/* 自动升级区域 */}
                         <div>
-                            <h3 style={{ marginBottom: 16, marginLeft: 8 }}>自动升级</h3>
+                            <h3 style={{ marginBottom: 16, marginLeft: 8 }}>
+                                自动升级
+                                <Tooltip title="自动升级旨在简化日常维护成本，需要开启及配置规则后使用，自动升级过程完全静默，不需要人工参与。">
+                                    <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer', marginLeft: 8, fontSize: '14px' }} />
+                                </Tooltip>
+                            </h3>
                             <div style={{ paddingLeft: 8 }}>
                                 {/* 配置按钮 */}
                                 <Button
@@ -856,7 +861,7 @@ const UpgradeManagement: React.FC = () => {
                                             opacity: tempAutoUpgradeEnabled ? 1 : 0.5,
                                             flexWrap: 'wrap'
                                         }}>
-                                            <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>下载时间范围 {index + 1}：</span>
+                                            <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>下载时间范围 </span>
                                             <Select
                                                 value={rule.weekDay}
                                                 onChange={(value) => updateTimeRule(rule.id, 'weekDay', value)}
@@ -925,7 +930,7 @@ const UpgradeManagement: React.FC = () => {
                                             opacity: tempAutoUpgradeEnabled ? 1 : 0.5,
                                             flexWrap: 'wrap'
                                         }}>
-                                            <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 {index + 1}：</span>
+                                            <span style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>升级时间范围 </span>
                                             <Select
                                                 value={rule.weekDay}
                                                 onChange={(value) => updateUpgradeTimeRule(rule.id, 'weekDay', value)}

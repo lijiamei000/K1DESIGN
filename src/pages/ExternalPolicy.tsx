@@ -13,6 +13,9 @@ interface PolicyData {
     policyName: string;
     assetGroup: string;
     intelligenceSource: string[];
+    industrySettings: string[]; // 情报行业设置
+    intelligenceTypeSettings: string[]; // 情报类型设置
+    assetTypeSettings: string[]; // 情报资产类型
     action: string;
     description: string;
     status: boolean;
@@ -49,6 +52,42 @@ const intelSourceOptions = [
     { label: '自定义外联IP', value: 'custom_ip' },
 ];
 
+// 情报行业设置选项
+const industryOptions = [
+    { label: '金融', value: 'finance' },
+    { label: '互联网', value: 'internet' },
+    { label: '制造业', value: 'manufacturing' },
+    { label: '医疗', value: 'healthcare' },
+    { label: '教育', value: 'education' },
+    { label: '政府', value: 'government' },
+    { label: '能源', value: 'energy' },
+    { label: '零售', value: 'retail' },
+];
+
+// 情报类型设置选项
+const intelligenceTypeOptions = [
+    { label: '恶意软件', value: 'malware' },
+    { label: '钓鱼攻击', value: 'phishing' },
+    { label: 'C&C服务器', value: 'c2' },
+    { label: '僵尸网络', value: 'botnet' },
+    { label: 'APT攻击', value: 'apt' },
+    { label: 'DDoS攻击', value: 'ddos' },
+    { label: '数据泄露', value: 'data_leak' },
+    { label: '漏洞利用', value: 'exploit' },
+];
+
+// 情报资产类型选项
+const assetTypeOptions = [
+    { label: '服务器', value: 'server' },
+    { label: '网络设备', value: 'network' },
+    { label: '终端设备', value: 'endpoint' },
+    { label: 'Web应用', value: 'web_app' },
+    { label: '数据库', value: 'database' },
+    { label: '云服务', value: 'cloud' },
+    { label: '移动应用', value: 'mobile_app' },
+    { label: 'IoT设备', value: 'iot' },
+];
+
 const ExternalPolicy: React.FC = () => {
     const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
     const [selectedUrlRowKeys, setSelectedUrlRowKeys] = useState<React.Key[]>([]);
@@ -61,6 +100,9 @@ const ExternalPolicy: React.FC = () => {
             policyName: '默认外联检测策略',
             assetGroup: '所有资产',
             intelligenceSource: ['public'],
+            industrySettings: industryOptions.map(opt => opt.value),
+            intelligenceTypeSettings: intelligenceTypeOptions.map(opt => opt.value),
+            assetTypeSettings: assetTypeOptions.map(opt => opt.value),
             action: '阻断',
             description: '系统默认的外联检测策略',
             status: true,
@@ -162,6 +204,9 @@ const ExternalPolicy: React.FC = () => {
             policyName: record.policyName,
             assetGroup: assetGroupOptions.find(option => option.label === record.assetGroup)?.value,
             intelligenceSource: record.intelligenceSource,
+            industrySettings: record.industrySettings,
+            intelligenceTypeSettings: record.intelligenceTypeSettings,
+            assetTypeSettings: record.assetTypeSettings,
             action: actionOptions.find(option => option.label === record.action)?.value,
             description: record.description,
         });
@@ -201,6 +246,9 @@ const ExternalPolicy: React.FC = () => {
                         policyName: values.policyName,
                         assetGroup: assetGroupLabel,
                         intelligenceSource: values.intelligenceSource,
+                        industrySettings: values.industrySettings || [],
+                        intelligenceTypeSettings: values.intelligenceTypeSettings || [],
+                        assetTypeSettings: values.assetTypeSettings || [],
                         action: actionLabel,
                         description: values.description || '',
                     };
@@ -214,6 +262,9 @@ const ExternalPolicy: React.FC = () => {
                 policyName: values.policyName,
                 assetGroup: assetGroupLabel,
                 intelligenceSource: values.intelligenceSource,
+                industrySettings: values.industrySettings || [],
+                intelligenceTypeSettings: values.intelligenceTypeSettings || [],
+                assetTypeSettings: values.assetTypeSettings || [],
                 action: actionLabel,
                 description: values.description || '',
             };
@@ -879,6 +930,33 @@ const ExternalPolicy: React.FC = () => {
                             mode="multiple"
                             placeholder="请选择情报源"
                             options={intelSourceOptions}
+                        />
+                    </Form.Item>
+                    <Form.Item name="industrySettings" rules={[{ required: true, message: '请选择情报行业' }]} initialValue={industryOptions.map(opt => opt.value)}>
+                        <LabelSelect
+                            label="情报行业设置"
+                            required
+                            mode="multiple"
+                            placeholder="请选择情报行业"
+                            options={industryOptions}
+                        />
+                    </Form.Item>
+                    <Form.Item name="intelligenceTypeSettings" rules={[{ required: true, message: '请选择情报类型' }]} initialValue={intelligenceTypeOptions.map(opt => opt.value)}>
+                        <LabelSelect
+                            label="情报类型设置"
+                            required
+                            mode="multiple"
+                            placeholder="请选择情报类型"
+                            options={intelligenceTypeOptions}
+                        />
+                    </Form.Item>
+                    <Form.Item name="assetTypeSettings" rules={[{ required: true, message: '请选择情报资产类型' }]} initialValue={assetTypeOptions.map(opt => opt.value)}>
+                        <LabelSelect
+                            label="情报资产类型"
+                            required
+                            mode="multiple"
+                            placeholder="请选择情报资产类型"
+                            options={assetTypeOptions}
                         />
                     </Form.Item>
                     <Form.Item name="action" rules={[{ required: true, message: '请选择处理动作' }]}>

@@ -170,7 +170,7 @@ const SyslogConfig: React.FC = () => {
                     {[1, 2, 3].map(index => (
                         <div key={index} style={{
                             display: 'grid',  // 改用 grid 布局
-                            gridTemplateColumns: '240px 160px auto',  // 设置三列，最后一列自动占据剩余空间
+                            gridTemplateColumns: '200px 140px auto',  // IP 200px，与 Kafka 保持一致
                             gap: '24px',
                             marginBottom: index !== 3 ? '16px' : 0
                         }}>
@@ -243,6 +243,108 @@ const SyslogConfig: React.FC = () => {
                                             )}
                                         </div>
                                     )}
+                                </Form.Item>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <Divider />
+
+                {/* Kafka集群配置区域 - 支持配置3个服务器 */}
+                <div>
+                    <div style={{ marginBottom: 16 }}>Kafka通道配置</div>
+                    {/* 循环渲染3个Kafka服务器配置项 */}
+                    {[1, 2, 3].map(index => (
+                        <div key={index} style={{
+                            display: 'grid',
+                            gridTemplateColumns: '200px 180px 140px 200px auto',  // IP | 域名 | 端口 | Topic | 认证+用户名密码
+                            gap: '24px',
+                            marginBottom: index !== 3 ? '16px' : 0
+                        }}>
+                            {/* Kafka IP配置 */}
+                            <Form.Item
+                                name={`kafkaIp${index}`}
+                                style={{ marginBottom: 0 }}
+                            >
+                                <LabelInput
+                                    label="IP"
+                                    placeholder="Kafka服务器IP"
+                                />
+                            </Form.Item>
+
+                            {/* Kafka域名配置 */}
+                            <Form.Item
+                                name={`kafkaDomain${index}`}
+                                style={{ marginBottom: 0 }}
+                            >
+                                <LabelInput
+                                    label="域名"
+                                    placeholder="域名（可选）"
+                                />
+                            </Form.Item>
+
+                            {/* Kafka端口配置 */}
+                            <Form.Item
+                                name={`kafkaPort${index}`}
+                                style={{ marginBottom: 0 }}
+                            >
+                                <LabelInput
+                                    label="端口"
+                                    placeholder="端口号"
+                                />
+                            </Form.Item>
+
+                            {/* Topic配置 */}
+                            <Form.Item
+                                name={`kafkaTopic${index}`}
+                                style={{ marginBottom: 0 }}
+                            >
+                                <LabelInput
+                                    label="Topic"
+                                    placeholder="请输入Topic"
+                                />
+                            </Form.Item>
+
+                            {/* SASL/PLAIN认证开关和用户名密码配置 */}
+                            <div style={{ display: 'flex', gap: '24px' }}>
+                                <Form.Item
+                                    name={`kafkaEnableSasl${index}`}
+                                    style={{ marginBottom: 0, minWidth: 'fit-content' }}
+                                    label="SASL/PLAIN认证"
+                                    layout="horizontal"
+                                    wrapperCol={{ style: { marginLeft: 16 } }}
+                                    valuePropName="checked"
+                                    initialValue={false}
+                                >
+                                    <Switch />
+                                </Form.Item>
+
+                                <Form.Item noStyle shouldUpdate={(prevValues, currentValues) =>
+                                    prevValues[`kafkaEnableSasl${index}`] !== currentValues[`kafkaEnableSasl${index}`]
+                                }>
+                                    {({ getFieldValue }) => {
+                                        const enableSasl = getFieldValue(`kafkaEnableSasl${index}`);
+                                        return enableSasl ? (
+                                            <div style={{ display: 'flex', gap: '16px', flex: 1 }}>
+                                                <Form.Item
+                                                    name={`kafkaUsername${index}`}
+                                                    rules={[{ required: true, message: '请输入用户名' }]}
+                                                    style={{ marginBottom: 0, flex: 1 }}
+                                                >
+                                                    <Input placeholder="用户名" />
+                                                </Form.Item>
+
+                                                <Form.Item
+                                                    name={`kafkaPassword${index}`}
+                                                    rules={[{ required: true, message: '请输入密码' }]}
+                                                    style={{ marginBottom: 0, flex: 1 }}
+                                                >
+                                                    <Input.Password placeholder="密码" />
+                                                </Form.Item>
+                                            </div>
+                                        ) : null;
+                                    }}
                                 </Form.Item>
                             </div>
                         </div>
