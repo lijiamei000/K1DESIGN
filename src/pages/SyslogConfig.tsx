@@ -152,7 +152,7 @@ const SyslogConfig: React.FC = () => {
                 <div>
                     <Form.Item
                         name="enableSyslog"
-                        label="外发Syslog配置"
+                        label="日志外发配置"
                         valuePropName="checked"
                         layout='horizontal'
                         wrapperCol={{ style: { marginLeft: 16 } }}  // 设置控件区域的左边距

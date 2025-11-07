@@ -441,7 +441,7 @@ const MainLayout = () => {
                 },
                 {
                     key: 'syslog-config',
-                    label: 'Syslog配置',
+                    label: '日志外发配置',
                 },
                 {
                     key: 'upgrade-management',

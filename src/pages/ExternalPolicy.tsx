@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form, Tag, Upload, Checkbox } from 'antd';
+import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form, Tag, Upload, Checkbox, Drawer } from 'antd';
 import type { UploadProps } from 'antd';
 import { ExclamationCircleOutlined, PlusOutlined, DeleteOutlined, ReloadOutlined, SearchOutlined, ExportOutlined, ImportOutlined, UploadOutlined } from '@ant-design/icons';
 import LabelInput from '@/components/LabelInput';
@@ -903,14 +903,19 @@ const ExternalPolicy: React.FC = () => {
         >
             {contentList[activeTabKey]}
 
-            <Modal
+            <Drawer
                 title={editingPolicy ? "编辑策略" : "添加策略"}
                 open={isModalVisible}
-                onOk={() => form.submit()}
-                onCancel={handleCancel}
-                okText="确定"
-                cancelText="取消"
+                onClose={handleCancel}
                 width={600}
+                footer={
+                    <div style={{ textAlign: 'right' }}>
+                        <Space>
+                            <Button onClick={handleCancel}>取消</Button>
+                            <Button type="primary" onClick={() => form.submit()}>确定</Button>
+                        </Space>
+                    </div>
+                }
             >
                 <Form
                     form={form}
@@ -966,7 +971,7 @@ const ExternalPolicy: React.FC = () => {
                         <LabelTextArea label="备注" placeholder="请输入备注信息" autoSize={{ minRows: 2, maxRows: 6 }} />
                     </Form.Item>
                 </Form>
-            </Modal>
+            </Drawer>
 
             {/* URL 添加/编辑 Modal */}
             <Modal

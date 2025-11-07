@@ -1501,6 +1501,7 @@ const ExternalLogs: React.FC = () => {
                                                         controlledHost: selectedLog?.controlledHost || '',
                                                         destinationIp: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
                                                         externalDomain: selectedLog?.externalDomain || '-',
+                                                        targetType: selectedLog?.targetType || '-',
                                                         alertCount: Math.floor(Math.random() * 100) + 1
                                                     }
                                                 ]}
@@ -1528,6 +1529,12 @@ const ExternalLogs: React.FC = () => {
                                                         dataIndex: 'externalDomain',
                                                         key: 'externalDomain',
                                                         ellipsis: true,
+                                                    },
+                                                    {
+                                                        title: '威胁类型',
+                                                        dataIndex: 'targetType',
+                                                        key: 'targetType',
+                                                        width: 120,
                                                     },
                                                     {
                                                         title: '告警次数',
