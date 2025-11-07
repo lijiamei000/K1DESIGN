@@ -668,7 +668,7 @@ const AttackPolicyRules: React.FC = () => {
             rules={[{ required: true, message: '请选择情报源' }]}
           >
             <LabelSelect
-              label="情报源设置"
+              label="情报源"
               labelWidth={100}
               mode="multiple"
               required
@@ -686,7 +686,7 @@ const AttackPolicyRules: React.FC = () => {
             rules={[{ required: true, message: '请选择情报行业' }]}
           >
             <LabelSelect
-              label="情报行业设置"
+              label="情报行业"
               labelWidth={100}
               mode="multiple"
               required
@@ -704,14 +704,14 @@ const AttackPolicyRules: React.FC = () => {
 
           <Form.Item
             name="intelType"
-            rules={[{ required: true, message: '请选择情报类型' }]}
+            rules={[{ required: true, message: '请选择威胁类型' }]}
           >
             <LabelSelect
-              label="情报类型设置"
+              label="威胁类型"
               labelWidth={100}
               mode="multiple"
               required
-              placeholder="请选择情报类型"
+              placeholder="请选择威胁类型"
               options={[
                 { label: '恶意IP', value: '恶意IP' },
                 { label: '僵尸网络', value: '僵尸网络' },
@@ -767,15 +767,22 @@ const AttackPolicyRules: React.FC = () => {
           {/* 第三组：规则校准 */}
           <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>规则校准</Typography.Title>
 
+          <Form.Item name="secondaryCalibration" valuePropName="checked" style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <span style={{ minWidth: '100px' }}>
+                二次本地校准
+                <Tooltip title="开启可降低误报率，但会增加漏报率">
+                  <QuestionCircleOutlined style={{ marginLeft: 4, color: 'rgba(0, 0, 0, 0.45)' }} />
+                </Tooltip>
+              </span>
+              <Switch />
+            </div>
+          </Form.Item>
+
           <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
-            <Form.Item name="secondaryCalibration" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>
+            <Form.Item name="ruleCalibration" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <span style={{ minWidth: '100px' }}>
-                  二次本地校准
-                  <Tooltip title="开启可降低误报率，但会增加漏报率">
-                    <QuestionCircleOutlined style={{ marginLeft: 4, color: 'rgba(0, 0, 0, 0.45)' }} />
-                  </Tooltip>
-                </span>
+                <span style={{ minWidth: '100px' }}>规则校准</span>
                 <Switch />
               </div>
             </Form.Item>

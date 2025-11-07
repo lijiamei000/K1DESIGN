@@ -195,7 +195,7 @@ const AttackIpAnalysis: React.FC = () => {
             sorter: (a, b) => a.attackCount - b.attackCount,
         },
         {
-            title: '情报类型',
+            title: '威胁类型',
             dataIndex: 'intelType',
             key: 'intelType',
         },
@@ -523,7 +523,7 @@ const AttackIpAnalysis: React.FC = () => {
                                 <Descriptions.Item label="攻击IP">{currentRecord.attackIP}</Descriptions.Item>
                                 <Descriptions.Item label="归属地">{currentRecord.location}</Descriptions.Item>
                                 <Descriptions.Item label="最近攻击时间">{currentRecord.lastAttackTime}</Descriptions.Item>
-                                <Descriptions.Item label="情报类型">{currentRecord.intelType}</Descriptions.Item>
+                                <Descriptions.Item label="威胁类型">{currentRecord.intelType}</Descriptions.Item>
                                 <Descriptions.Item label="被攻击IP数量">{currentRecord.attackedIPCount}</Descriptions.Item>
                                 <Descriptions.Item label="攻击次数">{currentRecord.attackCount}</Descriptions.Item>
                                 <Descriptions.Item label="最近攻击单位">{currentRecord.lastAttackTarget}</Descriptions.Item>

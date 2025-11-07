@@ -298,7 +298,7 @@ const ExternalPolicy: React.FC = () => {
             key: 'assetGroup',
         },
         {
-            title: '情报源设置',
+            title: '情报源',
             dataIndex: 'intelligenceSource',
             key: 'intelligenceSource',
             render: (sources: string[]) => {
@@ -925,38 +925,33 @@ const ExternalPolicy: React.FC = () => {
                     </Form.Item>
                     <Form.Item name="intelligenceSource" rules={[{ required: true, message: '请选择情报源' }]}>
                         <LabelSelect
-                            label="情报源设置"
+                            label="情报源"
                             required
                             mode="multiple"
                             placeholder="请选择情报源"
                             options={intelSourceOptions}
                         />
                     </Form.Item>
-                    <Form.Item name="industrySettings" rules={[{ required: true, message: '请选择情报行业' }]} initialValue={industryOptions.map(opt => opt.value)}>
+                    <Form.Item name="intelligenceTypeSettings" rules={[{ required: true, message: '请选择威胁类型' }]} initialValue={intelligenceTypeOptions.map(opt => opt.value)}>
                         <LabelSelect
-                            label="情报行业设置"
+                            label="威胁类型"
                             required
                             mode="multiple"
-                            placeholder="请选择情报行业"
-                            options={industryOptions}
-                        />
-                    </Form.Item>
-                    <Form.Item name="intelligenceTypeSettings" rules={[{ required: true, message: '请选择情报类型' }]} initialValue={intelligenceTypeOptions.map(opt => opt.value)}>
-                        <LabelSelect
-                            label="情报类型设置"
-                            required
-                            mode="multiple"
-                            placeholder="请选择情报类型"
+                            placeholder="请选择威胁类型"
                             options={intelligenceTypeOptions}
                         />
                     </Form.Item>
-                    <Form.Item name="assetTypeSettings" rules={[{ required: true, message: '请选择情报资产类型' }]} initialValue={assetTypeOptions.map(opt => opt.value)}>
+                    <Form.Item name="threatLevel" rules={[{ required: true, message: '请选择威胁等级' }]} initialValue={['high', 'medium', 'low']}>
                         <LabelSelect
-                            label="情报资产类型"
+                            label="威胁等级"
                             required
                             mode="multiple"
-                            placeholder="请选择情报资产类型"
-                            options={assetTypeOptions}
+                            placeholder="请选择威胁等级"
+                            options={[
+                                { label: '高危', value: 'high' },
+                                { label: '中危', value: 'medium' },
+                                { label: '低危', value: 'low' }
+                            ]}
                         />
                     </Form.Item>
                     <Form.Item name="action" rules={[{ required: true, message: '请选择处理动作' }]}>

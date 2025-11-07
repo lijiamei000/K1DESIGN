@@ -580,7 +580,7 @@ const AttackLogs: React.FC = () => {
                 ellipsis: true
             },
             {
-                title: '情报类型',
+                title: '威胁类型',
                 dataIndex: 'intelType',
                 width: 150,
                 ellipsis: true
@@ -749,9 +749,9 @@ const AttackLogs: React.FC = () => {
                 <Col span={4}>
                     <Form.Item name="intelType" style={{ marginBottom: 0 }}>
                         <LabelSelect
-                            label="情报类型"
+                            label="威胁类型"
                             allowClear
-                            placeholder="请选择情报类型"
+                            placeholder="请选择威胁类型"
                             options={FILTER_OPTIONS.intelType.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>

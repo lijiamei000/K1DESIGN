@@ -165,7 +165,7 @@ const SyslogConfig: React.FC = () => {
 
                 {/* Syslog服务器配置区域 - 支持配置3个服务器 */}
                 <div>
-                    <div style={{ marginBottom: 16 }}>Syslog服务器</div>
+                    <h3 style={{ marginBottom: 16, marginLeft: 8 }}>Syslog服务器</h3>
                     {/* 循环渲染3个服务器配置项 */}
                     {[1, 2, 3].map(index => (
                         <div key={index} style={{
@@ -253,7 +253,7 @@ const SyslogConfig: React.FC = () => {
 
                 {/* Kafka集群配置区域 - 支持配置3个服务器 */}
                 <div>
-                    <div style={{ marginBottom: 16 }}>Kafka通道配置</div>
+                    <h3 style={{ marginBottom: 16, marginLeft: 8 }}>Kafka通道配置</h3>
                     {/* 循环渲染3个Kafka服务器配置项 */}
                     {[1, 2, 3].map(index => (
                         <div key={index} style={{
@@ -353,7 +353,7 @@ const SyslogConfig: React.FC = () => {
 
                 <Divider />
 
-                <div style={{ marginBottom: 16 }}>筛选配置</div>
+                <h3 style={{ marginBottom: 16, marginLeft: 8 }}>筛选配置</h3>
 
                 <Collapse
                     defaultActiveKey={['1', '2', '3', '4', '5']}

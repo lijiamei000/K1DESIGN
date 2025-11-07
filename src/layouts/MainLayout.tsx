@@ -299,11 +299,11 @@ const MainLayout = () => {
                 },
                 {
                     key: 'private-intelligence',
-                    label: '私有情报管理',
+                    label: '私有情报源管理',
                 },
                 {
                     key: 'cloud-intelligence-config',
-                    label: '云端情报下发配置',
+                    label: '云端情报订阅',
                 },
                 {
                     key: 'false-positive',
