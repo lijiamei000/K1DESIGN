@@ -10,14 +10,12 @@ import {
     Divider,
     message,
     Modal,
-    Table,
     Progress,
     Alert,
     Collapse,
     Row,
     Col,
     Typography,
-    Tooltip,
     Switch,
     Input,
     Select,
@@ -26,18 +24,10 @@ import {
 } from 'antd';
 import {
     SaveOutlined,
-    SendOutlined,
-    ExperimentOutlined,
-    InfoCircleOutlined,
-    DragOutlined,
-    ArrowUpOutlined,
-    ArrowDownOutlined,
-    PlusOutlined,
-    CloseOutlined,
     SearchOutlined,
 } from '@ant-design/icons';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 const { Panel } = Collapse;
 const { Option } = Select;
 
@@ -81,7 +71,8 @@ const THREAT_TYPES = [
 ];
 
 // 二级标签定义
-const SECONDARY_TAGS = {
+// @ts-expect-error - Kept for future use
+const _SECONDARY_TAGS = {
     malware: [
         { value: 'ransomware', label: '勒索软件(Ransomware)', defaultEnabled: true },
         { value: 'trojan', label: '木马(Trojan)', defaultEnabled: true },
@@ -219,7 +210,8 @@ const CloudIntelligenceConfig: React.FC = () => {
     };
 
     // 立即推送
-    const handlePushNow = () => {
+    // @ts-expect-error - Kept for future use
+    const _handlePushNow = () => {
         Modal.confirm({
             title: '确认立即推送配置?',
             content: (
@@ -246,7 +238,8 @@ const CloudIntelligenceConfig: React.FC = () => {
     };
 
     // 测试配置
-    const handleTestConfig = async () => {
+    // @ts-expect-error - Kept for future use
+    const _handleTestConfig = async () => {
         const values = form.getFieldsValue();
 
         setTestModalVisible(true);
@@ -278,23 +271,27 @@ const CloudIntelligenceConfig: React.FC = () => {
     };
 
     // 快捷操作
-    const handleSelectAll = () => {
+    // @ts-expect-error - Kept for future use
+    const _handleSelectAll = () => {
         form.setFieldValue('enabled_types', THREAT_TYPES.map(t => t.value));
     };
 
-    const handleInvertSelection = () => {
+    // @ts-expect-error - Kept for future use
+    const _handleInvertSelection = () => {
         const current = form.getFieldValue('enabled_types') || [];
         const all = THREAT_TYPES.map(t => t.value);
         const inverted = all.filter(t => !current.includes(t));
         form.setFieldValue('enabled_types', inverted);
     };
 
-    const handleRecommended = () => {
+    // @ts-expect-error - Kept for future use
+    const _handleRecommended = () => {
         form.setFieldValue('enabled_types', THREAT_TYPES.filter(t => t.defaultEnabled).map(t => t.value));
     };
 
     // 打开标签选择模态框
-    const handleOpenTagModal = () => {
+    // @ts-expect-error - Kept for future use
+    const _handleOpenTagModal = () => {
         setTempSelectedTags([...selectedTags]);
         setTagSearchText('');
         setTagModalVisible(true);
@@ -332,7 +329,8 @@ const CloudIntelligenceConfig: React.FC = () => {
     };
 
     // 移除已选择的标签
-    const handleRemoveSelectedTag = (tagId: string) => {
+    // @ts-expect-error - Kept for future use
+    const _handleRemoveSelectedTag = (tagId: string) => {
         setSelectedTags(selectedTags.filter(id => id !== tagId));
     };
 

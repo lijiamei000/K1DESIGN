@@ -16,6 +16,7 @@ interface ExternalConnectionPathVisualProps {
   statusCode?: number;
   onDownloadPcap?: () => void;
   intelHitSource?: string; // 情报命中来源：本地命中 或 云端命中
+  externalDomain?: string; // 外联域名/URL
 }
 
 const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> = ({
@@ -26,7 +27,8 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
   method,
   statusCode,
   onDownloadPcap,
-  intelHitSource
+  intelHitSource,
+  externalDomain
 }) => {
   const getProtocolColor = (protocol: string) => {
     const colors: Record<string, string> = {
@@ -135,9 +137,11 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
           </div>
           <div>
             <Space>
-              <Typography.Text type="secondary">目的IP：</Typography.Text>
+              <Typography.Text type="secondary">
+                {protocol.toUpperCase() === 'UDP' ? '外联域名/URL：' : '目的IP：'}
+              </Typography.Text>
               <Typography.Text copyable style={{ fontSize: '14px' }}>
-                {victimInfo.ip}
+                {protocol.toUpperCase() === 'UDP' && externalDomain ? externalDomain : victimInfo.ip}
               </Typography.Text>
             </Space>
           </div>

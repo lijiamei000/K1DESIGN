@@ -1,4 +1,4 @@
-import { Layout, Menu, theme, Dropdown, Space, Breadcrumb, Switch, Tooltip, Badge, Button, Tag, MenuProps, Divider, Avatar, List } from 'antd';
+import { Layout, Menu, theme, Dropdown, Space, Breadcrumb, Switch, Tooltip, Badge, Button,Divider } from 'antd';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -17,7 +17,6 @@ import {
     InfoCircleOutlined,
     BellOutlined,
     DeleteOutlined,
-    ClearOutlined,
     CloudUploadOutlined,
     BugOutlined,
 } from '@ant-design/icons';
@@ -37,7 +36,7 @@ const MainLayout = () => {
     const [autoRefresh, setAutoRefresh] = useState(false);
 
     // 消息通知相关状态
-    const [hasNotification, setHasNotification] = useState(true);
+    const [_hasNotification, setHasNotification] = useState(true);
     const [notifications, setNotifications] = useState([
         {
             id: '1',
@@ -54,7 +53,7 @@ const MainLayout = () => {
             type: 'patch',
             version: 'V9.0.1.SP5',
             title: '自动升级成功！',
-            content: '自动升级已成功完成，系统运行正常。',
+            content: '自动升级已成功完成。',
             time: '2小时前',
             avatar: <BugOutlined style={{ fontSize: '20px' }} />
         }

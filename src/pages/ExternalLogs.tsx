@@ -1487,6 +1487,7 @@ const ExternalLogs: React.FC = () => {
                                             method={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.requestInfo?.method : undefined}
                                             statusCode={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.responseInfo?.statusCode : undefined}
                                             intelHitSource={selectedLog?.intelHitSource}
+                                            externalDomain={selectedLog?.externalDomain}
                                         />
                                     </Card>
 
@@ -1501,8 +1502,7 @@ const ExternalLogs: React.FC = () => {
                                                         controlledHost: selectedLog?.controlledHost || '',
                                                         destinationIp: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
                                                         externalDomain: selectedLog?.externalDomain || '-',
-                                                        targetType: selectedLog?.targetType || '-',
-                                                        alertCount: Math.floor(Math.random() * 100) + 1
+                                                        targetType: selectedLog?.targetType || '-'
                                                     }
                                                 ]}
                                                 columns={[
@@ -1535,13 +1535,7 @@ const ExternalLogs: React.FC = () => {
                                                         dataIndex: 'targetType',
                                                         key: 'targetType',
                                                         width: 120,
-                                                    },
-                                                    {
-                                                        title: '告警次数',
-                                                        dataIndex: 'alertCount',
-                                                        key: 'alertCount',
-                                                        width: 100,
-                                                    },
+                                                    }
                                                 ]}
                                                 pagination={false}
                                                 size="small"

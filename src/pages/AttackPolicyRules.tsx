@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Col, Tooltip } from 'antd';
+import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Row, Col, Tooltip } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
 import LabelCascader from '@/components/LabelCascader';
-import { LeftOutlined, PlusOutlined, DeleteOutlined, HolderOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import type { DragEndEvent } from '@dnd-kit/core';
+import { LeftOutlined, PlusOutlined, DeleteOutlined, SwapRightOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 
 const { Title } = Typography;
 
@@ -25,10 +21,6 @@ interface PolicyRule {
   children?: PolicyRule[]; // 子规则
   isAssetGroup?: boolean; // 是否为资产组（父级）
   priority?: number; // 优先级（仅子级有）
-}
-
-interface RowProps extends React.HTMLAttributes<HTMLTableRowElement> {
-  'data-row-key': string;
 }
 
 const AttackPolicyRules: React.FC = () => {
@@ -299,69 +291,19 @@ const AttackPolicyRules: React.FC = () => {
     message.success(`成功删除 ${rulesToDelete.length} 条规则`);
   };
 
-  // 拖拽相关
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 1,
-      },
-    })
-  );
+  // 上移规则
+  const handleMoveUp = (record: PolicyRule) => {
+    setDataSource((prevData) => {
+      return prevData.map((parent) => {
+        if (parent.children) {
+          const currentIndex = parent.children.findIndex((child) => child.key === record.key);
 
-  const Row = (props: RowProps) => {
-    const rowKey = props['data-row-key'];
-    const isAssetGroupRow = /^\d+$/.test(rowKey); // Asset group keys are like '1', '2', '3'
-
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-      id: rowKey,
-      disabled: isAssetGroupRow, // Disable dragging for asset group rows
-    });
-
-    const style: React.CSSProperties = {
-      ...props.style,
-      transform: CSS.Transform.toString(transform && { ...transform, scaleY: 1 }),
-      transition,
-      cursor: isAssetGroupRow ? 'default' : 'move',
-      ...(isDragging ? { position: 'relative', zIndex: 9999 } : {}),
-    };
-
-    return <tr {...props} ref={setNodeRef} style={style} {...attributes} {...(isAssetGroupRow ? {} : listeners)} />;
-  };
-
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (active.id !== over?.id) {
-      setDataSource((prevData) => {
-        // 找到拖拽的项和目标项
-        const activeKey = active.id as string;
-        const overKey = over?.id as string;
-
-        // 找到它们所属的父级
-        let activeParentKey = '';
-        let overParentKey = '';
-
-        prevData.forEach((parent) => {
-          if (parent.children) {
-            if (parent.children.some((child) => child.key === activeKey)) {
-              activeParentKey = parent.key;
-            }
-            if (parent.children.some((child) => child.key === overKey)) {
-              overParentKey = parent.key;
-            }
-          }
-        });
-
-        // 如果不在同一个父级下，不允许拖拽
-        if (activeParentKey !== overParentKey) {
-          message.warning('不能跨资产组拖动规则');
-          return prevData;
-        }
-
-        // 在同一个父级下进行排序
-        return prevData.map((parent) => {
-          if (parent.key === activeParentKey && parent.children) {
-            const activeIndex = parent.children.findIndex((item) => item.key === activeKey);
-            const overIndex = parent.children.findIndex((item) => item.key === overKey);
-            const newChildren = arrayMove(parent.children, activeIndex, overIndex);
+          // 如果找到了该规则且不是第一个
+          if (currentIndex > 0) {
+            const newChildren = [...parent.children];
+            // 交换当前项和上一项
+            [newChildren[currentIndex - 1], newChildren[currentIndex]] =
+            [newChildren[currentIndex], newChildren[currentIndex - 1]];
 
             // 更新优先级
             const updatedChildren = newChildren.map((child, index) => ({
@@ -371,10 +313,38 @@ const AttackPolicyRules: React.FC = () => {
 
             return { ...parent, children: updatedChildren };
           }
-          return parent;
-        });
+        }
+        return parent;
       });
-    }
+    });
+  };
+
+  // 下移规则
+  const handleMoveDown = (record: PolicyRule) => {
+    setDataSource((prevData) => {
+      return prevData.map((parent) => {
+        if (parent.children) {
+          const currentIndex = parent.children.findIndex((child) => child.key === record.key);
+
+          // 如果找到了该规则且不是最后一个
+          if (currentIndex !== -1 && currentIndex < parent.children.length - 1) {
+            const newChildren = [...parent.children];
+            // 交换当前项和下一项
+            [newChildren[currentIndex], newChildren[currentIndex + 1]] =
+            [newChildren[currentIndex + 1], newChildren[currentIndex]];
+
+            // 更新优先级
+            const updatedChildren = newChildren.map((child, index) => ({
+              ...child,
+              priority: index + 1,
+            }));
+
+            return { ...parent, children: updatedChildren };
+          }
+        }
+        return parent;
+      });
+    });
   };
 
   const columns: TableColumnsType<PolicyRule> = [
@@ -393,13 +363,44 @@ const AttackPolicyRules: React.FC = () => {
     {
       title: '优先级',
       key: 'priority',
-      width: 80,
-      align: 'center',
+      width: 100,
       render: (_, record: PolicyRule) => {
         if (record.isAssetGroup) {
           return null;
         }
-        return <HolderOutlined style={{ cursor: 'move', color: '#999' }} />;
+
+        // 找到当前规则所在的父级
+        const parent = dataSource.find(p => p.children?.some(c => c.key === record.key));
+        const currentIndex = parent?.children?.findIndex(c => c.key === record.key) ?? -1;
+        const isFirst = currentIndex === 0;
+        const isLast = currentIndex === (parent?.children?.length ?? 0) - 1;
+
+        return (
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '0px' }}>
+            <SwapRightOutlined
+              style={{
+                fontSize: '16px',
+                color: '#1890ff',
+                cursor: isFirst ? 'not-allowed' : 'pointer',
+                opacity: isFirst ? 0.4 : 1,
+                transform: 'rotate(-90deg)',
+                marginRight: '-3px',
+              }}
+              onClick={() => !isFirst && handleMoveUp(record)}
+            />
+            <SwapRightOutlined
+              style={{
+                fontSize: '16px',
+                color: '#1890ff',
+                cursor: isLast ? 'not-allowed' : 'pointer',
+                opacity: isLast ? 0.4 : 1,
+                transform: 'rotate(90deg)',
+                marginLeft: '-3px',
+              }}
+              onClick={() => !isLast && handleMoveDown(record)}
+            />
+          </div>
+        );
       },
     },
     {
@@ -563,35 +564,23 @@ const AttackPolicyRules: React.FC = () => {
         </Button>
       </Space>
 
-      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <SortableContext
-          items={dataSource.flatMap(group => group.children?.map(child => child.key) || [])}
-          strategy={verticalListSortingStrategy}
-        >
-          <Table
-            columns={columns}
-            dataSource={dataSource}
-            rowKey="key"
-            rowSelection={rowSelection}
-            components={{
-              body: {
-                row: Row,
-              },
-            }}
-            expandable={{
-              expandedRowKeys,
-              onExpandedRowsChange: (keys) => setExpandedRowKeys(keys as React.Key[]),
-            }}
-            pagination={{
-              total: dataSource.length,
-              pageSize: 10,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              showTotal: (total) => `共 ${total} 个资产组`,
-            }}
-          />
-        </SortableContext>
-      </DndContext>
+      <Table
+        columns={columns}
+        dataSource={dataSource}
+        rowKey="key"
+        rowSelection={rowSelection}
+        expandable={{
+          expandedRowKeys,
+          onExpandedRowsChange: (keys) => setExpandedRowKeys(keys as React.Key[]),
+        }}
+        pagination={{
+          total: dataSource.length,
+          pageSize: 10,
+          showSizeChanger: true,
+          showQuickJumper: true,
+          showTotal: (total) => `共 ${total} 个资产组`,
+        }}
+      />
 
       <Drawer
         title={editingRule ? "编辑规则" : "添加规则"}
@@ -658,7 +647,6 @@ const AttackPolicyRules: React.FC = () => {
               options={ipRegionOptions}
               placeholder="请选择区域和国家"
               changeOnSelect
-              multiple
               maxTagCount="responsive"
             />
           </Form.Item>
@@ -764,20 +752,13 @@ const AttackPolicyRules: React.FC = () => {
 
           <Divider style={{ margin: '24px 0' }} />
 
-          {/* 第三组：规则校准 */}
-          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>规则校准</Typography.Title>
-
-          <Form.Item name="secondaryCalibration" valuePropName="checked" style={{ marginBottom: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <span style={{ minWidth: '100px' }}>
-                二次本地校准
-                <Tooltip title="开启可降低误报率，但会增加漏报率">
-                  <QuestionCircleOutlined style={{ marginLeft: 4, color: 'rgba(0, 0, 0, 0.45)' }} />
-                </Tooltip>
-              </span>
-              <Switch />
-            </div>
-          </Form.Item>
+          {/* 第三组：二次本地校准 */}
+          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>
+            二次本地校准
+            <Tooltip title="开启可降低误报率，但会增加漏报率">
+              <QuestionCircleOutlined style={{ marginLeft: 8, color: 'rgba(0, 0, 0, 0.45)' }} />
+            </Tooltip>
+          </Typography.Title>
 
           <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
             <Form.Item name="ruleCalibration" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>

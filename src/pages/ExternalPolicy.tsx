@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form, Tag, Upload, Checkbox, Drawer } from 'antd';
-import type { UploadProps } from 'antd';
 import { ExclamationCircleOutlined, PlusOutlined, DeleteOutlined, ReloadOutlined, SearchOutlined, ExportOutlined, ImportOutlined, UploadOutlined } from '@ant-design/icons';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
@@ -463,7 +462,8 @@ const ExternalPolicy: React.FC = () => {
         message.info('已清空选择');
     };
 
-    const handleUrlImport = () => {
+    // @ts-expect-error - Kept for future use
+    const _handleUrlImport = () => {
         message.info('导入功能开发中');
     };
 
@@ -490,7 +490,8 @@ const ExternalPolicy: React.FC = () => {
         message.info('已清空选择');
     };
 
-    const handleIpImport = () => {
+    // @ts-expect-error - Kept for future use
+    const _handleIpImport = () => {
         setIsIpImportModalVisible(true);
     };
 

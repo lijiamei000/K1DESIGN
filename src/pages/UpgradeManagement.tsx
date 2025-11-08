@@ -36,7 +36,7 @@ const UpgradeManagement: React.FC = () => {
     const checkUpdateToggleRef = useRef<boolean>(true); // true表示下次显示有新版本，false表示下次显示已是最新
     const [isConfirmModalVisible, setIsConfirmModalVisible] = useState(false);
     const [downloadProgress, setDownloadProgress] = useState(0);
-    const [upgradeProgress, setUpgradeProgress] = useState(0);
+    const [_upgradeProgress, _setUpgradeProgress] = useState(0);
     const [currentStep, setCurrentStep] = useState<'download' | 'upgrade'>('download');
     const [isOnlineUpgrading, setIsOnlineUpgrading] = useState(false);
     const [isOnlineUpgradeModalVisible, setIsOnlineUpgradeModalVisible] = useState(false);
@@ -58,11 +58,11 @@ const UpgradeManagement: React.FC = () => {
 
     // 自动升级相关状态
     const [autoUpgradeEnabled, setAutoUpgradeEnabled] = useState(false);
-    const [timeRules, setTimeRules] = useState([
+    const [_timeRules, _setTimeRules] = useState([
         { id: 1, weekDay: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], startTime: dayjs('02:00:00', 'HH:mm:ss'), endTime: dayjs('04:00:00', 'HH:mm:ss') }
     ]);
     const [upgradeTimeRules, setUpgradeTimeRules] = useState([
-        { id: 1, weekDay: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], startTime: dayjs('02:00:00', 'HH:mm:ss'), endTime: dayjs('04:00:00', 'HH:mm:ss') }
+        { id: 1, weekDay: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], startTime: dayjs('02:00', 'HH:mm'), endTime: dayjs('04:00', 'HH:mm') }
     ]);
 
     // 自动升级配置弹窗
@@ -74,7 +74,7 @@ const UpgradeManagement: React.FC = () => {
     // 自动升级进度相关状态
     const [autoUpgradeStatus, setAutoUpgradeStatus] = useState<'latest' | 'waiting' | 'downloading' | 'upgrading'>('latest');
     const [autoDownloadProgress, setAutoDownloadProgress] = useState(0);
-    const [autoUpgradeProgress, setAutoUpgradeProgress] = useState(0);
+    const [_autoUpgradeProgress, _setAutoUpgradeProgress] = useState(0);
     const autoStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
     const autoProgressTimerRef = useRef<NodeJS.Timeout | null>(null);
     const [isAutoUpgradeModalVisible, setIsAutoUpgradeModalVisible] = useState(false);
@@ -120,7 +120,7 @@ const UpgradeManagement: React.FC = () => {
         setIsConfirmModalVisible(false);
         setIsOnlineUpgrading(true);
         setDownloadProgress(0);
-        setUpgradeProgress(0);
+        _setUpgradeProgress(0);
         setCurrentStep('download');
         upgradeCompletedOnlineRef.current = false;
         autoInstallAfterDownloadRef.current = autoInstallAfterDownload;
@@ -135,7 +135,7 @@ const UpgradeManagement: React.FC = () => {
         setIsOnlineUpgrading(false);
         setIsOnlineUpgradeModalVisible(false);
         setDownloadProgress(0);
-        setUpgradeProgress(0);
+        _setUpgradeProgress(0);
         setCurrentStep('download');
         upgradeCompletedOnlineRef.current = false;
         // 清除下载定时器
@@ -147,12 +147,12 @@ const UpgradeManagement: React.FC = () => {
 
     const handleStartUpgrade = () => {
         setCurrentStep('upgrade');
-        setUpgradeProgress(0);
+        _setUpgradeProgress(0);
         setIsOnlineUpgradeModalVisible(true);
 
         // 模拟2秒升级进度
         const upgradeInterval = setInterval(() => {
-            setUpgradeProgress(prev => {
+            _setUpgradeProgress((prev: number) => {
                 if (prev >= 100) {
                     clearInterval(upgradeInterval);
                     if (!upgradeCompletedOnlineRef.current) {
@@ -280,10 +280,11 @@ const UpgradeManagement: React.FC = () => {
     };
 
     // 自动升级相关函数
-    const addTimeRule = () => {
-        const newId = Math.max(...timeRules.map(rule => rule.id)) + 1;
-        setTimeRules([
-            ...timeRules,
+    // @ts-expect-error - Kept for future use
+    const _addTimeRule = () => {
+        const newId = Math.max(..._timeRules.map(rule => rule.id)) + 1;
+        _setTimeRules([
+            ..._timeRules,
             {
                 id: newId,
                 weekDay: ['monday'],
@@ -293,16 +294,19 @@ const UpgradeManagement: React.FC = () => {
         ]);
     };
 
-    const removeTimeRule = (id: number) => {
-        setTimeRules(timeRules.filter(rule => rule.id !== id));
+    // @ts-expect-error - Kept for future use
+    const _removeTimeRule = (id: number) => {
+        _setTimeRules(_timeRules.filter(rule => rule.id !== id));
     };
 
-    const updateTimeRule = (id: number, field: 'weekDay' | 'startTime' | 'endTime', value: any) => {
-        setTimeRules(timeRules.map(rule =>
-            rule.id === id ? { ...rule, [field]: value } : rule
+    // @ts-expect-error - Kept for future use
+    const _updateTimeRule = (_id: number, _field: 'weekDay' | 'startTime' | 'endTime', _value: any) => {
+        _setTimeRules(_timeRules.map(rule =>
+            rule.id === _id ? { ...rule, [_field]: _value } : rule
         ));
     };
 
+    // @ts-expect-error - Kept for future use
     const addUpgradeTimeRule = () => {
         const newId = Math.max(...upgradeTimeRules.map(rule => rule.id)) + 1;
         setUpgradeTimeRules([
@@ -310,8 +314,8 @@ const UpgradeManagement: React.FC = () => {
             {
                 id: newId,
                 weekDay: ['monday'],
-                startTime: dayjs('02:00:00', 'HH:mm:ss'),
-                endTime: dayjs('04:00:00', 'HH:mm:ss')
+                startTime: dayjs('02:00', 'HH:mm'),
+                endTime: dayjs('04:00', 'HH:mm')
             }
         ]);
     };
@@ -364,7 +368,7 @@ const UpgradeManagement: React.FC = () => {
             // 重置状态
             setAutoUpgradeStatus('latest');
             setAutoDownloadProgress(0);
-            setAutoUpgradeProgress(0);
+            _setAutoUpgradeProgress(0);
             setIsAutoUpgradeModalVisible(false);
             return;
         }
@@ -404,13 +408,13 @@ const UpgradeManagement: React.FC = () => {
                                     // 下载完成后延迟2秒切换到 upgrading
                                     autoStatusTimerRef.current = setTimeout(() => {
                                         setAutoUpgradeStatus('upgrading');
-                                        setAutoUpgradeProgress(0);
+                                        _setAutoUpgradeProgress(0);
                                         // 进入状态6，打开升级弹窗
                                         setIsAutoUpgradeModalVisible(true);
 
                                         // 状态6：升级中，模拟升级过程（5秒）
                                         autoProgressTimerRef.current = setInterval(() => {
-                                            setAutoUpgradeProgress(prev => {
+                                            _setAutoUpgradeProgress((prev: number) => {
                                                 if (prev >= 100) {
                                                     if (autoProgressTimerRef.current) {
                                                         clearInterval(autoProgressTimerRef.current);
@@ -552,7 +556,7 @@ const UpgradeManagement: React.FC = () => {
                                         </span>
                                         <Progress percent={autoDownloadProgress} style={{ flex: 1, margin: 0 }} />
                                         <Button size="small" onClick={handleStopAutoUpgrade}>
-                                            取消下载
+                                            取消本次升级
                                         </Button>
                                     </div>
                                 ) : autoUpgradeStatus === 'upgrading' ? (
@@ -573,7 +577,7 @@ const UpgradeManagement: React.FC = () => {
                                             </span>
                                         </div>
                                         <Button size="small" onClick={handleStopAutoUpgrade}>
-                                            取消本次任务
+                                            取消本次升级
                                         </Button>
                                     </div>
                                 ) : (
@@ -647,7 +651,7 @@ const UpgradeManagement: React.FC = () => {
                                     : hasNewVersion ? (
                                         // 状态2：发现新版本
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>在线升级：发现最新版本</span>
+                                            <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)' }}>在线升级：发现新版本</span>
                                             <Tag color="blue">{latestVersion}</Tag>
                                         </div>
                                     ) : isLatestVersion ? (
@@ -938,7 +942,7 @@ const UpgradeManagement: React.FC = () => {
                                             <TimePicker
                                                 value={rule.startTime}
                                                 onChange={(time) => updateUpgradeTimeRule(rule.id, 'startTime', time)}
-                                                format="HH:mm:ss"
+                                                format="HH:mm"
                                                 placeholder="开始时间"
                                                 disabled={!tempAutoUpgradeEnabled}
                                             />
@@ -946,7 +950,7 @@ const UpgradeManagement: React.FC = () => {
                                             <TimePicker
                                                 value={rule.endTime}
                                                 onChange={(time) => updateUpgradeTimeRule(rule.id, 'endTime', time)}
-                                                format="HH:mm:ss"
+                                                format="HH:mm"
                                                 placeholder="结束时间"
                                                 disabled={!tempAutoUpgradeEnabled}
                                             />
@@ -1084,7 +1088,7 @@ const UpgradeManagement: React.FC = () => {
                             <h3>系统版本</h3>
                             <div className="upgrade-card-data-group">
                                 <div className="upgrade-card-data-item">
-                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前系统版本号：</span>
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>系统版本号：</span>
                                     <Tag color="blue">V9.0.1-R1</Tag>
                                 </div>
                                 <div className="upgrade-card-data-item">
@@ -1101,7 +1105,7 @@ const UpgradeManagement: React.FC = () => {
                             <h3>规则库版本</h3>
                             <div className="upgrade-card-data-group">
                                 <div className="upgrade-card-data-item">
-                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>当前规则库版本号：</span>
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>规则库版本号：</span>
                                     <Tag color="blue">9.270</Tag>
                                 </div>
                                 <div className="upgrade-card-data-item">
