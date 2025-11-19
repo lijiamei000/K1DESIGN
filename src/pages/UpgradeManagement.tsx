@@ -44,7 +44,6 @@ const UpgradeManagement: React.FC = () => {
     const upgradeCompletedOnlineRef = useRef<boolean>(false);
     const [autoInstallAfterDownload, setAutoInstallAfterDownload] = useState(true);
     const autoInstallAfterDownloadRef = useRef<boolean>(true);
-    const [onlineDownloadSpeedLimit, setOnlineDownloadSpeedLimit] = useState<number>(0); // 0 for unlimited
 
     // 本地升级相关状态
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -64,6 +63,7 @@ const UpgradeManagement: React.FC = () => {
     const [upgradeTimeRules, setUpgradeTimeRules] = useState([
         { id: 1, weekDay: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], startTime: dayjs('02:00', 'HH:mm'), endTime: dayjs('04:00', 'HH:mm') }
     ]);
+    const [timeRangeWarning, setTimeRangeWarning] = useState(false);
 
     // 自动升级配置弹窗
     const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -321,13 +321,31 @@ const UpgradeManagement: React.FC = () => {
     };
 
     const removeUpgradeTimeRule = (id: number) => {
-        setUpgradeTimeRules(upgradeTimeRules.filter(rule => rule.id !== id));
+        const updatedRules = upgradeTimeRules.filter(rule => rule.id !== id);
+        setUpgradeTimeRules(updatedRules);
+        // 检查时间范围
+        checkTimeRangeWarning(updatedRules);
+    };
+
+    // 检查时间范围是否小于1小时
+    const checkTimeRangeWarning = (rules: typeof upgradeTimeRules) => {
+        const hasShortRange = rules.some(rule => {
+            if (rule.startTime && rule.endTime) {
+                const diff = rule.endTime.diff(rule.startTime, 'hour', true);
+                return diff < 1;
+            }
+            return false;
+        });
+        setTimeRangeWarning(hasShortRange);
     };
 
     const updateUpgradeTimeRule = (id: number, field: 'weekDay' | 'startTime' | 'endTime', value: any) => {
-        setUpgradeTimeRules(upgradeTimeRules.map(rule =>
+        const updatedRules = upgradeTimeRules.map(rule =>
             rule.id === id ? { ...rule, [field]: value } : rule
-        ));
+        );
+        setUpgradeTimeRules(updatedRules);
+        // 检查时间范围
+        checkTimeRangeWarning(updatedRules);
     };
 
     // FTP升级相关状态
@@ -528,6 +546,8 @@ const UpgradeManagement: React.FC = () => {
                                         // 打开弹窗时，初始化临时状态为实际状态
                                         setTempAutoUpgradeEnabled(autoUpgradeEnabled);
                                         setTempDownloadSpeedLimit(downloadSpeedLimit);
+                                        // 检查当前时间范围
+                                        checkTimeRangeWarning(upgradeTimeRules);
                                         setIsConfigModalOpen(true);
                                     }}
                                 >
@@ -600,22 +620,6 @@ const UpgradeManagement: React.FC = () => {
                                             <Progress percent={downloadProgress} style={{ flex: 1, margin: 0 }} />
                                             {downloadProgress < 100 ? (
                                                 <>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '280px', flexShrink: 0 }}>
-                                                        <LabelInput
-                                                            label="速度限制"
-                                                            labelWidth={70}
-                                                            type="number"
-                                                            min={0}
-                                                            value={onlineDownloadSpeedLimit}
-                                                            onChange={(e) => setOnlineDownloadSpeedLimit(Number(e.target.value))}
-                                                            placeholder="请输入速度限制"
-                                                            suffix="KB/s"
-                                                            style={{ width: '180px' }}
-                                                        />
-                                                        <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px', whiteSpace: 'nowrap' }}>
-                                                            (0表示不限制)
-                                                        </span>
-                                                    </div>
                                                     <Checkbox
                                                         checked={autoInstallAfterDownload}
                                                         onChange={(e) => setAutoInstallAfterDownload(e.target.checked)}
@@ -877,6 +881,8 @@ const UpgradeManagement: React.FC = () => {
                         // 取消时恢复临时状态为实际状态
                         setTempAutoUpgradeEnabled(autoUpgradeEnabled);
                         setTempDownloadSpeedLimit(downloadSpeedLimit);
+                        // 重置警告状态
+                        setTimeRangeWarning(false);
                     }}
                     onOk={() => {
                         // 保存时将临时状态同步到实际状态
@@ -884,6 +890,8 @@ const UpgradeManagement: React.FC = () => {
                         setDownloadSpeedLimit(tempDownloadSpeedLimit);
                         message.success('配置已保存');
                         setIsConfigModalOpen(false);
+                        // 重置警告状态
+                        setTimeRangeWarning(false);
                     }}
                     width={900}
                     okText="保存"
@@ -906,7 +914,7 @@ const UpgradeManagement: React.FC = () => {
                             <div style={{ marginBottom: 16 }}>
                                 <Space>
                                     <span>允许升级时间</span>
-                                    <Tooltip title="设置升级系统的时间范围">
+                                    <Tooltip title="设置升级系统的时间范围，建议时间预留1小时以上，以保证升级可以正常执行完成。">
                                         <ExclamationCircleOutlined style={{ color: '#1890ff', cursor: 'pointer' }} />
                                     </Tooltip>
                                 </Space>
@@ -968,6 +976,25 @@ const UpgradeManagement: React.FC = () => {
 
                                 </div>
                             </div>
+
+                            {/* 时间范围警告提示 */}
+                            {timeRangeWarning && (
+                                <div style={{
+                                    marginTop: '12px',
+                                    padding: '12px',
+                                    background: '#fff7e6',
+                                    border: '1px solid #ffd591',
+                                    borderRadius: '6px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px'
+                                }}>
+                                    <ExclamationCircleOutlined style={{ color: '#faad14', fontSize: '14px' }} />
+                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)', fontSize: '14px' }}>
+                                        建议时间预留1小时以上，以保证升级可以正常执行完成。
+                                    </span>
+                                </div>
+                            )}
                         </div>
 
                         {/* 下载速度限制配置 */}
