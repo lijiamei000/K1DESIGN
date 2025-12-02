@@ -36,6 +36,7 @@ const UpgradeManagement: React.FC = () => {
     const checkUpdateToggleRef = useRef<boolean>(true); // true表示下次显示有新版本，false表示下次显示已是最新
     const [isConfirmModalVisible, setIsConfirmModalVisible] = useState(false);
     const [downloadProgress, setDownloadProgress] = useState(0);
+    const [downloadSpeed, setDownloadSpeed] = useState(0);
     const [_upgradeProgress, _setUpgradeProgress] = useState(0);
     const [currentStep, setCurrentStep] = useState<'download' | 'upgrade'>('download');
     const [isOnlineUpgrading, setIsOnlineUpgrading] = useState(false);
@@ -74,6 +75,7 @@ const UpgradeManagement: React.FC = () => {
     // 自动升级进度相关状态
     const [autoUpgradeStatus, setAutoUpgradeStatus] = useState<'latest' | 'waiting' | 'downloading' | 'upgrading'>('latest');
     const [autoDownloadProgress, setAutoDownloadProgress] = useState(0);
+    const [autoDownloadSpeed, setAutoDownloadSpeed] = useState(0);
     const [_autoUpgradeProgress, _setAutoUpgradeProgress] = useState(0);
     const autoStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
     const autoProgressTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -120,6 +122,7 @@ const UpgradeManagement: React.FC = () => {
         setIsConfirmModalVisible(false);
         setIsOnlineUpgrading(true);
         setDownloadProgress(0);
+        setDownloadSpeed(0);
         _setUpgradeProgress(0);
         setCurrentStep('download');
         upgradeCompletedOnlineRef.current = false;
@@ -135,6 +138,7 @@ const UpgradeManagement: React.FC = () => {
         setIsOnlineUpgrading(false);
         setIsOnlineUpgradeModalVisible(false);
         setDownloadProgress(0);
+        setDownloadSpeed(0);
         _setUpgradeProgress(0);
         setCurrentStep('download');
         upgradeCompletedOnlineRef.current = false;
@@ -178,11 +182,13 @@ const UpgradeManagement: React.FC = () => {
                         clearInterval(downloadIntervalRef.current);
                         downloadIntervalRef.current = null;
                     }
+                    setDownloadSpeed(0);
                     if (autoInstallAfterDownloadRef.current) {
                         handleStartUpgrade();
                     }
                     return 100;
                 }
+                setDownloadSpeed(parseFloat((Math.random() * (2.5 - 0.5) + 0.5).toFixed(2)));
                 return prev + 5; // 每100ms增加5%，5秒完成
             });
         }, 100);
@@ -386,6 +392,7 @@ const UpgradeManagement: React.FC = () => {
             // 重置状态
             setAutoUpgradeStatus('latest');
             setAutoDownloadProgress(0);
+            setAutoDownloadSpeed(0);
             _setAutoUpgradeProgress(0);
             setIsAutoUpgradeModalVisible(false);
             return;
@@ -414,6 +421,7 @@ const UpgradeManagement: React.FC = () => {
                     autoStatusTimerRef.current = setTimeout(() => {
                         setAutoUpgradeStatus('downloading');
                         setAutoDownloadProgress(0);
+                        setAutoDownloadSpeed(0);
 
                         // 状态5：正在下载升级包，启动下载进度条（5秒）
                         autoProgressTimerRef.current = setInterval(() => {
@@ -423,6 +431,7 @@ const UpgradeManagement: React.FC = () => {
                                         clearInterval(autoProgressTimerRef.current);
                                         autoProgressTimerRef.current = null;
                                     }
+                                    setAutoDownloadSpeed(0);
                                     // 下载完成后延迟2秒切换到 upgrading
                                     autoStatusTimerRef.current = setTimeout(() => {
                                         setAutoUpgradeStatus('upgrading');
@@ -453,6 +462,7 @@ const UpgradeManagement: React.FC = () => {
                                     }, 2000);
                                     return 100;
                                 }
+                                setAutoDownloadSpeed(parseFloat((Math.random() * (2.5 - 0.5) + 0.5).toFixed(2)));
                                 return prev + 10;
                             });
                         }, 100);
@@ -574,7 +584,18 @@ const UpgradeManagement: React.FC = () => {
                                         <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)', whiteSpace: 'nowrap' }}>
                                             自动升级：正在下载升级包...
                                         </span>
-                                        <Progress percent={autoDownloadProgress} style={{ flex: 1, margin: 0 }} />
+                                        <Progress
+                                            percent={autoDownloadProgress}
+                                            style={{ flex: 1, margin: 0 }}
+                                            format={(percent) => (
+                                                <>
+                                                    <span style={{ color: '#1890ff' }}>{percent}%</span>
+                                                    {autoDownloadProgress < 100 && autoDownloadSpeed > 0 && (
+                                                        <span>{`\u00A0\u00A0\u00A0${autoDownloadSpeed.toFixed(2)} MB/s`}</span>
+                                                    )}
+                                                </>
+                                            )}
+                                        />
                                         <Button size="small" onClick={handleStopAutoUpgrade}>
                                             取消本次升级
                                         </Button>
@@ -617,7 +638,18 @@ const UpgradeManagement: React.FC = () => {
                                             <span style={{ fontSize: '14px', color: 'rgba(0, 0, 0, 0.85)', whiteSpace: 'nowrap' }}>
                                                 在线升级：正在下载升级包...
                                             </span>
-                                            <Progress percent={downloadProgress} style={{ flex: 1, margin: 0 }} />
+                                            <Progress
+                                                percent={downloadProgress}
+                                                style={{ flex: 1, margin: 0 }}
+                                                format={(percent) => (
+                                                    <>
+                                                        <span style={{ color: '#1890ff' }}>{percent}%</span>
+                                                        {downloadProgress < 100 && downloadSpeed > 0 && (
+                                                            <span>{`\u00A0\u00A0\u00A0${downloadSpeed.toFixed(2)} MB/s`}</span>
+                                                        )}
+                                                    </>
+                                                )}
+                                            />
                                             {downloadProgress < 100 ? (
                                                 <>
                                                     <Checkbox

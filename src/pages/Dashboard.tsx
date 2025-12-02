@@ -1413,20 +1413,7 @@ const Dashboard = () => {
                             theme="custom"
                         />
                     </Col>
-                    <Col span={24}>
-                        <ReactECharts
-                            option={getChartOptions('line', {
-                                title: '测绘流量趋势',
-                                xData: ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
-                                yData: [420, 400, 380, 450, 520, 480, 460, 500],
-                                lineColor: '#1890ff',
-                                areaColor: 'rgba(24, 144, 255, 0.15)',
-                                yAxisName: '（单位：Mbps）'
-                            })}
-                            style={{ height: '300px' }}
-                            theme="custom"
-                        />
-                    </Col>
+
                 </Row>
             </Card>
 

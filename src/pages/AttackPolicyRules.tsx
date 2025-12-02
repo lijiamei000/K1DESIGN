@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Row, Col, Tooltip } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -13,14 +13,12 @@ interface PolicyRule {
   key: string;
   id: string;
   policyId: string;
-  assetGroup?: string; // 防护资产组（仅父级有）
-  ruleName?: string; // 规则名称（仅子级有）
-  intelIndustry?: string[]; // 情报行业（仅子级有，支持多个）
-  action?: string; // 处理动作（仅子级有）
-  description?: string; // 描述（仅子级有）
-  children?: PolicyRule[]; // 子规则
-  isAssetGroup?: boolean; // 是否为资产组（父级）
-  priority?: number; // 优先级（仅子级有）
+  assetGroup: string; // 防护资产组
+  ruleName: string; // 规则名称
+  intelIndustry?: string[]; // 情报行业（支持多个）
+  action: string; // 处理动作
+  description?: string; // 描述
+  priority?: number; // 优先级
 }
 
 const AttackPolicyRules: React.FC = () => {
@@ -30,7 +28,6 @@ const AttackPolicyRules: React.FC = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [editingRule, setEditingRule] = useState<PolicyRule | null>(null);
-  const [expandedRowKeys, setExpandedRowKeys] = useState<React.Key[]>([]);
 
   // IP所属级联数据
   const ipRegionOptions = [
@@ -66,95 +63,75 @@ const AttackPolicyRules: React.FC = () => {
     },
   ];
 
-  // 模拟树形数据
+  // 资产组选项
+  const assetGroupOptions = [
+    { label: '核心业务资产组', value: '核心业务资产组' },
+    { label: '测试环境资产组', value: '测试环境资产组' },
+    { label: 'DMZ区资产组', value: 'DMZ区资产组' },
+  ];
+
+  // 扁平化数据
   const [dataSource, setDataSource] = useState<PolicyRule[]>([
     {
       key: '1',
       id: '1',
       policyId: policyId || '',
       assetGroup: '核心业务资产组',
-      isAssetGroup: true,
-      children: [
-        {
-          key: '1-1',
-          id: '1-1',
-          policyId: policyId || '',
-          ruleName: 'SQL注入防护',
-          intelIndustry: ['金融行业', '互联网'],
-          action: '阻断',
-          description: '防止SQL注入攻击',
-          isAssetGroup: false,
-          priority: 1,
-        },
-        {
-          key: '1-2',
-          id: '1-2',
-          policyId: policyId || '',
-          ruleName: 'XSS攻击防护',
-          intelIndustry: ['金融行业'],
-          action: '监控',
-          description: '防止跨站脚本攻击',
-          isAssetGroup: false,
-          priority: 2,
-        },
-      ],
+      ruleName: 'SQL注入防护',
+      intelIndustry: ['金融行业', '互联网'],
+      action: '阻断',
+      description: '防止SQL注入攻击',
+      priority: 1,
     },
     {
       key: '2',
       id: '2',
       policyId: policyId || '',
-      assetGroup: '测试环境资产组',
-      isAssetGroup: true,
-      children: [
-        {
-          key: '2-1',
-          id: '2-1',
-          policyId: policyId || '',
-          ruleName: '暴力破解防护',
-          intelIndustry: ['通用'],
-          action: '阻断',
-          description: '防止暴力破解攻击',
-          isAssetGroup: false,
-          priority: 1,
-        },
-      ],
+      assetGroup: '核心业务资产组',
+      ruleName: 'XSS攻击防护',
+      intelIndustry: ['金融行业'],
+      action: '监控',
+      description: '防止跨站脚本攻击',
+      priority: 2,
     },
     {
       key: '3',
       id: '3',
       policyId: policyId || '',
+      assetGroup: '测试环境资产组',
+      ruleName: '暴力破解防护',
+      intelIndustry: ['通用'],
+      action: '阻断',
+      description: '防止暴力破解攻击',
+      priority: 1,
+    },
+    {
+      key: '4',
+      id: '4',
+      policyId: policyId || '',
       assetGroup: 'DMZ区资产组',
-      isAssetGroup: true,
-      children: [
-        {
-          key: '3-1',
-          id: '3-1',
-          policyId: policyId || '',
-          ruleName: 'DDoS防护',
-          intelIndustry: ['通用', '政府机关'],
-          action: '阻断',
-          description: '防止DDoS攻击',
-          isAssetGroup: false,
-          priority: 1,
-        },
-        {
-          key: '3-2',
-          id: '3-2',
-          policyId: policyId || '',
-          ruleName: 'Web漏洞扫描防护',
-          intelIndustry: ['互联网'],
-          action: '监控',
-          description: '防止Web漏洞扫描',
-          isAssetGroup: false,
-          priority: 2,
-        },
-      ],
+      ruleName: 'DDoS防护',
+      intelIndustry: ['通用', '政府机关'],
+      action: '阻断',
+      description: '防止DDoS攻击',
+      priority: 1,
+    },
+    {
+      key: '5',
+      id: '5',
+      policyId: policyId || '',
+      assetGroup: 'DMZ区资产组',
+      ruleName: 'Web漏洞扫描防护',
+      intelIndustry: ['互联网'],
+      action: '监控',
+      description: '防止Web漏洞扫描',
+      priority: 2,
     },
   ]);
 
   const showDrawer = (rule?: PolicyRule) => {
     setEditingRule(rule || null);
-    if (rule && !rule.isAssetGroup) {
+    if (rule) {
       form.setFieldsValue(rule);
     }
     setIsDrawerVisible(true);
@@ -162,55 +139,31 @@ const AttackPolicyRules: React.FC = () => {
 
   const handleOk = () => {
     form.validateFields().then((values) => {
-
-      if (editingRule && !editingRule.isAssetGroup) {
+      if (editingRule) {
         // 编辑规则
-        const updateDataSource = (data: PolicyRule[]): PolicyRule[] => {
-          return data.map(item => {
-            if (item.children) {
-              const updatedChildren = item.children.map(child =>
-                child.key === editingRule.key
-                  ? { ...child, ...values }
-                  : child
-              );
-              return { ...item, children: updatedChildren };
-            }
-            return item;
-          });
-        };
-        setDataSource(updateDataSource(dataSource));
+        const newDataSource = dataSource.map(item =>
+          item.key === editingRule.key
+            ? { ...item, ...values }
+            : item
+        );
+        setDataSource(newDataSource);
         message.success('编辑成功');
       } else {
         // 新增规则
-        const parentGroup = dataSource.find(group => group.id === values.assetGroup);
-        if (parentGroup) {
-          const newRule: Omit<PolicyRule, 'children' | 'assetGroup'> = {
-            key: `${parentGroup.id}-${Date.now()}`,
-            id: `${parentGroup.id}-${Date.now()}`,
-            policyId: policyId || '',
-            isAssetGroup: false,
-            priority: (parentGroup.children?.length || 0) + 1,
-            ruleName: values.ruleName,
-            description: values.description,
-            intelIndustry: values.intelIndustry,
-            action: values.action,
-          };
+        // 计算同一资产组内的优先级
+        const rulesInSameGroup = dataSource.filter(item => item.assetGroup === values.assetGroup);
+        const newPriority = rulesInSameGroup.length + 1;
 
-          const newDataSource = dataSource.map(group => {
-            if (group.id === values.assetGroup) {
-              return {
-                ...group,
-                children: [...(group.children || []), newRule as PolicyRule],
-              };
-            }
-            return group;
-          });
+        const newRule: PolicyRule = {
+          key: `${Date.now()}`,
+          id: `${Date.now()}`,
+          policyId: policyId || '',
+          priority: newPriority,
+          ...values,
+        };
 
-          setDataSource(newDataSource);
-          message.success('添加成功');
-        } else {
-          message.error('未找到指定的防护资产组');
-        }
+        setDataSource([...dataSource, newRule]);
+        message.success('添加成功');
       }
 
       form.resetFields();
@@ -226,126 +179,116 @@ const AttackPolicyRules: React.FC = () => {
   };
 
   const handleDelete = (record: PolicyRule) => {
-    if (record.isAssetGroup) {
-      message.warning('不能删除资产组');
-      return;
-    }
-
-    const deleteFromDataSource = (data: PolicyRule[]): PolicyRule[] => {
-      return data.map(item => {
-        if (item.children) {
-          const filteredChildren = item.children.filter(child => child.key !== record.key);
-          return { ...item, children: filteredChildren };
-        }
-        return item;
-      });
-    };
-
-    setDataSource(deleteFromDataSource(dataSource));
+    const newDataSource = dataSource.filter(item => item.key !== record.key);
+    setDataSource(newDataSource);
     message.success('删除成功');
   };
 
   const handleCopy = (record: PolicyRule) => {
-    if (record.isAssetGroup) {
-      message.warning('不能复制资产组');
-      return;
-    }
-
-    const copyToDataSource = (data: PolicyRule[]): PolicyRule[] => {
-      return data.map(item => {
-        if (item.children) {
-          const targetChild = item.children.find(child => child.key === record.key);
-          if (targetChild) {
-            const newRule: PolicyRule = {
-              ...targetChild,
-              key: `${targetChild.key}-copy-${Date.now()}`,
-              id: `${targetChild.id}-copy-${Date.now()}`,
-              ruleName: `${targetChild.ruleName}(副本)`,
-            };
-            return { ...item, children: [...item.children, newRule] };
-          }
-        }
-        return item;
-      });
+    const newRule: PolicyRule = {
+      ...record,
+      key: `${record.key}-copy-${Date.now()}`,
+      id: `${record.id}-copy-${Date.now()}`,
+      ruleName: `${record.ruleName}(副本)`,
     };
-
-    setDataSource(copyToDataSource(dataSource));
+    setDataSource([...dataSource, newRule]);
     message.success('复制成功');
   };
 
   const handleBatchDelete = () => {
-    const rulesToDelete = selectedRowKeys.filter(key => !String(key).match(/^\d+$/)); // 只删除规则，不删除资产组
-
-    const deleteMultipleFromDataSource = (data: PolicyRule[]): PolicyRule[] => {
-      return data.map(item => {
-        if (item.children) {
-          const filteredChildren = item.children.filter(child => !rulesToDelete.includes(child.key));
-          return { ...item, children: filteredChildren };
-        }
-        return item;
-      });
-    };
-
-    setDataSource(deleteMultipleFromDataSource(dataSource));
+    const newDataSource = dataSource.filter(item => !selectedRowKeys.includes(item.key));
+    setDataSource(newDataSource);
     setSelectedRowKeys([]);
-    message.success(`成功删除 ${rulesToDelete.length} 条规则`);
+    message.success(`成功删除 ${selectedRowKeys.length} 条规则`);
   };
 
   // 上移规则
   const handleMoveUp = (record: PolicyRule) => {
     setDataSource((prevData) => {
-      return prevData.map((parent) => {
-        if (parent.children) {
-          const currentIndex = parent.children.findIndex((child) => child.key === record.key);
-
-          // 如果找到了该规则且不是第一个
-          if (currentIndex > 0) {
-            const newChildren = [...parent.children];
-            // 交换当前项和上一项
-            [newChildren[currentIndex - 1], newChildren[currentIndex]] =
-            [newChildren[currentIndex], newChildren[currentIndex - 1]];
-
-            // 更新优先级
-            const updatedChildren = newChildren.map((child, index) => ({
-              ...child,
-              priority: index + 1,
-            }));
-
-            return { ...parent, children: updatedChildren };
-          }
+      // 按资产组和优先级排序数据
+      const sortedData = [...prevData].sort((a, b) => {
+        if (a.assetGroup !== b.assetGroup) {
+          return a.assetGroup.localeCompare(b.assetGroup);
         }
-        return parent;
+        return (a.priority || 0) - (b.priority || 0);
       });
+
+      // 找出同一资产组内的所有规则
+      const sameGroupRules = sortedData.filter(item => item.assetGroup === record.assetGroup);
+      const currentIndex = sameGroupRules.findIndex((item) => item.key === record.key);
+
+      // 如果找到了该规则且不是第一个
+      if (currentIndex > 0) {
+        // 交换当前项和上一项
+        [sameGroupRules[currentIndex - 1], sameGroupRules[currentIndex]] =
+          [sameGroupRules[currentIndex], sameGroupRules[currentIndex - 1]];
+
+        // 重新分配优先级
+        sameGroupRules.forEach((rule, index) => {
+          rule.priority = index + 1;
+        });
+
+        // 合并回完整数据
+        const otherGroupRules = sortedData.filter(item => item.assetGroup !== record.assetGroup);
+        return [...otherGroupRules, ...sameGroupRules].sort((a, b) => {
+          if (a.assetGroup !== b.assetGroup) {
+            return a.assetGroup.localeCompare(b.assetGroup);
+          }
+          return (a.priority || 0) - (b.priority || 0);
+        });
+      }
+      return prevData;
     });
   };
 
   // 下移规则
   const handleMoveDown = (record: PolicyRule) => {
     setDataSource((prevData) => {
-      return prevData.map((parent) => {
-        if (parent.children) {
-          const currentIndex = parent.children.findIndex((child) => child.key === record.key);
-
-          // 如果找到了该规则且不是最后一个
-          if (currentIndex !== -1 && currentIndex < parent.children.length - 1) {
-            const newChildren = [...parent.children];
-            // 交换当前项和下一项
-            [newChildren[currentIndex], newChildren[currentIndex + 1]] =
-            [newChildren[currentIndex + 1], newChildren[currentIndex]];
-
-            // 更新优先级
-            const updatedChildren = newChildren.map((child, index) => ({
-              ...child,
-              priority: index + 1,
-            }));
-
-            return { ...parent, children: updatedChildren };
-          }
+      // 按资产组和优先级排序数据
+      const sortedData = [...prevData].sort((a, b) => {
+        if (a.assetGroup !== b.assetGroup) {
+          return a.assetGroup.localeCompare(b.assetGroup);
         }
-        return parent;
+        return (a.priority || 0) - (b.priority || 0);
       });
+
+      // 找出同一资产组内的所有规则
+      const sameGroupRules = sortedData.filter(item => item.assetGroup === record.assetGroup);
+      const currentIndex = sameGroupRules.findIndex((item) => item.key === record.key);
+
+      // 如果找到了该规则且不是最后一个
+      if (currentIndex !== -1 && currentIndex < sameGroupRules.length - 1) {
+        // 交换当前项和下一项
+        [sameGroupRules[currentIndex], sameGroupRules[currentIndex + 1]] =
+          [sameGroupRules[currentIndex + 1], sameGroupRules[currentIndex]];
+
+        // 重新分配优先级
+        sameGroupRules.forEach((rule, index) => {
+          rule.priority = index + 1;
+        });
+
+        // 合并回完整数据
+        const otherGroupRules = sortedData.filter(item => item.assetGroup !== record.assetGroup);
+        return [...otherGroupRules, ...sameGroupRules].sort((a, b) => {
+          if (a.assetGroup !== b.assetGroup) {
+            return a.assetGroup.localeCompare(b.assetGroup);
+          }
+          return (a.priority || 0) - (b.priority || 0);
+        });
+      }
+      return prevData;
     });
   };
+
+  // 计算排序后的数据：先按资产组排序，再按优先级排序
+  const sortedDataSource = useMemo(() => {
+    return [...dataSource].sort((a, b) => {
+      if (a.assetGroup !== b.assetGroup) {
+        return a.assetGroup.localeCompare(b.assetGroup);
+      }
+      return (a.priority || 0) - (b.priority || 0);
+    });
+  }, [dataSource]);
 
   const columns: TableColumnsType<PolicyRule> = [
     {
@@ -353,27 +296,17 @@ const AttackPolicyRules: React.FC = () => {
       dataIndex: 'assetGroup',
       key: 'assetGroup',
       width: 200,
-      render: (text: string, record: PolicyRule) => {
-        if (record.isAssetGroup) {
-          return <strong>{text}</strong>;
-        }
-        return null;
-      },
     },
     {
       title: '优先级',
       key: 'priority',
       width: 100,
       render: (_, record: PolicyRule) => {
-        if (record.isAssetGroup) {
-          return null;
-        }
-
-        // 找到当前规则所在的父级
-        const parent = dataSource.find(p => p.children?.some(c => c.key === record.key));
-        const currentIndex = parent?.children?.findIndex(c => c.key === record.key) ?? -1;
+        // 找出同一资产组内的所有规则（已排序）
+        const sameGroupRules = sortedDataSource.filter(item => item.assetGroup === record.assetGroup);
+        const currentIndex = sameGroupRules.findIndex(c => c.key === record.key);
         const isFirst = currentIndex === 0;
-        const isLast = currentIndex === (parent?.children?.length ?? 0) - 1;
+        const isLast = currentIndex === sameGroupRules.length - 1;
 
         return (
           <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '0px' }}>
@@ -438,48 +371,37 @@ const AttackPolicyRules: React.FC = () => {
       dataIndex: 'description',
       key: 'description',
       ellipsis: true,
-      render: (text: string, record: PolicyRule) => {
-        if (record.isAssetGroup) {
-          return null;
-        }
-        return text;
-      },
     },
     {
       title: '操作',
       key: 'action',
       width: 240,
-      render: (_, record) => {
-        if (record.isAssetGroup) {
-          return null;
-        }
-        return (
-          <Space>
-            <Button
-              type="link"
-              onClick={() => showDrawer(record)}
-            >
-              编辑
+      render: (_, record) => (
+        <Space>
+          <Button
+            type="link"
+            onClick={() => showDrawer(record)}
+          >
+            编辑
+          </Button>
+          <Button
+            type="link"
+            onClick={() => handleCopy(record)}
+          >
+            复制
+          </Button>
+          <Popconfirm
+            title="确定要删除这条规则吗?"
+            onConfirm={() => handleDelete(record)}
+            okText="确定"
+            cancelText="取消"
+          >
+            <Button type="link" danger>
+              删除
             </Button>
-            <Button
-              type="link"
-              onClick={() => handleCopy(record)}
-            >
-              复制
-            </Button>
-            <Popconfirm
-              title="确定要删除这条规则吗?"
-              onConfirm={() => handleDelete(record)}
-              okText="确定"
-              cancelText="取消"
-            >
-              <Button type="link" danger>
-                删除
-              </Button>
-            </Popconfirm>
-          </Space>
-        );
-      },
+          </Popconfirm>
+        </Space>
+      ),
     },
   ];
 
@@ -489,9 +411,6 @@ const AttackPolicyRules: React.FC = () => {
       setSelectedRowKeys(selectedKeys);
     },
     columnWidth: 50,
-    getCheckboxProps: (record: PolicyRule) => ({
-      disabled: record.isAssetGroup, // 资产组不能选择
-    }),
   };
 
   return (
@@ -566,19 +485,15 @@ const AttackPolicyRules: React.FC = () => {
 
       <Table
         columns={columns}
-        dataSource={dataSource}
+        dataSource={sortedDataSource}
         rowKey="key"
         rowSelection={rowSelection}
-        expandable={{
-          expandedRowKeys,
-          onExpandedRowsChange: (keys) => setExpandedRowKeys(keys as React.Key[]),
-        }}
         pagination={{
-          total: dataSource.length,
+          total: sortedDataSource.length,
           pageSize: 10,
           showSizeChanger: true,
           showQuickJumper: true,
-          showTotal: (total) => `共 ${total} 个资产组`,
+          showTotal: (total) => `共 ${total} 条规则`,
         }}
       />
 
@@ -618,10 +533,7 @@ const AttackPolicyRules: React.FC = () => {
               required
               showSearch
               placeholder="请选择防护资产组"
-              options={dataSource.map(group => ({
-                label: group.assetGroup || '',
-                value: group.id,
-              }))}
+              options={assetGroupOptions}
             />
           </Form.Item>
 

@@ -116,6 +116,19 @@ interface TimeUnit {
     multiplier: number;
 }
 
+// 定义云端命中日志数据的接口
+interface CloudHitLog {
+    key: string;
+    time: string;
+    controlledHost: string;
+    externalDomain: string;
+    destinationIp: string;
+    externalPort: string;
+    targetType: string;
+    protocol: string;
+    alertCount: number;
+}
+
 // 4. Mock数据和常量
 const TARGET_TYPES = [
     '僵尸网络类',
@@ -231,27 +244,21 @@ const generateMockData = (): AttackLog[] => {
     };
 
     return Array.from({ length: 100 }, (_, index) => {
-        // 先确定是否云端命中
-        const intelHitSource = getRandomItem(['本地命中', '云端命中']);
+        // 本地命中tab的数据固定为本地命中
+        const intelHitSource = '本地命中';
 
         let hitType = getRandomItem(hitTypes);
         let protocol;
 
-        // 云端命中只有TCP和UDP协议
-        if (intelHitSource === '云端命中') {
+        // 本地命中的协议逻辑
+        if (hitType === 'IP情报') {
             protocol = getRandomItem(['tcp', 'udp']);
-            hitType = 'IP情报'; // 云端命中统一使用IP情报
-        } else {
-            // 本地命中保持原有逻辑
-            if (hitType === 'IP情报') {
-                protocol = getRandomItem(['tcp', 'udp']);
-            } else { // URL情报 or 域名情报
-                protocol = getRandomItem(['http', 'tls', 'dns']);
-            }
+        } else { // URL情报 or 域名情报
+            protocol = getRandomItem(['http', 'tls', 'dns']);
+        }
 
-            if (protocol === 'tls') {
-                hitType = '域名情报';
-            }
+        if (protocol === 'tls') {
+            hitType = '域名情报';
         }
 
         let destinationIpValue = '';
@@ -393,6 +400,28 @@ const generateMockData = (): AttackLog[] => {
     });
 };
 
+// 生成云端命中的mock数据
+const generateCloudHitMockData = (): CloudHitLog[] => {
+    const getRandomItem = (arr: any[]) => arr[Math.floor(Math.random() * arr.length)];
+    const getRandomNumber = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const getRandomIp = () => Array.from({ length: 4 }, () => getRandomNumber(0, 255)).join('.');
+    const getRandomDomain = () => `${Math.random().toString(36).substring(7)}.example.com`;
+
+    const protocols = ['TCP', 'UDP', 'HTTP', 'TLS', 'DNS'];
+
+    return Array.from({ length: 50 }, (_, index) => ({
+        key: String(index + 1),
+        time: dayjs().subtract(getRandomNumber(0, 24), 'hour').format('YYYY-MM-DD HH:mm:ss'),
+        controlledHost: getRandomIp(),
+        externalDomain: getRandomDomain(),
+        destinationIp: getRandomIp(),
+        externalPort: String(getRandomNumber(1, 65535)),
+        targetType: getRandomItem(TARGET_TYPES),
+        protocol: getRandomItem(protocols),
+        alertCount: getRandomNumber(1, 100),
+    }));
+};
+
 const FILTER_OPTIONS = {
     hitType: ['IP情报', 'URL情报', '域名情报'],
     action: MOCK_DATA_CONFIG.actions,
@@ -418,11 +447,16 @@ const ExternalLogs: React.FC = () => {
     const [selectedLog, setSelectedLog] = useState<any>(null);
     const [favoriteIps, setFavoriteIps] = useState<string[]>([]);
     const [mockData, setMockData] = useState<AttackLog[]>([]);
+    const [cloudHitData, setCloudHitData] = useState<CloudHitLog[]>([]);
     const [timeModalVisible, setTimeModalVisible] = useState(false);
     const [listType, setListType] = useState<'black' | 'white'>('black');
     const [duration, setDuration] = useState<number>(0);
     const [timeUnit, setTimeUnit] = useState<string>('hour');
     const prevDurationRef = useRef<number>(0);
+    const [activeLogTab, setActiveLogTab] = useState<'local' | 'cloud'>('local');
+    const [cloudFilterValues, setCloudFilterValues] = useState<Record<string, any>>({});
+    const [cloudForm] = Form.useForm();
+    const [cloudSelectedRows, setCloudSelectedRows] = useState<any[]>([]);
 
     // 添加IP溯源相关的状态
     const [activeTraceTab, setActiveTraceTab] = useState('fingerprint');
@@ -599,16 +633,6 @@ const ExternalLogs: React.FC = () => {
                 ellipsis: true
             },
             {
-                title: '情报命中来源',
-                dataIndex: 'intelHitSource',
-                width: 120,
-                ellipsis: true,
-                render: (text: string) => {
-                    const color = text === '本地命中' ? 'lime' : 'geekblue';
-                    return <Tag bordered={false} color={color}>{text}</Tag>;
-                }
-            },
-            {
                 title: '威胁类型',
                 dataIndex: 'targetType',
                 width: 120,
@@ -677,6 +701,7 @@ const ExternalLogs: React.FC = () => {
     // 在组件加载时生成一次数据并保存
     useEffect(() => {
         setMockData(generateMockData());
+        setCloudHitData(generateCloudHitMockData());
     }, []);
 
     // 获取数据
@@ -685,6 +710,29 @@ const ExternalLogs: React.FC = () => {
     // const data = generateMockData(); // 删除这行
     // 筛选操作后的模拟数据
     const filteredData = filterData(mockData); // 使用保存的mockData
+
+    // 云端命中筛选后的数据
+    const filteredCloudData = useMemo(() => {
+        return cloudHitData.filter(item => {
+            const matchControlledHost = !cloudFilterValues.controlledHost ||
+                item.controlledHost.includes(cloudFilterValues.controlledHost);
+            const matchExternalDomain = !cloudFilterValues.externalDomain ||
+                item.externalDomain.toLowerCase().includes(cloudFilterValues.externalDomain.toLowerCase());
+            const matchDestinationIp = !cloudFilterValues.destinationIp ||
+                item.destinationIp.includes(cloudFilterValues.destinationIp);
+            const matchTargetType = !cloudFilterValues.targetType ||
+                item.targetType === cloudFilterValues.targetType;
+
+            return matchControlledHost && matchExternalDomain && matchDestinationIp && matchTargetType;
+        });
+    }, [cloudHitData, cloudFilterValues]);
+
+    // 云端命中筛选处理函数
+    const handleCloudFilter = (values: Record<string, any>) => setCloudFilterValues(values);
+    const handleCloudReset = () => {
+        cloudForm.resetFields();
+        setCloudFilterValues({});
+    };
 
     // 添加时间单位常量
     const timeUnits: TimeUnit[] = [
@@ -1176,16 +1224,6 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="intelHitSource" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="情报命中来源"
-                            allowClear
-                            placeholder="请选择情报命中来源"
-                            options={FILTER_OPTIONS.intelHitSource.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
                     <Form.Item name="targetType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁类型"
@@ -1294,93 +1332,313 @@ const ExternalLogs: React.FC = () => {
                     position: 'relative',
                     zIndex: 2
                 }}
+                tabList={[
+                    { key: 'local', tab: '本地命中' },
+                    { key: 'cloud', tab: '云端命中' },
+                ]}
+                activeTabKey={activeLogTab}
+                onTabChange={(key) => setActiveLogTab(key as 'local' | 'cloud')}
+                tabProps={{ size: 'large' }}
             >
-                {renderFilterForm()}
-                {selectedRows.length > 0 && (
-                    <div style={{ marginBottom: 16 }}>
-                        <Space>
-                            <Button icon={<ExportOutlined />}>导出</Button>
-                            <Button icon={<DeleteOutlined />} onClick={() => setSelectedRows([])}>清空</Button>
-                        </Space>
-                    </div>
-                )}
+                {activeLogTab === 'local' ? (
+                    <>
+                        {renderFilterForm()}
+                        {selectedRows.length > 0 && (
+                            <div style={{ marginBottom: 16 }}>
+                                <Space>
+                                    <Button icon={<ExportOutlined />}>导出</Button>
+                                    <Button icon={<DeleteOutlined />} onClick={() => setSelectedRows([])}>清空</Button>
+                                </Space>
+                            </div>
+                        )}
 
-                <div
-                    style={{
-                        position: 'relative',
-                        zIndex: 1
-                    }}
-                >
-                    <Table
-                        columns={columns}
-                        dataSource={filteredData}
-                        rowSelection={{
-                            selectedRowKeys: selectedRows.map(row => row.key),
-                            onChange: (_, rows) => setSelectedRows(rows),
-                            columnWidth: 50,
-                            renderCell: (_checked, record, _index, originNode) => (
-                                <div style={{
-                                    position: 'relative',
-                                    height: '100%',
-                                    minHeight: '32px',
-                                    padding: 0,
-                                    margin: 0,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center'
-                                }}>
-                                    {/* 云端命中时不显示取证标签 */}
-                                    {record.tag === 'KV联动' && record.intelHitSource !== '云端命中' && (
+                        <div
+                            style={{
+                                position: 'relative',
+                                zIndex: 1
+                            }}
+                        >
+                            <Table
+                                columns={columns}
+                                dataSource={filteredData}
+                                rowSelection={{
+                                    selectedRowKeys: selectedRows.map(row => row.key),
+                                    onChange: (_, rows) => setSelectedRows(rows),
+                                    columnWidth: 50,
+                                    renderCell: (_checked, record, _index, originNode) => (
                                         <div style={{
-                                            position: 'absolute',
-                                            top: -16,
-                                            left: -18,
-                                            width: 0,
-                                            height: 0,
-                                            borderTop: '42px solid rgba(114, 46, 209, 0.8)',
-                                            borderRight: '42px solid transparent',
-                                            zIndex: 1
+                                            position: 'relative',
+                                            height: '100%',
+                                            minHeight: '32px',
+                                            padding: 0,
+                                            margin: 0,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center'
                                         }}>
-                                            <div style={{
-                                                position: 'absolute',
-                                                top: -40,
-                                                left: 0,
-                                                width: '40px',
-                                                height: '20px',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                transform: 'rotate(-45deg)',
-                                                transformOrigin: 'center'
-                                            }}>
-                                                <span style={{
-                                                    fontSize: '9px',
-                                                    color: 'white',
-                                                    fontWeight: 'bold',
-                                                    lineHeight: '8px',
-                                                    textAlign: 'center',
-                                                    whiteSpace: 'nowrap'
+                                            {/* 云端命中时不显示取证标签 */}
+                                            {record.tag === 'KV联动' && record.intelHitSource !== '云端命中' && (
+                                                <div style={{
+                                                    position: 'absolute',
+                                                    top: -16,
+                                                    left: -18,
+                                                    width: 0,
+                                                    height: 0,
+                                                    borderTop: '42px solid rgba(114, 46, 209, 0.8)',
+                                                    borderRight: '42px solid transparent',
+                                                    zIndex: 1
                                                 }}>
-                                                    取证
-                                                </span>
+                                                    <div style={{
+                                                        position: 'absolute',
+                                                        top: -40,
+                                                        left: 0,
+                                                        width: '40px',
+                                                        height: '20px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        transform: 'rotate(-45deg)',
+                                                        transformOrigin: 'center'
+                                                    }}>
+                                                        <span style={{
+                                                            fontSize: '9px',
+                                                            color: 'white',
+                                                            fontWeight: 'bold',
+                                                            lineHeight: '8px',
+                                                            textAlign: 'center',
+                                                            whiteSpace: 'nowrap'
+                                                        }}>
+                                                            取证
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {originNode}
+                                        </div>
+                                    )
+                                }}
+                                scroll={{ x: 1700 }}
+                                pagination={{
+                                    total: filteredData.length,
+                                    pageSize: 10,
+                                    showSizeChanger: true,
+                                    showQuickJumper: true,
+                                    showTotal: (total) => `共 ${total} 条记录`,
+                                }}
+                                className="external-logs-table"
+                            />
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <Form form={cloudForm} onFinish={handleCloudFilter} style={{ marginBottom: 24 }}>
+                            <Row gutter={[16, 16]}>
+                                <Col span={4}>
+                                    <Form.Item name="quickSearch" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="快捷搜索"
+                                            placeholder="请选择"
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="受控主机"
+                                            placeholder="请输入受控主机"
+                                            allowClear
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="externalDomain" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="外联域名/URL"
+                                            placeholder="请输入外联域名/URL"
+                                            allowClear
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="目的IP"
+                                            placeholder="请输入目的IP"
+                                            allowClear
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="targetType" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="威胁类型"
+                                            allowClear
+                                            placeholder="请选择威胁类型"
+                                            options={FILTER_OPTIONS.targetType.map(item => ({ label: item, value: item }))}
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="protectionAssetGroup" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="防护资产组"
+                                            allowClear
+                                            placeholder="请输入或选择防护资产组"
+                                            options={FILTER_OPTIONS.protectionAssetGroup.map(item => ({ label: item, value: item }))}
+                                            showSearch
+                                            mode="multiple"
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={12}>
+                                    <Form.Item style={{ marginBottom: 0 }}>
+                                        <Space>
+                                            <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
+                                                搜索
+                                            </Button>
+                                            <Button onClick={handleCloudReset} icon={<ReloadOutlined />}>
+                                                重置
+                                            </Button>
+                                            <Button onClick={() => toggleModal('isFilterModalVisible')} icon={<SaveOutlined />}>
+                                                保存条件
+                                            </Button>
+                                            <Button
+                                                icon={<StarOutlined />}
+                                                onClick={() => toggleModal('isIpDrawerVisible')}
+                                            >
+                                                IP收藏
+                                            </Button>
+                                        </Space>
+                                    </Form.Item>
+                                </Col>
+                            </Row>
+                        </Form>
+                        {cloudSelectedRows.length > 0 && (
+                            <div style={{ marginBottom: 16 }}>
+                                <Space>
+                                    <Button icon={<ExportOutlined />}>导出</Button>
+                                    <Button icon={<DeleteOutlined />} onClick={() => setCloudSelectedRows([])}>清空</Button>
+                                </Space>
+                            </div>
+                        )}
+                        <Table
+                            columns={[
+                                {
+                                    title: '时间',
+                                    dataIndex: 'time',
+                                    width: 180,
+                                    ellipsis: true
+                                },
+                                {
+                                    title: '受控主机',
+                                    dataIndex: 'controlledHost',
+                                    width: 280,
+                                    render: (ip: string) => (
+                                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                                            <Button
+                                                type="link"
+                                                style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                                                icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    addToFavorites(ip, 'attack');
+                                                }}
+                                            />
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                                                <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
+                                                    {ip}
+                                                </Typography.Link>
+                                                <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>
                                             </div>
                                         </div>
-                                    )}
-                                    {originNode}
-                                </div>
-                            )
+                                    ),
+                                },
+                                {
+                                    title: '外联域名/URL',
+                                dataIndex: 'externalDomain',
+                                width: 200,
+                                ellipsis: true,
+                                render: (text: string) => (
+                                    <Typography.Text copyable style={{ width: 180 }} ellipsis>
+                                        {text}
+                                    </Typography.Text>
+                                )
+                            },
+                            {
+                                title: '目的IP',
+                                dataIndex: 'destinationIp',
+                                width: 150,
+                                ellipsis: true,
+                                render: (ip: string) => (
+                                    <Typography.Text copyable>
+                                        {ip}
+                                    </Typography.Text>
+                                ),
+                            },
+                            {
+                                title: '外联端口',
+                                dataIndex: 'externalPort',
+                                width: 100,
+                                ellipsis: true
+                            },
+                            {
+                                title: '威胁类型',
+                                dataIndex: 'targetType',
+                                width: 120,
+                                ellipsis: true
+                            },
+                            {
+                                title: '协议',
+                                dataIndex: 'protocol',
+                                width: 80,
+                                ellipsis: true
+                            },
+                            {
+                                title: '告警次数',
+                                dataIndex: 'alertCount',
+                                width: 100,
+                                ellipsis: true,
+                                sorter: (a: CloudHitLog, b: CloudHitLog) => a.alertCount - b.alertCount,
+                            },
+                            {
+                                title: '操作',
+                                key: 'operation',
+                                fixed: 'right' as const,
+                                width: 90,
+                                render: (_: any, record: any) => (
+                                    <Button
+                                        type="link"
+                                        onClick={() => {
+                                            setSelectedLog({
+                                                ...record,
+                                                intelHitSource: '云端命中',
+                                                requestInfo: { protocol: record.protocol.toLowerCase() }
+                                            });
+                                        }}
+                                        style={{ padding: '4px 8px' }}
+                                    >
+                                        详情
+                                    </Button>
+                                ),
+                            }
+                        ]}
+                        dataSource={filteredCloudData}
+                        rowSelection={{
+                            selectedRowKeys: cloudSelectedRows.map(row => row.key),
+                            onChange: (_, rows) => setCloudSelectedRows(rows),
+                            columnWidth: 50,
                         }}
-                        scroll={{ x: 1700 }}
+                        scroll={{ x: 1300 }}
                         pagination={{
-                            total: filteredData.length,
+                            total: filteredCloudData.length,
                             pageSize: 10,
                             showSizeChanger: true,
                             showQuickJumper: true,
                             showTotal: (total) => `共 ${total} 条记录`,
                         }}
-                        className="external-logs-table"
                     />
-                </div>
+                    </>
+                )}
             </Card>
 
             {/* 添加 IP收藏夹抽屉组件 */}
@@ -1486,8 +1744,7 @@ const ExternalLogs: React.FC = () => {
                                             url={selectedLog?.requestInfo?.url || selectedLog?.externalDomain || ''}
                                             method={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.requestInfo?.method : undefined}
                                             statusCode={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.responseInfo?.statusCode : undefined}
-                                            intelHitSource={selectedLog?.intelHitSource}
-                                            externalDomain={selectedLog?.externalDomain}
+                                            isCloudHit={selectedLog?.intelHitSource === '云端命中'}
                                         />
                                     </Card>
 
@@ -2105,15 +2362,13 @@ const ExternalLogs: React.FC = () => {
                                 </Space>
                             ),
                         },
-                        {
+                        // 云端命中时不显示取证详情tab
+                        ...(selectedLog?.intelHitSource !== '云端命中' ? [{
                             key: 'evidenceDetail',
                             label: '取证详情',
                             children: (
                                 <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                    {/* 云端命中时显示空数据 */}
-                                    {selectedLog?.intelHitSource === '云端命中' ? (
-                                        <Empty description="暂无数据" />
-                                    ) : selectedLog?.tag === 'KV联动' ? (
+                                    {selectedLog?.tag === 'KV联动' ? (
                                         <>
                                             <Card title={
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -2162,7 +2417,7 @@ const ExternalLogs: React.FC = () => {
                                     ) : <Empty description="暂无数据" />}
                                 </Space>
                             ),
-                        },
+                        }] : []),
                     ]}
                 />
             </Drawer>

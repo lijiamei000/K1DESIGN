@@ -15,8 +15,7 @@ interface ExternalConnectionPathVisualProps {
   method?: string;
   statusCode?: number;
   onDownloadPcap?: () => void;
-  intelHitSource?: string; // 情报命中来源：本地命中 或 云端命中
-  externalDomain?: string; // 外联域名/URL
+  isCloudHit?: boolean; // 是否云端命中
 }
 
 const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> = ({
@@ -27,8 +26,7 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
   method,
   statusCode,
   onDownloadPcap,
-  intelHitSource,
-  externalDomain
+  isCloudHit = false
 }) => {
   const getProtocolColor = (protocol: string) => {
     const colors: Record<string, string> = {
@@ -58,48 +56,37 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
         <div className={styles.lineLayer}>
           <div className={styles.redLine} />
           <div className={styles.protocolInfo}>
-            {intelHitSource && (
-              <Tag
-                bordered={false}
-                color={intelHitSource === '本地命中' ? 'lime' : 'geekblue'}
-                style={{ position: 'absolute', top: -44, left: '50%', transform: 'translateX(-50%) translateX(-4px)' }}
-              >
-                {intelHitSource}
-              </Tag>
-            )}
             <Tag
               color={getProtocolColor(protocol)}
               className={styles.protocolTag}
             >
               {protocol.toUpperCase()}
             </Tag>
-            {!isTransportLayer(protocol) && (
-              <div className={styles.urlSection}>
-                {!['DNS', 'TCP', 'UDP'].includes(protocol.toUpperCase()) && method && (
-                  <Tag color="cyan">
-                    {method}
-                  </Tag>
-                )}
-                <Typography.Text
-                  copyable={{ tooltips: false }}
-                  className={styles.urlText}
-                  style={{ margin: '0 4px' }}
+            <div className={styles.urlSection}>
+              {!['DNS', 'TCP', 'UDP'].includes(protocol.toUpperCase()) && method && (
+                <Tag color="cyan">
+                  {method}
+                </Tag>
+              )}
+              <Typography.Text
+                copyable={{ tooltips: false }}
+                className={styles.urlText}
+                style={{ margin: '0 4px' }}
+              >
+                {url || '-'}
+              </Typography.Text>
+              {!['DNS', 'TCP', 'UDP'].includes(protocol.toUpperCase()) && statusCode && (
+                <Tag
+                  color={
+                    statusCode < 300 ? 'success' :
+                      statusCode < 400 ? 'warning' :
+                        'error'
+                  }
                 >
-                  {url || '-'}
-                </Typography.Text>
-                {!['DNS', 'TCP', 'UDP'].includes(protocol.toUpperCase()) && statusCode && (
-                  <Tag
-                    color={
-                      statusCode < 300 ? 'success' :
-                        statusCode < 400 ? 'warning' :
-                          'error'
-                    }
-                  >
-                    {statusCode}
-                  </Tag>
-                )}
-              </div>
-            )}
+                  {statusCode}
+                </Tag>
+              )}
+            </div>
           </div>
         </div>
 
@@ -118,8 +105,8 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
           </div>
         </div>
 
-        {/* 中间下载按钮 */}
-        {!isTransportLayer(protocol) && (
+        {/* 中间下载按钮 - 云端命中时不显示 */}
+        {!isTransportLayer(protocol) && !isCloudHit && (
           <div className={styles.centerSection}>
             <Typography.Link
               className={styles.downloadLink}
@@ -137,11 +124,9 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
           </div>
           <div>
             <Space>
-              <Typography.Text type="secondary">
-                {protocol.toUpperCase() === 'UDP' ? '外联域名/URL：' : '目的IP：'}
-              </Typography.Text>
+              <Typography.Text type="secondary">目的IP：</Typography.Text>
               <Typography.Text copyable style={{ fontSize: '14px' }}>
-                {protocol.toUpperCase() === 'UDP' && externalDomain ? externalDomain : victimInfo.ip}
+                {victimInfo.ip}
               </Typography.Text>
             </Space>
           </div>

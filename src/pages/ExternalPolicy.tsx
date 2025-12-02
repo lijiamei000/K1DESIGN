@@ -160,7 +160,6 @@ const ExternalPolicy: React.FC = () => {
     const [urlSearchValue, setUrlSearchValue] = useState<string>('');
     const [ipSearchValue, setIpSearchValue] = useState<string>('');
     const [urlMatchTypes, setUrlMatchTypes] = useState<string[]>([]);
-    const [ipPortRangeValue, setIpPortRangeValue] = useState<string>('');
     const [urlDescriptionValue, setUrlDescriptionValue] = useState<string>('');
     const [ipDescriptionValue, setIpDescriptionValue] = useState<string>('');
 
@@ -470,14 +469,12 @@ const ExternalPolicy: React.FC = () => {
     // IP 搜索和重置
     const handleIpSearch = (values: any) => {
         setIpSearchValue(values.ip || '');
-        setIpPortRangeValue(values.portRange || '');
         setIpDescriptionValue(values.description || '');
     };
 
     const handleIpReset = () => {
         ipSearchForm.resetFields();
         setIpSearchValue('');
-        setIpPortRangeValue('');
         setIpDescriptionValue('');
     };
 
@@ -671,11 +668,9 @@ const ExternalPolicy: React.FC = () => {
     const filteredIpData = customIpData.filter(item => {
         // IP筛选
         const matchIp = !ipSearchValue || item.ip.includes(ipSearchValue);
-        // 端口范围筛选
-        const matchPortRange = !ipPortRangeValue || item.portRange.includes(ipPortRangeValue);
         // 描述筛选
         const matchDescription = !ipDescriptionValue || item.description.toLowerCase().includes(ipDescriptionValue.toLowerCase());
-        return matchIp && matchPortRange && matchDescription;
+        return matchIp && matchDescription;
     });
 
     const contentList: Record<string, React.ReactNode> = {
@@ -812,7 +807,7 @@ const ExternalPolicy: React.FC = () => {
                 {/* 搜索区域 */}
                 <Form form={ipSearchForm} onFinish={handleIpSearch} style={{ marginBottom: 24 }}>
                     <Row gutter={[16, 16]}>
-                        <Col span={6}>
+                        <Col span={8}>
                             <Form.Item name="ip" style={{ marginBottom: 0 }}>
                                 <LabelInput
                                     label="外联IP"
@@ -821,16 +816,7 @@ const ExternalPolicy: React.FC = () => {
                                 />
                             </Form.Item>
                         </Col>
-                        <Col span={6}>
-                            <Form.Item name="portRange" style={{ marginBottom: 0 }}>
-                                <LabelInput
-                                    label="端口范围"
-                                    placeholder="请输入端口范围"
-                                    allowClear
-                                />
-                            </Form.Item>
-                        </Col>
-                        <Col span={6}>
+                        <Col span={8}>
                             <Form.Item name="description" style={{ marginBottom: 0 }}>
                                 <LabelInput
                                     label="描述"
@@ -839,7 +825,7 @@ const ExternalPolicy: React.FC = () => {
                                 />
                             </Form.Item>
                         </Col>
-                        <Col span={6}>
+                        <Col span={8}>
                             <Form.Item style={{ marginBottom: 0 }}>
                                 <Space>
                                     <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
