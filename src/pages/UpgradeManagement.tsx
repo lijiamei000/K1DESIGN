@@ -81,6 +81,10 @@ const UpgradeManagement: React.FC = () => {
     const autoProgressTimerRef = useRef<NodeJS.Timeout | null>(null);
     const [isAutoUpgradeModalVisible, setIsAutoUpgradeModalVisible] = useState(false);
 
+    // 取消操作确认弹窗状态
+    const [isCancelConfirmVisible, setIsCancelConfirmVisible] = useState(false);
+    const [cancelAction, setCancelAction] = useState<'download' | 'upgrade' | 'auto'>('download');
+
 
 
     const onTabChange = (key: string) => {
@@ -377,6 +381,29 @@ const UpgradeManagement: React.FC = () => {
         message.info('自动升级已停止');
     };
 
+    // 显示取消确认弹窗
+    const showCancelConfirm = (action: 'download' | 'upgrade' | 'auto') => {
+        setCancelAction(action);
+        setIsCancelConfirmVisible(true);
+    };
+
+    // 确认取消操作
+    const handleConfirmCancel = () => {
+        if (cancelAction === 'download') {
+            // 取消下载
+            resetUpgradeState();
+            message.success('已取消下载');
+        } else if (cancelAction === 'upgrade') {
+            // 取消升级
+            resetUpgradeState();
+            message.success('已取消升级');
+        } else if (cancelAction === 'auto') {
+            // 取消本次自动升级
+            handleStopAutoUpgrade();
+        }
+        setIsCancelConfirmVisible(false);
+    };
+
     // 自动升级状态轮询
     useEffect(() => {
         if (!autoUpgradeEnabled) {
@@ -596,7 +623,7 @@ const UpgradeManagement: React.FC = () => {
                                                 </>
                                             )}
                                         />
-                                        <Button size="small" onClick={handleStopAutoUpgrade}>
+                                        <Button size="small" onClick={() => showCancelConfirm('auto')}>
                                             取消本次升级
                                         </Button>
                                     </div>
@@ -617,7 +644,7 @@ const UpgradeManagement: React.FC = () => {
                                                 自动升级：发现新版本，等待执行任务
                                             </span>
                                         </div>
-                                        <Button size="small" onClick={handleStopAutoUpgrade}>
+                                        <Button size="small" onClick={() => showCancelConfirm('auto')}>
                                             取消本次升级
                                         </Button>
                                     </div>
@@ -659,7 +686,7 @@ const UpgradeManagement: React.FC = () => {
                                                     >
                                                         下载完成后自动安装
                                                     </Checkbox>
-                                                    <Button size="small" onClick={resetUpgradeState}>
+                                                    <Button size="small" onClick={() => showCancelConfirm('download')}>
                                                         取消下载
                                                     </Button>
                                                 </>
@@ -668,7 +695,7 @@ const UpgradeManagement: React.FC = () => {
                                                     <Button size="small" type="primary" onClick={handleStartUpgrade}>
                                                         开始升级
                                                     </Button>
-                                                    <Button size="small" onClick={resetUpgradeState}>
+                                                    <Button size="small" onClick={() => showCancelConfirm('upgrade')}>
                                                         取消升级
                                                     </Button>
                                                 </>
@@ -1325,6 +1352,26 @@ const UpgradeManagement: React.FC = () => {
                     <div style={{ textAlign: 'center' }}>
                         <Spin tip="正在升级系统..." size="large" />
                     </div>
+                </div>
+            </Modal>
+
+            {/* 取消操作确认弹窗 */}
+            <Modal
+                title="确认取消"
+                open={isCancelConfirmVisible}
+                onOk={handleConfirmCancel}
+                onCancel={() => setIsCancelConfirmVisible(false)}
+                okText="确定"
+                cancelText="取消"
+                width={400}
+            >
+                <div style={{ padding: '8px 0' }}>
+                    <ExclamationCircleOutlined style={{ color: '#faad14', fontSize: '22px', marginRight: '12px' }} />
+                    <span style={{ fontSize: '14px' }}>
+                        {cancelAction === 'download' && '确定要取消下载吗？'}
+                        {cancelAction === 'upgrade' && '确定要取消升级吗？'}
+                        {cancelAction === 'auto' && '确定要取消本次自动升级吗？'}
+                    </span>
                 </div>
             </Modal>
 

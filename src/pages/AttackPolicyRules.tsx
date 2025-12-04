@@ -503,6 +503,14 @@ const AttackPolicyRules: React.FC = () => {
         onClose={handleCancel}
         open={isDrawerVisible}
         width={600}
+        footer={
+          <div style={{ textAlign: 'right' }}>
+            <Space>
+              <Button onClick={handleCancel}>取消</Button>
+              <Button type="primary" onClick={handleOk}>确定</Button>
+            </Space>
+          </div>
+        }
       >
         <Form
           form={form}
@@ -543,7 +551,7 @@ const AttackPolicyRules: React.FC = () => {
             <LabelInput
               label="描述"
               labelWidth={100}
-              placeholder="请输入描述"
+              placeholder="请输入描述信息"
             />
           </Form.Item>
 
@@ -641,9 +649,12 @@ const AttackPolicyRules: React.FC = () => {
             />
           </Form.Item>
 
-          <Form.Item name="intelCollisionStrategy">
+          <Form.Item name="intelCollisionStrategy" rules={[{ required: true, message: '请选择情报碰撞策略' }]}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <span style={{ minWidth: '100px' }}>情报碰撞策略</span>
+              <span style={{ minWidth: '100px' }}>
+                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                情报碰撞策略
+              </span>
               <Radio.Group style={{ flex: 1 }}>
                 <Radio value="单IP">单IP</Radio>
                 <Radio value="IP所在C段">IP所在C段</Radio>
@@ -651,9 +662,12 @@ const AttackPolicyRules: React.FC = () => {
             </div>
           </Form.Item>
 
-          <Form.Item name="threatLevel">
+          <Form.Item name="threatLevel" rules={[{ required: true, message: '请选择情报威胁等级' }]}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <span style={{ minWidth: '100px' }}>情报威胁等级</span>
+              <span style={{ minWidth: '100px' }}>
+                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                情报威胁等级
+              </span>
               <Checkbox.Group style={{ flex: 1 }}>
                 <Checkbox value="高危">高危</Checkbox>
                 <Checkbox value="中危">中危</Checkbox>
@@ -698,7 +712,10 @@ const AttackPolicyRules: React.FC = () => {
             rules={[{ required: true, message: '请选择处置动作' }]}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <span style={{ minWidth: '100px' }}>处置动作</span>
+              <span style={{ minWidth: '100px' }}>
+                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                处置动作
+              </span>
               <Radio.Group style={{ flex: 1 }}>
                 <Radio value="阻断">阻断</Radio>
                 <Radio value="监控">监控</Radio>
@@ -742,22 +759,6 @@ const AttackPolicyRules: React.FC = () => {
             </div>
           </Form.Item>
         </Form>
-
-        <div style={{ display: 'flex', gap: '8px', marginTop: '24px' }}>
-          <Button
-            style={{ flex: 1 }}
-            onClick={handleCancel}
-          >
-            取消
-          </Button>
-          <Button
-            type="primary"
-            style={{ flex: 1 }}
-            onClick={handleOk}
-          >
-            确定
-          </Button>
-        </div>
       </Drawer>
     </Card>
   );

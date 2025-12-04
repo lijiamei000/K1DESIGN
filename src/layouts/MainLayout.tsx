@@ -19,9 +19,13 @@ import {
     DeleteOutlined,
     CloudUploadOutlined,
     BugOutlined,
+    RadarChartOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelRangePicker from '@/components/LabelRangePicker';
+import AuthSimulationDrawer from '@/components/AuthSimulationDrawer';
+import AuthTriggerButton from '@/components/AuthTriggerButton';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 const { Header, Sider } = Layout;
 
@@ -34,6 +38,7 @@ const MainLayout = () => {
         token: { colorBgContainer },
     } = theme.useToken();
     const [autoRefresh, setAutoRefresh] = useState(false);
+    const { selectedPermissions } = useAuthSimulation();
 
     // 消息通知相关状态
     const [_hasNotification, setHasNotification] = useState(true);
@@ -234,241 +239,236 @@ const MainLayout = () => {
         setHasNotification(false);
     };
 
-    const menuItems = [
-        {
-            key: 'home',
-            icon: <HomeOutlined />,
-            label: '首页',
-        },
-        {
-            key: 'dashboard',
-            icon: <DashboardOutlined />,
-            label: '仪表盘',
-        },
-        {
-            key: 'attack-monitor',
-            icon: <AlertOutlined />,
-            label: '攻击监测告警',
-            children: [
-                {
-                    key: 'attack-logs',
-                    label: '攻击监测日志',
-                },
-                {
-                    key: 'attack-ip-analysis',
-                    label: '攻击IP分析',
-                },
-                {
-                    key: 'attacked-ip-analysis',
-                    label: '被攻击IP分析',
-                },
-            ],
-        },
-        {
-            key: 'external-monitor',
-            icon: <GlobalOutlined />,
-            label: '外联检测告警',
-            children: [
-                {
-                    key: 'external-logs',
-                    label: '外联检测日志',
-                },
-                {
-                    key: 'controlled-host',
-                    label: '受控主机分析',
-                },
-                {
-                    key: 'external-target',
-                    label: '外联目标分析',
-                },
-            ],
-        },
-        {
-            key: 'threat-intelligence',
-            icon: <InfoCircleOutlined />,
-            label: '威胁情报',
-            children: [
-                {
-                    key: 'threat-intelligence-trace',
-                    label: '威胁情报溯源',
-                },
-                {
-                    key: 'public-intelligence',
-                    label: '公有情报源管理',
-                },
-                {
-                    key: 'private-intelligence',
-                    label: '私有情报源管理',
-                },
-                {
-                    key: 'cloud-intelligence-config',
-                    label: '云端情报订阅',
-                },
-                {
-                    key: 'false-positive',
-                    label: '误报反馈',
-                },
-            ],
-        },
-        {
-            key: 'weak-password',
-            icon: <KeyOutlined />,
-            label: '弱口令登录告警',
-        },
-        // {
-        //     key: 'anti-mapping',
-        //     icon: <RadarChartOutlined />,
-        //     label: '反测绘监测告警',
-        //     children: [
-        //         {
-        //             key: 'anti-mapping-logs',
-        //             label: '反测绘日志',
-        //         },
-        //         {
-        //             key: 'anti-mapping-sources',
-        //             label: '测绘源分析',
-        //         },
-        //         {
-        //             key: 'anti-mapping-assets',
-        //             label: '测绘资产分析',
-        //         },
-        //     ],
-        // },
-        // {
-        //     key: 'outbound-traffic',
-        //     icon: <CloudUploadOutlined />,
-        //     label: '出境流量告警',
-        //     children: [
-        //         {
-        //             key: 'outbound-logs',
-        //             label: '出境流量日志',
-        //         },
-        //     ],
-        // },
-        {
-            key: 'app-stealth',
-            icon: <EyeInvisibleOutlined />,
-            label: '应用隐身',
-            children: [
-                {
-                    key: 'app-stealth-logs',
-                    label: '应用隐身日志',
-                },
-                {
-                    key: 'app-stealth-config',
-                    label: '应用隐身配置',
-                },
-                {
-                    key: 'pass-list',
-                    label: '通过列表',
-                },
-            ],
-        },
-        {
-            key: 'policy',
-            icon: <SettingOutlined />,
-            label: '策略配置',
-            children: [
-                {
-                    key: 'attack-policy',
-                    label: '攻击监测策略',
-                },
-                {
-                    key: 'external-policy',
-                    label: '外联检测策略',
-                },
-                {
-                    key: 'password-policy',
-                    label: '弱口令登录策略',
-                },
-                {
-                    key: 'ip-access-control',
-                    label: 'IP访问控制',
-                },
-                {
-                    key: 'black-white-list',
-                    label: '黑白名单',
-                },
-                // {
-                //     key: 'anti-mapping-strategy',
-                //     label: '反测绘监测策略',
-                // },
-                // {
-                //     key: 'outbound-strategy',
-                //     label: '出境流量策略',
-                // },
-            ],
-        },
-        {
-            key: 'reports',
-            icon: <FileOutlined />,
-            label: '报表导出',
-        },
-        {
-            key: 'audit-logs',
-            icon: <InfoCircleOutlined />,
-            label: '审计日志',
-        },
-        {
-            key: 'system',
-            icon: <ToolOutlined />,
-            label: '系统管理',
-            children: [
-                {
-                    key: 'asset-management',
-                    label: '防护资产管理',
-                },
-                {
-                    key: 'system-config',
-                    label: '系统配置',
-                },
-                {
-                    key: 'system-status',
-                    label: '系统状态',
-                },
-                {
-                    key: 'network-config',
-                    label: '网络配置',
-                },
-                {
-                    key: 'v01-config',
-                    label: 'V01联动配置',
-                },
-                {
-                    key: 'license',
-                    label: '许可授权',
-                },
-                {
-                    key: 'syslog-config',
-                    label: '日志外发配置',
-                },
-                {
-                    key: 'upgrade-management',
-                    label: '升级管理',
-                },
-                {
-                    key: 'backup',
-                    label: '备份及回退',
-                },
-                {
-                    key: 'system-operation',
-                    label: '系统操作',
-                },
-                {
-                    key: 'maintenance-tools',
-                    label: '运维工具',
-                },
-                {
-                    key: 'central-management',
-                    label: '集中管理配置',
-                },
-                {
-                    key: 'about',
-                    label: '关于我们',
-                },
-            ],
-        },
-    ];
+    // 使用 useMemo 根据权限动态生成菜单
+    const menuItems = useMemo(() => {
+        const allItems = [
+            {
+                key: 'home',
+                icon: <HomeOutlined />,
+                label: '首页',
+            },
+            {
+                key: 'dashboard',
+                icon: <DashboardOutlined />,
+                label: '仪表盘',
+            },
+            {
+                key: 'attack-monitor',
+                icon: <AlertOutlined />,
+                label: '攻击监测告警',
+                children: [
+                    {
+                        key: 'attack-logs',
+                        label: '攻击监测日志',
+                    },
+                    {
+                        key: 'attack-ip-analysis',
+                        label: '攻击IP分析',
+                    },
+                    {
+                        key: 'attacked-ip-analysis',
+                        label: '被攻击IP分析',
+                    },
+                ],
+            },
+            {
+                key: 'external-monitor',
+                icon: <GlobalOutlined />,
+                label: '外联检测告警',
+                children: [
+                    {
+                        key: 'external-logs',
+                        label: '外联检测日志',
+                    },
+                    {
+                        key: 'controlled-host',
+                        label: '受控主机分析',
+                    },
+                    {
+                        key: 'external-target',
+                        label: '外联目标分析',
+                    },
+                ],
+            },
+            {
+                key: 'threat-intelligence',
+                icon: <InfoCircleOutlined />,
+                label: '威胁情报',
+                children: [
+                    {
+                        key: 'threat-intelligence-trace',
+                        label: '威胁情报溯源',
+                    },
+                    {
+                        key: 'public-intelligence',
+                        label: '公有情报源管理',
+                    },
+                    {
+                        key: 'private-intelligence',
+                        label: '私有情报源管理',
+                    },
+                    {
+                        key: 'cloud-intelligence-config',
+                        label: '云端情报订阅',
+                    },
+                    {
+                        key: 'false-positive',
+                        label: '误报反馈',
+                    },
+                ],
+            },
+            // 弱口令登录告警 - 根据权限控制
+            ...(selectedPermissions.includes('weak_password_alert') ? [{
+                key: 'weak-password',
+                icon: <KeyOutlined />,
+                label: '弱口令登录告警',
+            }] : []),
+            // 反测绘监测告警 - 根据权限控制
+            ...(selectedPermissions.includes('anti_mapping') ? [{
+                key: 'anti-mapping',
+                icon: <RadarChartOutlined />,
+                label: '反测绘监测告警',
+                children: [
+                    {
+                        key: 'anti-mapping-logs',
+                        label: '反测绘日志',
+                    },
+                    {
+                        key: 'anti-mapping-sources',
+                        label: '测绘源分析',
+                    },
+                    {
+                        key: 'anti-mapping-assets',
+                        label: '测绘资产分析',
+                    },
+                ],
+            }] : []),
+            // 应用隐身 - 根据权限控制
+            ...(selectedPermissions.includes('app_stealth') ? [{
+                key: 'app-stealth',
+                icon: <EyeInvisibleOutlined />,
+                label: '应用隐身',
+                children: [
+                    {
+                        key: 'app-stealth-logs',
+                        label: '应用隐身日志',
+                    },
+                    {
+                        key: 'app-stealth-config',
+                        label: '应用隐身配置',
+                    },
+                    {
+                        key: 'pass-list',
+                        label: '通过列表',
+                    },
+                ],
+            }] : []),
+            {
+                key: 'policy',
+                icon: <SettingOutlined />,
+                label: '策略配置',
+                children: [
+                    {
+                        key: 'attack-policy',
+                        label: '攻击监测策略',
+                    },
+                    {
+                        key: 'external-policy',
+                        label: '外联检测策略',
+                    },
+                    {
+                        key: 'password-policy',
+                        label: '弱口令登录策略',
+                    },
+                    // IP访问控制 - 根据权限控制
+                    ...(selectedPermissions.includes('ip_access_control') ? [{
+                        key: 'ip-access-control',
+                        label: 'IP访问控制',
+                    }] : []),
+                    {
+                        key: 'black-white-list',
+                        label: '黑白名单',
+                    },
+                    // 反测绘策略 - 根据权限控制
+                    ...(selectedPermissions.includes('anti_mapping') ? [{
+                        key: 'anti-mapping-strategy',
+                        label: '反测绘监测策略',
+                    }] : []),
+                ],
+            },
+            {
+                key: 'reports',
+                icon: <FileOutlined />,
+                label: '报表导出',
+            },
+            {
+                key: 'audit-logs',
+                icon: <InfoCircleOutlined />,
+                label: '审计日志',
+            },
+            {
+                key: 'system',
+                icon: <ToolOutlined />,
+                label: '系统管理',
+                children: [
+                    {
+                        key: 'asset-management',
+                        label: '防护资产管理',
+                    },
+                    {
+                        key: 'system-config',
+                        label: '系统配置',
+                    },
+                    {
+                        key: 'system-status',
+                        label: '系统状态',
+                    },
+                    {
+                        key: 'network-config',
+                        label: '网络配置',
+                    },
+                    {
+                        key: 'v01-config',
+                        label: 'V01联动配置',
+                    },
+                    {
+                        key: 'license',
+                        label: '许可授权',
+                    },
+                    {
+                        key: 'syslog-config',
+                        label: '日志外发配置',
+                    },
+                    {
+                        key: 'upgrade-management',
+                        label: '升级管理',
+                    },
+                    {
+                        key: 'backup',
+                        label: '备份及回退',
+                    },
+                    {
+                        key: 'system-operation',
+                        label: '系统操作',
+                    },
+                    {
+                        key: 'maintenance-tools',
+                        label: '运维工具',
+                    },
+                    {
+                        key: 'central-management',
+                        label: '集中管理配置',
+                    },
+                    {
+                        key: 'about',
+                        label: '关于我们',
+                    },
+                ],
+            },
+        ];
+
+        return allItems;
+    }, [selectedPermissions]);
 
     const userMenuItems = [
         {
@@ -843,6 +843,9 @@ const MainLayout = () => {
                     </div>
                 </Layout>
             </Layout>
+            {/* 全局授权模拟组件 */}
+            <AuthTriggerButton />
+            <AuthSimulationDrawer />
         </Layout >
     );
 };

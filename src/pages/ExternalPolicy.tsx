@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form, Tag, Upload, Checkbox, Drawer } from 'antd';
+import { Card, Table, Button, Space, Switch, Row, Col, message, Modal, Form, Tag, Upload, Checkbox, Drawer, Radio, Typography, Divider } from 'antd';
 import { ExclamationCircleOutlined, PlusOutlined, DeleteOutlined, ReloadOutlined, SearchOutlined, ExportOutlined, ImportOutlined, UploadOutlined } from '@ant-design/icons';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
@@ -12,9 +12,11 @@ interface PolicyData {
     policyName: string;
     assetGroup: string;
     intelligenceSource: string[];
-    industrySettings: string[]; // 情报行业设置
+    intelligenceVendor: string[]; // 情报厂商
     intelligenceTypeSettings: string[]; // 情报类型设置
     assetTypeSettings: string[]; // 情报资产类型
+    threatLevel: string[]; // 威胁等级
+    confidenceLevel: string[]; // 置信度
     action: string;
     description: string;
     status: boolean;
@@ -51,18 +53,6 @@ const intelSourceOptions = [
     { label: '自定义外联IP', value: 'custom_ip' },
 ];
 
-// 情报行业设置选项
-const industryOptions = [
-    { label: '金融', value: 'finance' },
-    { label: '互联网', value: 'internet' },
-    { label: '制造业', value: 'manufacturing' },
-    { label: '医疗', value: 'healthcare' },
-    { label: '教育', value: 'education' },
-    { label: '政府', value: 'government' },
-    { label: '能源', value: 'energy' },
-    { label: '零售', value: 'retail' },
-];
-
 // 情报类型设置选项
 const intelligenceTypeOptions = [
     { label: '恶意软件', value: 'malware' },
@@ -87,6 +77,23 @@ const assetTypeOptions = [
     { label: 'IoT设备', value: 'iot' },
 ];
 
+// 置信度选项
+const confidenceLevelOptions = [
+    { label: '高', value: 'high' },
+    { label: '低', value: 'low' },
+];
+
+// 情报厂商选项
+const intelligenceVendorOptions = [
+    { label: '奇安信', value: 'qianxin' },
+    { label: '腾讯', value: 'tencent' },
+    { label: '360', value: '360' },
+    { label: '华为', value: 'huawei' },
+    { label: '阿里云', value: 'aliyun' },
+    { label: '绿盟', value: 'nsfocus' },
+    { label: '知道创宇', value: 'knownsec' },
+];
+
 const ExternalPolicy: React.FC = () => {
     const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
     const [selectedUrlRowKeys, setSelectedUrlRowKeys] = useState<React.Key[]>([]);
@@ -99,9 +106,11 @@ const ExternalPolicy: React.FC = () => {
             policyName: '默认外联检测策略',
             assetGroup: '所有资产',
             intelligenceSource: ['public'],
-            industrySettings: industryOptions.map(opt => opt.value),
+            intelligenceVendor: intelligenceVendorOptions.map(opt => opt.value),
             intelligenceTypeSettings: intelligenceTypeOptions.map(opt => opt.value),
             assetTypeSettings: assetTypeOptions.map(opt => opt.value),
+            threatLevel: ['高危', '中危', '低危'],
+            confidenceLevel: ['高', '低'],
             action: '阻断',
             description: '系统默认的外联检测策略',
             status: true,
@@ -202,10 +211,12 @@ const ExternalPolicy: React.FC = () => {
             policyName: record.policyName,
             assetGroup: assetGroupOptions.find(option => option.label === record.assetGroup)?.value,
             intelligenceSource: record.intelligenceSource,
-            industrySettings: record.industrySettings,
+            intelligenceVendor: record.intelligenceVendor,
             intelligenceTypeSettings: record.intelligenceTypeSettings,
             assetTypeSettings: record.assetTypeSettings,
-            action: actionOptions.find(option => option.label === record.action)?.value,
+            threatLevel: record.threatLevel,
+            confidenceLevel: record.confidenceLevel,
+            action: record.action,
             description: record.description,
         });
         setIsModalVisible(true);
@@ -234,7 +245,6 @@ const ExternalPolicy: React.FC = () => {
 
     const handleAdd = (values: any) => {
         const assetGroupLabel = assetGroupOptions.find(option => option.value === values.assetGroup)?.label || '';
-        const actionLabel = actionOptions.find(option => option.value === values.action)?.label || '';
 
         if (editingPolicy) {
             const newData = policyData.map(item => {
@@ -244,10 +254,12 @@ const ExternalPolicy: React.FC = () => {
                         policyName: values.policyName,
                         assetGroup: assetGroupLabel,
                         intelligenceSource: values.intelligenceSource,
-                        industrySettings: values.industrySettings || [],
+                        intelligenceVendor: values.intelligenceVendor || [],
                         intelligenceTypeSettings: values.intelligenceTypeSettings || [],
                         assetTypeSettings: values.assetTypeSettings || [],
-                        action: actionLabel,
+                        threatLevel: values.threatLevel || [],
+                        confidenceLevel: values.confidenceLevel || [],
+                        action: values.action,
                         description: values.description || '',
                     };
                 }
@@ -260,10 +272,12 @@ const ExternalPolicy: React.FC = () => {
                 policyName: values.policyName,
                 assetGroup: assetGroupLabel,
                 intelligenceSource: values.intelligenceSource,
-                industrySettings: values.industrySettings || [],
+                intelligenceVendor: values.intelligenceVendor || [],
                 intelligenceTypeSettings: values.intelligenceTypeSettings || [],
                 assetTypeSettings: values.assetTypeSettings || [],
-                action: actionLabel,
+                threatLevel: values.threatLevel || [],
+                confidenceLevel: values.confidenceLevel || [],
+                action: values.action,
                 description: values.description || '',
             };
             newPolicy.key = (policyData.length + 1).toString();
@@ -283,15 +297,10 @@ const ExternalPolicy: React.FC = () => {
         { label: '生产服务器组', value: 'prod' },
     ];
 
-    const actionOptions = [
-        { label: '阻断', value: 'block' },
-        { label: '监控', value: 'monitor' },
-    ];
-
     const policyColumns = [
         { title: '策略名称', dataIndex: 'policyName', key: 'policyName' },
         {
-            title: '资产分组',
+            title: '防护资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
         },
@@ -308,7 +317,7 @@ const ExternalPolicy: React.FC = () => {
             }
         },
         { title: '处理动作', dataIndex: 'action', key: 'action' },
-        { title: '备注', dataIndex: 'description', key: 'description' },
+        { title: '描述', dataIndex: 'description', key: 'description' },
         { title: '状态', dataIndex: 'status', key: 'status', render: (status: boolean, record: PolicyData) => (<Switch checked={status} onChange={(checked) => handleStatusChange(checked, record)} />) },
         { title: '操作', key: 'action', width: 150, render: (_: any, record: PolicyData) => (<Space><Button type="link" onClick={() => showEditModal(record)}>编辑</Button><Button type="link" danger onClick={() => handleDelete(record)}>删除</Button></Space>) },
     ];
@@ -909,53 +918,152 @@ const ExternalPolicy: React.FC = () => {
                     layout="vertical"
                     onFinish={handleAdd}
                 >
-                    <Form.Item name="policyName" rules={[{ required: true, message: '请输入策略名称' }]}>
-                        <LabelInput label="策略名称" required placeholder="请输入策略名称" />
+                    {/* 第一组：基本信息 */}
+                    <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>基本信息</Typography.Title>
+
+                    <Form.Item
+                        name="policyName"
+                        rules={[{ required: true, message: '请输入策略名称' }]}
+                    >
+                        <LabelInput
+                            label="策略名称"
+                            labelWidth={100}
+                            required
+                            placeholder="请输入策略名称"
+                        />
                     </Form.Item>
-                    <Form.Item name="assetGroup" rules={[{ required: true, message: '请选择资产分组' }]}>
-                        <LabelSelect label="资产分组" required placeholder="请选择资产分组" options={assetGroupOptions} />
+
+                    <Form.Item
+                        name="assetGroup"
+                        rules={[{ required: true, message: '请选择防护资产组' }]}
+                    >
+                        <LabelSelect
+                            label="防护资产组"
+                            labelWidth={100}
+                            required
+                            placeholder="请选择防护资产组"
+                            options={assetGroupOptions}
+                        />
                     </Form.Item>
-                    <Form.Item name="intelligenceSource" rules={[{ required: true, message: '请选择情报源' }]}>
+
+                    <Form.Item name="description">
+                        <LabelInput
+                            label="描述"
+                            labelWidth={100}
+                            placeholder="请输入描述信息"
+                        />
+                    </Form.Item>
+
+                    <Divider style={{ margin: '24px 0' }} />
+
+                    {/* 第二组：情报匹配 */}
+                    <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>情报匹配</Typography.Title>
+
+                    <Form.Item
+                        name="intelligenceSource"
+                        rules={[{ required: true, message: '请选择情报源' }]}
+                    >
                         <LabelSelect
                             label="情报源"
-                            required
+                            labelWidth={100}
                             mode="multiple"
+                            required
                             placeholder="请选择情报源"
                             options={intelSourceOptions}
                         />
                     </Form.Item>
-                    <Form.Item name="intelligenceTypeSettings" rules={[{ required: true, message: '请选择威胁类型' }]} initialValue={intelligenceTypeOptions.map(opt => opt.value)}>
+
+                    <Form.Item
+                        name="intelligenceVendor"
+                        rules={[{ required: true, message: '请选择情报厂商' }]}
+                        initialValue={intelligenceVendorOptions.map(opt => opt.value)}
+                    >
+                        <LabelSelect
+                            label="情报厂商"
+                            labelWidth={100}
+                            mode="multiple"
+                            required
+                            placeholder="请选择情报厂商"
+                            options={intelligenceVendorOptions}
+                        />
+                    </Form.Item>
+
+                    <Form.Item
+                        name="intelligenceTypeSettings"
+                        rules={[{ required: true, message: '请选择威胁类型' }]}
+                        initialValue={intelligenceTypeOptions.map(opt => opt.value)}
+                    >
                         <LabelSelect
                             label="威胁类型"
-                            required
+                            labelWidth={100}
                             mode="multiple"
+                            required
                             placeholder="请选择威胁类型"
                             options={intelligenceTypeOptions}
                         />
                     </Form.Item>
-                    <Form.Item name="threatLevel" rules={[{ required: true, message: '请选择威胁等级' }]} initialValue={['high', 'medium', 'low']}>
+
+                    <Form.Item
+                        name="assetTypeSettings"
+                        rules={[{ required: true, message: '请选择情报资产类型' }]}
+                        initialValue={assetTypeOptions.map(opt => opt.value)}
+                    >
                         <LabelSelect
-                            label="威胁等级"
-                            required
+                            label="情报资产类型"
+                            labelWidth={100}
                             mode="multiple"
-                            placeholder="请选择威胁等级"
-                            options={[
-                                { label: '高危', value: 'high' },
-                                { label: '中危', value: 'medium' },
-                                { label: '低危', value: 'low' }
-                            ]}
-                        />
-                    </Form.Item>
-                    <Form.Item name="action" rules={[{ required: true, message: '请选择处理动作' }]}>
-                        <LabelSelect
-                            label="处理动作"
                             required
-                            placeholder="请选择处理动作"
-                            options={actionOptions}
+                            placeholder="请选择情报资产类型"
+                            options={assetTypeOptions}
                         />
                     </Form.Item>
-                    <Form.Item name="description">
-                        <LabelTextArea label="备注" placeholder="请输入备注信息" autoSize={{ minRows: 2, maxRows: 6 }} />
+
+                    <Form.Item name="threatLevel" rules={[{ required: true, message: '请选择情报威胁等级' }]}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                            <span style={{ minWidth: '100px' }}>
+                                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                                情报威胁等级
+                            </span>
+                            <Checkbox.Group style={{ flex: 1 }}>
+                                <Checkbox value="高危">高危</Checkbox>
+                                <Checkbox value="中危">中危</Checkbox>
+                                <Checkbox value="低危">低危</Checkbox>
+                            </Checkbox.Group>
+                        </div>
+                    </Form.Item>
+
+                    <Form.Item name="confidenceLevel" rules={[{ required: true, message: '请选择置信度' }]}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                            <span style={{ minWidth: '100px' }}>
+                                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                                置信度
+                            </span>
+                            <Checkbox.Group style={{ flex: 1 }}>
+                                <Checkbox value="高">高</Checkbox>
+                                <Checkbox value="低">低</Checkbox>
+                            </Checkbox.Group>
+                        </div>
+                    </Form.Item>
+
+                    <Divider style={{ margin: '24px 0' }} />
+
+                    {/* 第三组：处置配置 */}
+                    <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>处置配置</Typography.Title>
+
+                    <Form.Item
+                        name="action"
+                        rules={[{ required: true, message: '请选择处置动作' }]}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                            <span style={{ minWidth: '100px' }}>
+                                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                                处置动作
+                            </span>
+                            <Radio.Group style={{ flex: 1 }}>
+                                <Radio value="阻断">阻断</Radio>
+                                <Radio value="监控">监控</Radio>
+                            </Radio.Group>
+                        </div>
                     </Form.Item>
                 </Form>
             </Drawer>
