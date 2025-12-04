@@ -2,6 +2,7 @@ import React from 'react';
 import { Card, Form, Switch, Divider, Space, Button, Radio, Input, Collapse, Checkbox, Row, Col, Tooltip } from 'antd';
 import { QuestionCircleOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import LabelInput from '@/components/LabelInput';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 const CustomStyle = () => (
     <style>
@@ -25,6 +26,9 @@ const CustomStyle = () => (
 const SyslogConfig: React.FC = () => {
     // 创建表单实例
     const [form] = Form.useForm();
+
+    // 获取授权模拟状态
+    const { selectedPermissions } = useAuthSimulation();
 
     // 修改初始状态为全部选中
     const [panelModes, setPanelModes] = React.useState<Record<string, boolean>>({
@@ -93,7 +97,7 @@ const SyslogConfig: React.FC = () => {
     // 修改函数签名
     const getAllOptionsForField = (fieldName: FieldName) => {
         // 定义每个字段的所有可选值
-        const optionsMap = {
+        const baseOptionsMap = {
             'attack_threatLevel': ['high', 'medium', 'low'],
             'attack_actions': ['block', 'monitor'],
             'attack_threatTypes': [
@@ -111,7 +115,7 @@ const SyslogConfig: React.FC = () => {
                 'hackerToolFeature', 'hostCompromise', 'abnormalConnection',
                 'zeroDay', 'httpRequestSmuggling', 'cryptojacking',
                 'sessionHijacking', 'appLayerDos', 'networkLayerDos',
-                'tempEmailComm'
+                'tempEmailComm', 'ipBlacklist', 'urlBlacklist'
             ],
             'external_actions': ['block', 'monitor'],
             'external_hitTypes': ['ipIntel', 'urlIntel', 'domainIntel'],
@@ -121,7 +125,15 @@ const SyslogConfig: React.FC = () => {
             'mapping_severityLevels': ['high', 'medium', 'low'],
             'weakPassword_actions': ['pass']
         };
-        return optionsMap[fieldName] || [];
+
+        let options = baseOptionsMap[fieldName] || [];
+
+        // 对于 attack_threatTypes，根据权限动态添加选项
+        if (fieldName === 'attack_threatTypes' && selectedPermissions.includes('ip_access_control')) {
+            options = [...options, 'ipAccessControl'];
+        }
+
+        return options;
     };
 
     /**
@@ -526,6 +538,13 @@ const SyslogConfig: React.FC = () => {
                                                 <Col span={4}><Checkbox value="appLayerDos">应用层拒绝服务攻击</Checkbox></Col>
                                                 <Col span={4}><Checkbox value="networkLayerDos">网络层拒绝服务攻击</Checkbox></Col>
                                                 <Col span={4}><Checkbox value="tempEmailComm">临时Email邮箱通信</Checkbox></Col>
+                                                {/* IP访问控制 - 根据权限控制 */}
+                                                {selectedPermissions.includes('ip_access_control') && (
+                                                    <Col span={4}><Checkbox value="ipAccessControl">IP访问控制</Checkbox></Col>
+                                                )}
+                                                {/* IP黑名单和URL黑名单 - 不受权限控制 */}
+                                                <Col span={4}><Checkbox value="ipBlacklist">IP黑名单</Checkbox></Col>
+                                                <Col span={4}><Checkbox value="urlBlacklist">URL黑名单</Checkbox></Col>
                                             </Row>
                                         </Checkbox.Group>
                                     </Form.Item>
@@ -543,7 +562,7 @@ const SyslogConfig: React.FC = () => {
                                     padding: '4px 0'
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span>外来检测日志</span>
+                                        <span>外联检测日志</span>
                                         <Tooltip title="是否传输外联检测日志作为syslog，可以根据条件进行选择">
                                             <QuestionCircleOutlined style={{ color: '#999' }} />
                                         </Tooltip>
@@ -587,7 +606,8 @@ const SyslogConfig: React.FC = () => {
                                 </>
                             )
                         },
-                        {
+                        // Panel 3: 应用隐身日志 - 根据权限控制
+                        ...(selectedPermissions.includes('app_stealth') ? [{
                             key: '3',
                             label: (
                                 <div style={{
@@ -641,8 +661,9 @@ const SyslogConfig: React.FC = () => {
                                     </Form.Item>
                                 </>
                             )
-                        },
-                        {
+                        }] : []),
+                        // Panel 4: 反测绘日志 - 根据权限控制
+                        ...(selectedPermissions.includes('anti_mapping') ? [{
                             key: '4',
                             label: (
                                 <div style={{
@@ -653,7 +674,7 @@ const SyslogConfig: React.FC = () => {
                                     padding: '4px 0'
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span>反测绘日志</span>
+                                        <span>反测绘监测日志</span>
                                         <Tooltip title="是否传输反测绘日志作为syslog，可以根据条件进行选择">
                                             <QuestionCircleOutlined style={{ color: '#999' }} />
                                         </Tooltip>
@@ -696,8 +717,9 @@ const SyslogConfig: React.FC = () => {
                                     </Form.Item>
                                 </>
                             )
-                        },
-                        {
+                        }] : []),
+                        // Panel 5: 弱口令登录日志 - 根据权限控制
+                        ...(selectedPermissions.includes('weak_password_alert') ? [{
                             key: '5',
                             label: (
                                 <div style={{
@@ -735,7 +757,7 @@ const SyslogConfig: React.FC = () => {
                                     </Checkbox.Group>
                                 </Form.Item>
                             )
-                        }
+                        }] : [])
                     ]}
                 />
 

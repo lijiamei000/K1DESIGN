@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, Table, Button, Space, Progress, message, Popconfirm, Row, Col, Switch, Form, Modal, Radio, Alert } from 'antd';
 import type { TableColumnsType } from 'antd';
 import dayjs from 'dayjs';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
 import LabelRangePicker from '@/components/LabelRangePicker';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 import {
     SearchOutlined,
     ReloadOutlined,
@@ -176,6 +177,28 @@ const Reports: React.FC = () => {
     const [isConfigModalVisible, setIsConfigModalVisible] = useState(false);
     const [configForm] = Form.useForm();
     const [editingConfig, setEditingConfig] = useState<ReportConfig | null>(null);
+
+    // 获取授权模拟状态
+    const { selectedPermissions } = useAuthSimulation();
+
+    // 根据权限动态生成告警模块选项
+    const alertModuleOptions = useMemo(() => {
+        const baseOptions = [
+            { label: '攻击监测告警', value: '攻击监测告警' },
+            { label: '外联检测告警', value: '外联检测告警' },
+        ];
+
+        // 根据权限添加选项
+        if (selectedPermissions.includes('weak_password_alert')) {
+            baseOptions.push({ label: '弱口令登录告警', value: '弱口令登录告警' });
+        }
+
+        if (selectedPermissions.includes('anti_mapping')) {
+            baseOptions.push({ label: '反测绘告警', value: '反测绘告警' });
+        }
+
+        return baseOptions;
+    }, [selectedPermissions]);
 
     const handleDownload = (record: ReportRecord) => {
         if (record.progress === 100) {
@@ -433,12 +456,7 @@ const Reports: React.FC = () => {
                                     allowClear
                                     mode="multiple"
                                     placeholder="请选择告警模块"
-                                    options={[
-                                        { label: '攻击监测告警', value: '攻击监测告警' },
-                                        { label: '外联检测告警', value: '外联检测告警' },
-                                        { label: '弱口令登录告警', value: '弱口令登录告警' },
-                                        { label: '反测绘告警', value: '反测绘告警' }
-                                    ]}
+                                    options={alertModuleOptions}
                                 />
                             </Form.Item>
                         </Col>
@@ -661,12 +679,7 @@ const Reports: React.FC = () => {
                             allowClear
                             required
                             placeholder="请选择告警模块"
-                            options={[
-                                { label: '攻击监测告警', value: '攻击监测告警' },
-                                { label: '外联检测告警', value: '外联检测告警' },
-                                { label: '弱口令登录告警', value: '弱口令登录告警' },
-                                { label: '反测绘告警', value: '反测绘告警' },
-                            ]}
+                            options={alertModuleOptions}
                         />
                     </Form.Item>
 
@@ -756,12 +769,7 @@ const Reports: React.FC = () => {
                             mode="multiple"
                             placeholder="请选择告警模块"
                             required
-                            options={[
-                                { label: '攻击监测告警', value: '攻击监测告警' },
-                                { label: '外联检测告警', value: '外联检测告警' },
-                                { label: '弱口令登录告警', value: '弱口令登录告警' },
-                                { label: '反测绘告警', value: '反测绘告警' },
-                            ]}
+                            options={alertModuleOptions}
                         />
                     </Form.Item>
 

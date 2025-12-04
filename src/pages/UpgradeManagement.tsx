@@ -1,25 +1,38 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Card, Row, Col, Space, Tag, Button, Progress, Modal, Divider, Switch, Select, TimePicker, Tooltip, Upload, message, Input, Form, Checkbox, Spin } from 'antd';
 import { DeleteOutlined, PauseCircleOutlined, PlayCircleOutlined, ExclamationCircleOutlined, UploadOutlined, SettingOutlined, CheckCircleOutlined, SyncOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
 import dayjs from 'dayjs';
 import LabelInput from '../components/LabelInput';
 import LabelSelect from '../components/LabelSelect';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 const UpgradeManagement: React.FC = () => {
     const location = useLocation();
     const [activeTabKey, setActiveTabKey] = useState<string>('system');
 
-    const tabList = [
-        {
-            key: 'system',
-            tab: '系统升级',
-        },
-        {
-            key: 'rules',
-            tab: '规则库升级',
-        },
-    ];
+    // 获取授权模拟状态
+    const { selectedPermissions } = useAuthSimulation();
+
+    // 根据权限动态生成 tabList
+    const tabList = useMemo(() => {
+        const tabs = [
+            {
+                key: 'system',
+                tab: '系统升级',
+            },
+        ];
+
+        // 根据权限添加规则库升级 tab
+        if (selectedPermissions.includes('rule_detection')) {
+            tabs.push({
+                key: 'rules',
+                tab: '规则库升级',
+            });
+        }
+
+        return tabs;
+    }, [selectedPermissions]);
 
     // 根据路由 state 设置初始 tab
     useEffect(() => {
@@ -1166,9 +1179,9 @@ const UpgradeManagement: React.FC = () => {
                     container-type: inline-size;
                 }
             `}</style>
-            {/* 上部分三等分区域 */}
+            {/* 上部分区域 - 根据权限动态调整布局 */}
             <Row gutter={24} style={{ marginBottom: '24px' }}>
-                <Col span={12}>
+                <Col span={selectedPermissions.includes('rule_detection') ? 12 : 24}>
                     <Card className="upgrade-card-wrapper">
                         <div className="upgrade-card-content">
                             <h3>系统版本</h3>
@@ -1185,23 +1198,26 @@ const UpgradeManagement: React.FC = () => {
                         </div>
                     </Card>
                 </Col>
-                <Col span={12}>
-                    <Card className="upgrade-card-wrapper">
-                        <div className="upgrade-card-content">
-                            <h3>规则库版本</h3>
-                            <div className="upgrade-card-data-group">
-                                <div className="upgrade-card-data-item">
-                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>规则库版本号：</span>
-                                    <Tag color="blue">9.270</Tag>
-                                </div>
-                                <div className="upgrade-card-data-item">
-                                    <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
-                                    <Tag color="error">未启用</Tag>
+                {/* 规则库版本卡片 - 根据权限控制 */}
+                {selectedPermissions.includes('rule_detection') && (
+                    <Col span={12}>
+                        <Card className="upgrade-card-wrapper">
+                            <div className="upgrade-card-content">
+                                <h3>规则库版本</h3>
+                                <div className="upgrade-card-data-group">
+                                    <div className="upgrade-card-data-item">
+                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>规则库版本号：</span>
+                                        <Tag color="blue">9.270</Tag>
+                                    </div>
+                                    <div className="upgrade-card-data-item">
+                                        <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>自动升级：</span>
+                                        <Tag color="error">未启用</Tag>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </Card>
-                </Col>
+                        </Card>
+                    </Col>
+                )}
             </Row>
 
             {/* 下部分Tab卡片区域 */}

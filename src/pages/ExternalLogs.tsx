@@ -9,6 +9,7 @@ import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
 import { useNavigate } from 'react-router-dom';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 // 2. 类型定义
 // 定义筛选条件的类型
@@ -434,6 +435,7 @@ const FILTER_OPTIONS = {
 // 5. 组件定义
 const ExternalLogs: React.FC = () => {
     const navigate = useNavigate();
+    const { selectedPermissions } = useAuthSimulation();
     // 状态定义
     const [selectedRows, setSelectedRows] = useState<any[]>([]);
     const [filterValues, setFilterValues] = useState<FilterValues>({});
@@ -1376,8 +1378,8 @@ const ExternalLogs: React.FC = () => {
                                             alignItems: 'center',
                                             justifyContent: 'center'
                                         }}>
-                                            {/* 云端命中时不显示取证标签 */}
-                                            {record.tag === 'KV联动' && record.intelHitSource !== '云端命中' && (
+                                            {/* 云端命中时不显示取证标签，需要KV联动权限 */}
+                                            {record.tag === 'KV联动' && record.intelHitSource !== '云端命中' && selectedPermissions.includes('kv_linkage') && (
                                                 <div style={{
                                                     position: 'absolute',
                                                     top: -16,
@@ -2362,8 +2364,8 @@ const ExternalLogs: React.FC = () => {
                                 </Space>
                             ),
                         },
-                        // 云端命中时不显示取证详情tab
-                        ...(selectedLog?.intelHitSource !== '云端命中' ? [{
+                        // 云端命中时不显示取证详情tab，需要KV联动权限
+                        ...(selectedLog?.intelHitSource !== '云端命中' && selectedPermissions.includes('kv_linkage') ? [{
                             key: 'evidenceDetail',
                             label: '取证详情',
                             children: (

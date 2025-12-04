@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
 import LabelCascader from '@/components/LabelCascader';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 import { LeftOutlined, PlusOutlined, DeleteOutlined, SwapRightOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 
 const { Title } = Typography;
@@ -28,6 +29,9 @@ const AttackPolicyRules: React.FC = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [editingRule, setEditingRule] = useState<PolicyRule | null>(null);
+
+  // 获取授权模拟状态
+  const { selectedPermissions } = useAuthSimulation();
 
   // IP所属级联数据
   const ipRegionOptions = [
@@ -687,12 +691,15 @@ const AttackPolicyRules: React.FC = () => {
           </Typography.Title>
 
           <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
-            <Form.Item name="ruleCalibration" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                <span style={{ minWidth: '100px' }}>规则校准</span>
-                <Switch />
-              </div>
-            </Form.Item>
+            {/* 规则校准 - 根据权限控制 */}
+            {selectedPermissions.includes('rule_detection') && (
+              <Form.Item name="ruleCalibration" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <span style={{ minWidth: '100px' }}>规则校准</span>
+                  <Switch />
+                </div>
+              </Form.Item>
+            )}
 
             <Form.Item name="semanticDetection" valuePropName="checked" style={{ flex: 1, marginBottom: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
