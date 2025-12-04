@@ -6,6 +6,7 @@ import LabelSelect from '@/components/LabelSelect';
 import LabelTextArea from '@/components/LabelTextArea';
 import LabelDatePicker from '@/components/LabelDatePicker';
 import dayjs from 'dayjs';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 interface PolicyData {
     key: string;
@@ -95,6 +96,7 @@ const intelligenceVendorOptions = [
 ];
 
 const ExternalPolicy: React.FC = () => {
+    const { selectedPermissions } = useAuthSimulation();
     const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
     const [selectedUrlRowKeys, setSelectedUrlRowKeys] = useState<React.Key[]>([]);
     const [selectedIpRowKeys, setSelectedIpRowKeys] = useState<React.Key[]>([]);
@@ -1060,7 +1062,10 @@ const ExternalPolicy: React.FC = () => {
                                 处置动作
                             </span>
                             <Radio.Group style={{ flex: 1 }}>
-                                <Radio value="阻断">阻断</Radio>
+                                {/* 阻断选项 - 根据权限控制 */}
+                                {selectedPermissions.includes('policy_control') && (
+                                    <Radio value="阻断">阻断</Radio>
+                                )}
                                 <Radio value="监控">监控</Radio>
                             </Radio.Group>
                         </div>

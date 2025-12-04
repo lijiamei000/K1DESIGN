@@ -11,7 +11,8 @@ export type PermissionType =
   | 'anti_mapping'         // 反测绘
   | 'rule_detection'       // 规则检测
   | 'pacp_retention'       // PACP留存
-  | 'kv_linkage';          // KV联动
+  | 'kv_linkage'           // KV联动
+  | 'policy_control';      // 策略控制
 
 // 授权模拟状态接口
 interface AuthSimulationState {
@@ -41,7 +42,8 @@ const DEFAULT_STATE: AuthSimulationState = {
     'anti_mapping',
     'rule_detection',
     'pacp_retention',
-    'kv_linkage'
+    'kv_linkage',
+    'policy_control'
   ]
 };
 
@@ -175,5 +177,6 @@ export const PERMISSION_LABELS: Record<PermissionType, string> = {
   anti_mapping: '反测绘监测告警',
   rule_detection: '规则检测',
   pacp_retention: 'PACP留存',
-  kv_linkage: 'KV联动'
+  kv_linkage: 'KV联动',
+  policy_control: '策略控制'
 };

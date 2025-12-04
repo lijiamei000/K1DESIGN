@@ -724,7 +724,10 @@ const AttackPolicyRules: React.FC = () => {
                 处置动作
               </span>
               <Radio.Group style={{ flex: 1 }}>
-                <Radio value="阻断">阻断</Radio>
+                {/* 阻断选项 - 根据权限控制 */}
+                {selectedPermissions.includes('policy_control') && (
+                  <Radio value="阻断">阻断</Radio>
+                )}
                 <Radio value="监控">监控</Radio>
               </Radio.Group>
             </div>
