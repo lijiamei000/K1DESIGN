@@ -9,6 +9,7 @@ import LabelInput from '@/components/LabelInput';
 import LabelCascader from '@/components/LabelCascader';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 import AttackPathVisualization from '@/components/AttackPathVisualization';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 // 2. 类型定义
 // 定义筛选条件的类型
@@ -354,6 +355,7 @@ const getProtocolColor = (protocol: string) => {
 
 // 5. 组件定义
 const AttackLogs: React.FC = () => {
+    const { selectedPermissions } = useAuthSimulation();
     // 状态定义
     const [selectedRows, setSelectedRows] = useState<any[]>([]);
     const [filterValues, setFilterValues] = useState<FilterValues>({});
@@ -1093,7 +1095,10 @@ const AttackLogs: React.FC = () => {
                                                     </Tag>
                                                 )}
                                             </div>
-                                            <Button type="link">下载PCAP包</Button>
+                                            {/* 下载PCAP包按钮 - 根据权限控制 */}
+                                            {selectedPermissions.includes('pacp_retention') && (
+                                                <Button type="link">下载PCAP包</Button>
+                                            )}
                                         </div>
                                     </Card>
 

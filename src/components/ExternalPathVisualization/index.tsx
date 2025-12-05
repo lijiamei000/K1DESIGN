@@ -1,6 +1,7 @@
 import React from 'react';
 import { Space, Typography, Tag } from 'antd';
 import styles from './style.module.less';
+import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 
 interface ExternalConnectionPathVisualProps {
   attackerInfo: {
@@ -28,6 +29,7 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
   onDownloadPcap,
   isCloudHit = false
 }) => {
+  const { selectedPermissions } = useAuthSimulation();
   const getProtocolColor = (protocol: string) => {
     const colors: Record<string, string> = {
       'HTTP': 'blue',
@@ -105,8 +107,8 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
           </div>
         </div>
 
-        {/* 中间下载按钮 - 云端命中时不显示 */}
-        {!isTransportLayer(protocol) && !isCloudHit && (
+        {/* 中间下载按钮 - 云端命中时不显示，需要PCAP留存权限 */}
+        {!isTransportLayer(protocol) && !isCloudHit && selectedPermissions.includes('pacp_retention') && (
           <div className={styles.centerSection}>
             <Typography.Link
               className={styles.downloadLink}
