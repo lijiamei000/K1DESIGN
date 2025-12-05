@@ -3,6 +3,9 @@ import React, { createContext, useContext, useState, useCallback, ReactNode } fr
 // 角色类型定义
 export type RoleType = 'admin' | 'account' | 'api' | 'audit';
 
+// 型号类型定义
+export type ModelType = 'standard' | 'sangfor';
+
 // 权限类型定义
 export type PermissionType =
   | 'app_stealth'          // 应用隐身
@@ -17,6 +20,7 @@ export type PermissionType =
 // 授权模拟状态接口
 interface AuthSimulationState {
   isDrawerOpen: boolean;
+  selectedModel: ModelType;
   selectedRole: RoleType;
   selectedPermissions: PermissionType[];
 }
@@ -25,15 +29,30 @@ interface AuthSimulationState {
 interface AuthSimulationContextType extends AuthSimulationState {
   openDrawer: () => void;
   closeDrawer: () => void;
+  setModel: (model: ModelType) => void;
   setRole: (role: RoleType) => void;
   togglePermission: (permission: PermissionType) => void;
   setPermissions: (permissions: PermissionType[]) => void;
   resetToDefault: () => void;
 }
 
+// 型号对应的权限配置
+export const MODEL_PERMISSIONS: Record<ModelType, PermissionType[]> = {
+  standard: [
+    'app_stealth',
+    'weak_password_alert',
+    'ip_access_control',
+    'rule_detection',
+    'kv_linkage',
+    'policy_control'
+  ],
+  sangfor: []
+};
+
 // 默认状态
 const DEFAULT_STATE: AuthSimulationState = {
   isDrawerOpen: false,
+  selectedModel: 'standard',
   selectedRole: 'admin',
   selectedPermissions: [
     'app_stealth',
@@ -65,6 +84,7 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
         const parsed = JSON.parse(savedState);
         return {
           isDrawerOpen: false, // 抽屉状态不持久化
+          selectedModel: parsed.selectedModel || DEFAULT_STATE.selectedModel,
           selectedRole: parsed.selectedRole || DEFAULT_STATE.selectedRole,
           selectedPermissions: parsed.selectedPermissions || DEFAULT_STATE.selectedPermissions
         };
@@ -81,6 +101,7 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
   const saveState = useCallback((newState: AuthSimulationState) => {
     try {
       sessionStorage.setItem('authSimulation', JSON.stringify({
+        selectedModel: newState.selectedModel,
         selectedRole: newState.selectedRole,
         selectedPermissions: newState.selectedPermissions
       }));
@@ -98,6 +119,20 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
   const closeDrawer = useCallback(() => {
     setState(prev => ({ ...prev, isDrawerOpen: false }));
   }, []);
+
+  // 设置型号
+  const setModel = useCallback((model: ModelType) => {
+    setState(prev => {
+      const newPermissions = MODEL_PERMISSIONS[model];
+      const newState = {
+        ...prev,
+        selectedModel: model,
+        selectedPermissions: newPermissions
+      };
+      saveState(newState);
+      return newState;
+    });
+  }, [saveState]);
 
   // 设置角色
   const setRole = useCallback((role: RoleType) => {
@@ -140,6 +175,7 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
     ...state,
     openDrawer,
     closeDrawer,
+    setModel,
     setRole,
     togglePermission,
     setPermissions,
@@ -163,6 +199,11 @@ export const useAuthSimulation = (): AuthSimulationContextType => {
 };
 
 // 导出类型和常量供其他组件使用
+export const MODEL_LABELS: Record<ModelType, string> = {
+  standard: '标品（千兆万兆）',
+  sangfor: '深信服版（K01-S-1000）'
+};
+
 export const ROLE_LABELS: Record<RoleType, string> = {
   admin: 'admin',
   account: 'account',

@@ -1,18 +1,26 @@
 import React from 'react';
 import { Drawer, Radio, Checkbox, Space, Divider, Button } from 'antd';
-import { useAuthSimulation, ROLE_LABELS, PERMISSION_LABELS, RoleType, PermissionType } from '@/contexts/AuthSimulationContext';
+import { useAuthSimulation, MODEL_LABELS, ROLE_LABELS, PERMISSION_LABELS, ModelType, RoleType, PermissionType } from '@/contexts/AuthSimulationContext';
 import styles from './index.module.less';
 
 const AuthSimulationDrawer: React.FC = () => {
   const {
     isDrawerOpen,
     closeDrawer,
+    selectedModel,
     selectedRole,
     selectedPermissions,
+    setModel,
     setRole,
     togglePermission,
     resetToDefault
   } = useAuthSimulation();
+
+  // 型号选项
+  const modelOptions = Object.entries(MODEL_LABELS).map(([value, label]) => ({
+    label,
+    value: value as ModelType
+  }));
 
   // 角色选项
   const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({
@@ -46,6 +54,26 @@ const AuthSimulationDrawer: React.FC = () => {
       }
     >
       <div className={styles.drawerContent}>
+        {/* 快捷型号模拟部分 */}
+        <div className={styles.section}>
+          <div className={styles.sectionTitle}>快捷型号模拟</div>
+          <Radio.Group
+            value={selectedModel}
+            onChange={(e) => setModel(e.target.value)}
+            className={styles.modelGroup}
+          >
+            <Space direction="vertical" size={12}>
+              {modelOptions.map(option => (
+                <Radio key={option.value} value={option.value}>
+                  {option.label}
+                </Radio>
+              ))}
+            </Space>
+          </Radio.Group>
+        </div>
+
+        <Divider />
+
         {/* 角色模拟部分 */}
         <div className={styles.section}>
           <div className={styles.sectionTitle}>角色模拟</div>
@@ -92,6 +120,10 @@ const AuthSimulationDrawer: React.FC = () => {
         <div className={styles.preview}>
           <div className={styles.previewTitle}>当前配置</div>
           <div className={styles.previewContent}>
+            <div className={styles.previewItem}>
+              <span className={styles.previewLabel}>型号:</span>
+              <span className={styles.previewValue}>{MODEL_LABELS[selectedModel]}</span>
+            </div>
             <div className={styles.previewItem}>
               <span className={styles.previewLabel}>角色:</span>
               <span className={styles.previewValue}>{ROLE_LABELS[selectedRole]}</span>
