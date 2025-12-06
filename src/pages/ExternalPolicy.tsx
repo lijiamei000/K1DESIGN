@@ -78,12 +78,6 @@ const assetTypeOptions = [
     { label: 'IoT设备', value: 'iot' },
 ];
 
-// 置信度选项
-const confidenceLevelOptions = [
-    { label: '高', value: 'high' },
-    { label: '低', value: 'low' },
-];
-
 // 情报厂商选项
 const intelligenceVendorOptions = [
     { label: '奇安信', value: 'qianxin' },
