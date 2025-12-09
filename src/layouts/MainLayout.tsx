@@ -376,10 +376,11 @@ const MainLayout = () => {
                         key: 'external-policy',
                         label: '外联检测策略',
                     },
-                    {
+                    // 弱口令登录策略 - 根据权限控制
+                    ...(selectedPermissions.includes('weak_password_alert') ? [{
                         key: 'password-policy',
                         label: '弱口令登录策略',
-                    },
+                    }] : []),
                     // IP访问控制 - 根据权限控制
                     ...(selectedPermissions.includes('ip_access_control') ? [{
                         key: 'ip-access-control',

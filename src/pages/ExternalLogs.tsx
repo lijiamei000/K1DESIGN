@@ -132,21 +132,24 @@ interface CloudHitLog {
 
 // 4. Mock数据和常量
 const TARGET_TYPES = [
-    '僵尸网络类',
-    '挖矿软件类',
-    '恶意代码下载',
-    '社工钓鱼类',
-    '后门软件',
-    '黑客工具',
-    '漏洞利用类',
-    '流氓程序',
-    '勒索软件类',
-    '蠕虫',
-    '远控木马类',
-    '窃密木马类',
-    '普通木马',
-    'APT攻击类',
-    '其他类型'
+    '扫描探测',
+    '漏洞利用-通用漏洞',
+    '漏洞利用-产品漏洞',
+    '暴力破解',
+    '带外交互回显地址',
+    '社工钓鱼-木马投递类',
+    '社工钓鱼-凭据窃取类',
+    '社工钓鱼-网络探针类',
+    '远控木马',
+    '勒索软件',
+    '僵尸网络',
+    '矿池',
+    '网络蠕虫',
+    '远程控制软件',
+    '内网穿透/远程接入软件',
+    '翻墙代理地址',
+    '潜在有害应用程序',
+    '潜在有害程序站点'
 ];
 
 const MOCK_DATA_CONFIG = {
@@ -163,51 +166,24 @@ const MOCK_DATA_CONFIG = {
         '德国 | 柏林'
     ],
     intelTypes: [
-        '网络爬虫',
-        '命令注入',
-        '代码注入',
-        'SQL注入',
-        'LDAP注入',
-        'XPATH注入',
-        'XML注入',
-        'SSI注入',
-        '跨站脚本攻击',
-        '组件漏洞攻击',
-        '未授权访问',
-        '认证和授权漏洞',
-        '反序列化漏洞',
-        'webshell',
-        '文件包含',
-        '主机扫描攻击',
-        '主机权限提升',
-        '操作系统漏洞',
-        '应用程序漏洞',
-        'WEB应用漏洞',
-        '数据库漏洞',
-        '网络设备漏洞',
-        '安全产品漏洞',
-        '智能设备漏洞',
-        '区块链漏洞',
-        '工业控制系统漏洞',
-        '应用程序暴力破解攻击',
-        '操作系统暴力破解攻击',
-        '网络设备暴力破解攻击',
-        '数据库暴力破解',
-        '隐蔽隧道',
-        '后门攻击',
-        '木马蠕虫攻击',
-        'DNS恶意请求攻击',
-        '敏感信息泄露',
-        '黑客工具特征',
-        '主机失陷',
-        '异常连接',
-        '未公开漏洞攻击',
-        'HTTP请求走私',
-        '挖矿行为',
-        '会话劫持',
-        '应用层拒绝服务攻击',
-        '网络层拒绝服务攻击',
-        '临时Email邮箱通信'
+        '扫描探测',
+        '漏洞利用-通用漏洞',
+        '漏洞利用-产品漏洞',
+        '暴力破解',
+        '带外交互回显地址',
+        '社工钓鱼-木马投递类',
+        '社工钓鱼-凭据窃取类',
+        '社工钓鱼-网络探针类',
+        '远控木马',
+        '勒索软件',
+        '僵尸网络',
+        '矿池',
+        '网络蠕虫',
+        '远程控制软件',
+        '内网穿透/远程接入软件',
+        '翻墙代理地址',
+        '潜在有害应用程序',
+        '潜在有害程序站点'
     ],
     threatLevels: ['高危', '中危', '低危'],
     actions: ['阻断', '监控'],
@@ -637,7 +613,7 @@ const ExternalLogs: React.FC = () => {
             {
                 title: '威胁类型',
                 dataIndex: 'targetType',
-                width: 120,
+                width: 200,
                 ellipsis: true
             },
             {
@@ -1073,7 +1049,7 @@ const ExternalLogs: React.FC = () => {
                         }
                     },
                     {
-                        title: '情报类型',
+                        title: '威胁类型',
                         dataIndex: 'intelType',
                         key: 'intelType',
                     },
@@ -1189,7 +1165,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                 <Col span={4}>
+                <Col span={4}>
                     <Form.Item name="sourcePort" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="源端口"
@@ -1314,16 +1290,16 @@ const ExternalLogs: React.FC = () => {
                     { date: '1月13日', count: 1234 }
                 ]}
                 intelTypeData={[
-                    { type: '注入攻击', count: 3567 },
-                    { type: 'XSS攻击', count: 2845 },
-                    { type: '暴力破解', count: 1789 },
-                    { type: '僵尸网络', count: 1234 },
-                    { type: '漏洞利用', count: 565 },
-                    { type: '其他攻击', count: 432 },
-                    { type: 'SQL注入', count: 298 },
-                    { type: '命令注入', count: 256 },
-                    { type: '文件包含', count: 189 },
-                    { type: '目录遍历', count: 145 }
+                    { type: '扫描探测', count: 3567 },
+                    { type: '远程控制软件', count: 2845 },
+                    { type: '漏洞利用-产品漏洞', count: 1789 },
+                    { type: '暴力破解', count: 1234 },
+                    { type: '社工钓鱼-木马投递类', count: 856 },
+                    { type: '远控木马', count: 565 },
+                    { type: '勒索软件', count: 432 },
+                    { type: '僵尸网络', count: 298 },
+                    { type: '矿池', count: 256 },
+                    { type: '网络蠕虫', count: 189 }
                 ]}
             />
 
@@ -1557,88 +1533,88 @@ const ExternalLogs: React.FC = () => {
                                 },
                                 {
                                     title: '外联域名/URL',
-                                dataIndex: 'externalDomain',
-                                width: 200,
-                                ellipsis: true,
-                                render: (text: string) => (
-                                    <Typography.Text copyable style={{ width: 180 }} ellipsis>
-                                        {text}
-                                    </Typography.Text>
-                                )
-                            },
-                            {
-                                title: '目的IP',
-                                dataIndex: 'destinationIp',
-                                width: 150,
-                                ellipsis: true,
-                                render: (ip: string) => (
-                                    <Typography.Text copyable>
-                                        {ip}
-                                    </Typography.Text>
-                                ),
-                            },
-                            {
-                                title: '外联端口',
-                                dataIndex: 'externalPort',
-                                width: 100,
-                                ellipsis: true
-                            },
-                            {
-                                title: '威胁类型',
-                                dataIndex: 'targetType',
-                                width: 120,
-                                ellipsis: true
-                            },
-                            {
-                                title: '协议',
-                                dataIndex: 'protocol',
-                                width: 80,
-                                ellipsis: true
-                            },
-                            {
-                                title: '告警次数',
-                                dataIndex: 'alertCount',
-                                width: 100,
-                                ellipsis: true,
-                                sorter: (a: CloudHitLog, b: CloudHitLog) => a.alertCount - b.alertCount,
-                            },
-                            {
-                                title: '操作',
-                                key: 'operation',
-                                fixed: 'right' as const,
-                                width: 90,
-                                render: (_: any, record: any) => (
-                                    <Button
-                                        type="link"
-                                        onClick={() => {
-                                            setSelectedLog({
-                                                ...record,
-                                                intelHitSource: '云端命中',
-                                                requestInfo: { protocol: record.protocol.toLowerCase() }
-                                            });
-                                        }}
-                                        style={{ padding: '4px 8px' }}
-                                    >
-                                        详情
-                                    </Button>
-                                ),
-                            }
-                        ]}
-                        dataSource={filteredCloudData}
-                        rowSelection={{
-                            selectedRowKeys: cloudSelectedRows.map(row => row.key),
-                            onChange: (_, rows) => setCloudSelectedRows(rows),
-                            columnWidth: 50,
-                        }}
-                        scroll={{ x: 1300 }}
-                        pagination={{
-                            total: filteredCloudData.length,
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            showQuickJumper: true,
-                            showTotal: (total) => `共 ${total} 条记录`,
-                        }}
-                    />
+                                    dataIndex: 'externalDomain',
+                                    width: 200,
+                                    ellipsis: true,
+                                    render: (text: string) => (
+                                        <Typography.Text copyable style={{ width: 180 }} ellipsis>
+                                            {text}
+                                        </Typography.Text>
+                                    )
+                                },
+                                {
+                                    title: '目的IP',
+                                    dataIndex: 'destinationIp',
+                                    width: 150,
+                                    ellipsis: true,
+                                    render: (ip: string) => (
+                                        <Typography.Text copyable>
+                                            {ip}
+                                        </Typography.Text>
+                                    ),
+                                },
+                                {
+                                    title: '外联端口',
+                                    dataIndex: 'externalPort',
+                                    width: 100,
+                                    ellipsis: true
+                                },
+                                {
+                                    title: '威胁类型',
+                                    dataIndex: 'targetType',
+                                    width: 200,
+                                    ellipsis: true
+                                },
+                                {
+                                    title: '协议',
+                                    dataIndex: 'protocol',
+                                    width: 80,
+                                    ellipsis: true
+                                },
+                                {
+                                    title: '告警次数',
+                                    dataIndex: 'alertCount',
+                                    width: 100,
+                                    ellipsis: true,
+                                    sorter: (a: CloudHitLog, b: CloudHitLog) => a.alertCount - b.alertCount,
+                                },
+                                {
+                                    title: '操作',
+                                    key: 'operation',
+                                    fixed: 'right' as const,
+                                    width: 90,
+                                    render: (_: any, record: any) => (
+                                        <Button
+                                            type="link"
+                                            onClick={() => {
+                                                setSelectedLog({
+                                                    ...record,
+                                                    intelHitSource: '云端命中',
+                                                    requestInfo: { protocol: record.protocol.toLowerCase() }
+                                                });
+                                            }}
+                                            style={{ padding: '4px 8px' }}
+                                        >
+                                            详情
+                                        </Button>
+                                    ),
+                                }
+                            ]}
+                            dataSource={filteredCloudData}
+                            rowSelection={{
+                                selectedRowKeys: cloudSelectedRows.map(row => row.key),
+                                onChange: (_, rows) => setCloudSelectedRows(rows),
+                                columnWidth: 50,
+                            }}
+                            scroll={{ x: 1300 }}
+                            pagination={{
+                                total: filteredCloudData.length,
+                                pageSize: 10,
+                                showSizeChanger: true,
+                                showQuickJumper: true,
+                                showTotal: (total) => `共 ${total} 条记录`,
+                            }}
+                        />
                     </>
                 )}
             </Card>
@@ -2309,7 +2285,7 @@ const ExternalLogs: React.FC = () => {
                                                                                             index === 1 ? <Tag color="green">低危</Tag> : <Tag color="orange">中危</Tag>
                                                                                     },
                                                                                     { label: '置信度', value: '高' },
-                                                                                    { label: '情报类型', value: '恶意代码下载' },
+                                                                                    { label: '威胁类型', value: '恶意代码下载' },
                                                                                     { label: '情报归属', value: '公有情报源' },
                                                                                     { label: '经纬度信息', value: '30.34324,343.3434' },
                                                                                     { label: '情报相关组织', value: index === 1 ? 'APT32' : 'Lazarus' },

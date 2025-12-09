@@ -284,7 +284,7 @@ const ExpandedIntelChart: React.FC<{
   return (
     <>
       <div style={{ marginBottom: '8px', marginLeft: '12px' }}>
-        <span style={{ fontWeight: 500, fontSize: '14px', color: '#000000' }}>情报类型TOP{data.length}</span>
+        <span style={{ fontWeight: 500, fontSize: '14px', color: '#000000' }}>威胁类型TOP{data.length}</span>
       </div>
       <ReactECharts
         option={option}
@@ -358,7 +358,7 @@ const AttackTrendCard: React.FC<AttackTrendCardProps> = ({
                 }}
               >
                 <div style={{ flexShrink: 0 }}>
-                  <span style={{ fontWeight: 500, fontSize: '14px', color: '#000000' }}>情报类型TOP5</span>
+                  <span style={{ fontWeight: 500, fontSize: '14px', color: '#000000' }}>威胁类型TOP5</span>
                 </div>
                 <CollapsedIntelDisplay
                   data={intelTypeData}

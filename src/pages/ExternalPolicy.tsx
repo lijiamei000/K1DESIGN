@@ -56,14 +56,24 @@ const intelSourceOptions = [
 
 // 情报类型设置选项
 const intelligenceTypeOptions = [
-    { label: '恶意软件', value: 'malware' },
-    { label: '钓鱼攻击', value: 'phishing' },
-    { label: 'C&C服务器', value: 'c2' },
+    { label: '扫描探测', value: 'scan_detect' },
+    { label: '漏洞利用-通用漏洞', value: 'exploit_general' },
+    { label: '漏洞利用-产品漏洞', value: 'exploit_product' },
+    { label: '暴力破解', value: 'brute_force' },
+    { label: '带外交互回显地址', value: 'oob_address' },
+    { label: '社工钓鱼-木马投递类', value: 'phishing_trojan' },
+    { label: '社工钓鱼-凭据窃取类', value: 'phishing_credential' },
+    { label: '社工钓鱼-网络探针类', value: 'phishing_network' },
+    { label: '远控木马', value: 'rat' },
+    { label: '勒索软件', value: 'ransomware' },
     { label: '僵尸网络', value: 'botnet' },
-    { label: 'APT攻击', value: 'apt' },
-    { label: 'DDoS攻击', value: 'ddos' },
-    { label: '数据泄露', value: 'data_leak' },
-    { label: '漏洞利用', value: 'exploit' },
+    { label: '矿池', value: 'mining_pool' },
+    { label: '网络蠕虫', value: 'worm' },
+    { label: '远程控制软件', value: 'remote_control' },
+    { label: '内网穿透/远程接入软件', value: 'intranet_penetration' },
+    { label: '翻墙代理地址', value: 'proxy_address' },
+    { label: '潜在有害应用程序', value: 'pua' },
+    { label: '潜在有害程序站点', value: 'pup_site' },
 ];
 
 // 情报资产类型选项
