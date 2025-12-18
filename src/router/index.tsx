@@ -11,6 +11,7 @@ const lazyLoad = (Component: React.LazyExoticComponent<React.FC<{}>>) => (
 );
 
 // Dynamically import all pages from the pages directory
+const About = React.lazy(() => import('../pages/About'));
 const AntiMappingAssets = React.lazy(() => import('../pages/AntiMappingAssets'));
 const AntiMappingLogs = React.lazy(() => import('../pages/AntiMappingLogs'));
 const AntiMappingSources = React.lazy(() => import('../pages/AntiMappingSources'));
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
     element: <PrivateRoute />,
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: 'about', element: lazyLoad(About) },
       { path: 'anti-mapping-assets', element: lazyLoad(AntiMappingAssets) },
       { path: 'anti-mapping-logs', element: lazyLoad(AntiMappingLogs) },
       { path: 'anti-mapping-sources', element: lazyLoad(AntiMappingSources) },
