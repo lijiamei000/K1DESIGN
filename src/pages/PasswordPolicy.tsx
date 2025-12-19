@@ -281,8 +281,8 @@ const PasswordPolicy: React.FC = () => {
                 <Row justify="space-between" style={{ marginBottom: 16 }}>
                     <Col>
                         {selectedRowKeys.length > 0 && (
-                            <Button danger icon={<DeleteOutlined />} onClick={handleBatchDelete}>
-                                批量删除
+                            <Button icon={<DeleteOutlined />} onClick={() => setSelectedRowKeys([])}>
+                                清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
                             </Button>
                         )}
                     </Col>

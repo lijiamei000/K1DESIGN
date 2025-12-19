@@ -249,10 +249,10 @@ const FalsePositive: React.FC = () => {
                 <div style={{ marginBottom: 16 }}>
                     <Space>
                         <Button
-                            danger
                             icon={<DeleteOutlined />}
+                            onClick={() => setSelectedRowKeys([])}
                         >
-                            批量删除{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
+                            清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
                         </Button>
                     </Space>
                 </div>

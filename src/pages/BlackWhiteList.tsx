@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Card, Form, Row, Col, Select, Button, Table, Space, Popconfirm, Modal, Radio } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Card, Form, Row, Col, Select, Button, Table, Space, Popconfirm, Modal, Radio, Upload, message, Progress, Typography } from 'antd';
+import type { TableColumnsType, UploadProps } from 'antd';
 import dayjs from 'dayjs';
 import {
     SearchOutlined,
@@ -8,13 +8,15 @@ import {
     PlusOutlined,
     ImportOutlined,
     ExportOutlined,
-    DeleteOutlined
+    DeleteOutlined,
+    UploadOutlined
 } from '@ant-design/icons';
 import LabelRangePicker from '@/components/LabelRangePicker';
 import LabelInput from '@/components/LabelInput';
 import LabelSelect from '@/components/LabelSelect';
 import LabelTextArea from '@/components/LabelTextArea';
 import LabelInputNumber from '@/components/LabelInputNumber';
+import { useTask } from '@/contexts/TaskContext';
 
 interface IPBlacklistItem {
     key: string;
@@ -163,6 +165,11 @@ const BlackWhiteList: React.FC = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
     const [editRecord, setEditRecord] = useState<Partial<AddIPBlacklistFormData>>();
+    const [isImportModalVisible, setIsImportModalVisible] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [uploadFileName, setUploadFileName] = useState('');
+    const { addTask, updateTask } = useTask();
 
     // 模拟数据
     const data: IPBlacklistItem[] = [
@@ -211,6 +218,93 @@ const BlackWhiteList: React.FC = () => {
 
     const handleDelete = (record: IPBlacklistItem) => {
         console.log('Delete record:', record);
+    };
+
+    const handleImport = () => {
+        setIsImportModalVisible(true);
+    };
+
+    const handleImportCancel = () => {
+        setIsImportModalVisible(false);
+        setIsUploading(false);
+        setUploadProgress(0);
+        setUploadFileName('');
+    };
+
+    const handleDownloadTemplate = () => {
+        console.log('下载模板');
+        message.success('模板下载成功');
+    };
+
+    const { Dragger } = Upload;
+
+    const uploadProps: UploadProps = {
+        name: 'file',
+        accept: '.xlsx,.xls,.csv',
+        showUploadList: false,
+        maxCount: 1,
+        customRequest: ({ file, onSuccess, onProgress }) => {
+            // 开始上传，设置状态
+            setIsUploading(true);
+            setUploadFileName((file as File).name);
+            setUploadProgress(0);
+
+            // 模拟上传过程（在弹窗内显示）
+            let progress = 0;
+            const uploadInterval = setInterval(() => {
+                progress += 10;
+                setUploadProgress(progress);
+
+                if (onProgress) {
+                    onProgress({ percent: progress } as any);
+                }
+
+                if (progress >= 100) {
+                    clearInterval(uploadInterval);
+
+                    // 上传完成，关闭导入弹窗
+                    setTimeout(() => {
+                        if (onSuccess) {
+                            onSuccess('ok');
+                        }
+                        setIsImportModalVisible(false);
+                        setIsUploading(false);
+                        setUploadProgress(0);
+                        message.success('文件上传成功，开始解析');
+
+                        // 开始解析任务（在右下角显示）
+                        const taskId = addTask({
+                            name: `导入IP黑名单 - ${(file as File).name}`,
+                            type: 'parse',
+                            status: 'processing',
+                            progress: 0,
+                            message: '正在解析文件...'
+                        });
+
+                        // 模拟解析过程
+                        let parseProgress = 0;
+                        const parseInterval = setInterval(() => {
+                            parseProgress += 5;
+
+                            updateTask(taskId, {
+                                progress: parseProgress,
+                                message: `解析中 ${parseProgress}%`
+                            });
+
+                            if (parseProgress >= 100) {
+                                clearInterval(parseInterval);
+                                updateTask(taskId, {
+                                    status: 'completed',
+                                    progress: 100,
+                                    message: '解析完成！'
+                                });
+                                message.success('IP黑名单导入成功');
+                            }
+                        }, 500);
+                    }, 500);
+                }
+            }, 300);
+        },
     };
 
     const columns: TableColumnsType<IPBlacklistItem> = [
@@ -352,28 +446,18 @@ const BlackWhiteList: React.FC = () => {
                                 {selectedRowKeys.length > 0 && (
                                     <>
                                         <Button icon={<ExportOutlined />}>
-                                            导出
+                                            导出{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
                                         </Button>
-                                        <Popconfirm
-                                            title="确定要删除选中的记录吗？"
-                                            onConfirm={() => {
-                                                console.log('批量删除', selectedRowKeys);
-                                                setSelectedRowKeys([]);
-                                            }}
-                                            okText="确定"
-                                            cancelText="取消"
-                                        >
-                                            <Button danger icon={<DeleteOutlined />}>
-                                                批量删除
-                                            </Button>
-                                        </Popconfirm>
+                                        <Button icon={<DeleteOutlined />} onClick={() => setSelectedRowKeys([])}>
+                                            清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
+                                        </Button>
                                     </>
                                 )}
                             </Space>
                         </Col>
                         <Col>
                             <Space>
-                                <Button icon={<ImportOutlined />}>
+                                <Button icon={<ImportOutlined />} onClick={handleImport}>
                                     导入
                                 </Button>
                                 <Button type="primary" icon={<PlusOutlined />} onClick={showAddModal}>
@@ -426,6 +510,59 @@ const BlackWhiteList: React.FC = () => {
                 mode={modalMode}
                 initialValues={editRecord}
             />
+
+            <Modal
+                title="导入IP黑名单"
+                open={isImportModalVisible}
+                onCancel={handleImportCancel}
+                footer={null}
+            >
+                {!isUploading ? (
+                    <>
+                        <div style={{ marginBottom: 16 }}>
+                            <Dragger {...uploadProps}>
+                                <p className="ant-upload-drag-icon">
+                                    <UploadOutlined />
+                                </p>
+                                <p className="ant-upload-text">
+                                    点击或拖拽文件到此区域上传
+                                </p>
+                                <p className="ant-upload-hint">
+                                    支持 .xlsx、.xls、.csv 格式文件
+                                </p>
+                            </Dragger>
+                        </div>
+                        <div style={{
+                            padding: '8px 16px',
+                            background: '#f5f5f5',
+                            borderRadius: 6,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center'
+                        }}>
+                            <span style={{ color: 'rgba(0, 0, 0, 0.65)' }}>
+                                先下载模板，在模板中填写需要上传的数据
+                            </span>
+                            <Button
+                                type="link"
+                                onClick={handleDownloadTemplate}
+                                style={{ padding: 0 }}
+                            >
+                                下载模板
+                            </Button>
+                        </div>
+                    </>
+                ) : (
+                    <div style={{ padding: '20px' }}>
+                        <Space direction="vertical" style={{ width: '100%' }} size={12}>
+                            <Typography.Text>
+                                正在上传：{uploadFileName}
+                            </Typography.Text>
+                            <Progress percent={uploadProgress} status="active" />
+                        </Space>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 };

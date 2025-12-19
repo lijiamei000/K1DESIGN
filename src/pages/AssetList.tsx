@@ -407,31 +407,20 @@ const AssetList: React.FC = () => {
                     {selectedRowKeys.length > 0 && (
                         <React.Fragment key="selected-actions">
                             <Button icon={<ExportOutlined />}>
-                                导出
+                                导出{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
                             </Button>
-                            <Popconfirm
-                                title="确定要删除选中的资产吗？"
-                                onConfirm={() => {
-                                    console.log('批量删除：', selectedRowKeys);
-                                    message.success('删除成功');
-                                    setSelectedRowKeys([]);
-                                }}
-                                okText="确定"
-                                cancelText="取消"
-                            >
-                                <Button danger icon={<DeleteOutlined />}>
-                                    批量删除
-                                </Button>
-                            </Popconfirm>
+                            <Button icon={<DeleteOutlined />} onClick={() => setSelectedRowKeys([])}>
+                                清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
+                            </Button>
                         </React.Fragment>
                     )}
                 </Space>
                 <Space>
-                    <Button type="primary" onClick={() => showModal('ip')} icon={<PlusOutlined />}>
-                        添加IP/IP段
-                    </Button>
                     <Button icon={<ImportOutlined />} onClick={handleImport}>
                         导入
+                    </Button>
+                    <Button type="primary" onClick={() => showModal('ip')} icon={<PlusOutlined />}>
+                        添加IP/IP段
                     </Button>
                 </Space>
             </Row>

@@ -1324,8 +1324,12 @@ const ExternalLogs: React.FC = () => {
                         {selectedRows.length > 0 && (
                             <div style={{ marginBottom: 16 }}>
                                 <Space>
-                                    <Button icon={<ExportOutlined />}>导出</Button>
-                                    <Button icon={<DeleteOutlined />} onClick={() => setSelectedRows([])}>清空</Button>
+                                    <Button icon={<ExportOutlined />}>
+                                        导出{selectedRows.length > 0 ? `(${selectedRows.length})` : ''}
+                                    </Button>
+                                    <Button icon={<DeleteOutlined />} onClick={() => setSelectedRows([])}>
+                                        清空{selectedRows.length > 0 ? `(${selectedRows.length})` : ''}
+                                    </Button>
                                 </Space>
                             </div>
                         )}
@@ -1494,8 +1498,12 @@ const ExternalLogs: React.FC = () => {
                         {cloudSelectedRows.length > 0 && (
                             <div style={{ marginBottom: 16 }}>
                                 <Space>
-                                    <Button icon={<ExportOutlined />}>导出</Button>
-                                    <Button icon={<DeleteOutlined />} onClick={() => setCloudSelectedRows([])}>清空</Button>
+                                    <Button icon={<ExportOutlined />}>
+                                        导出{cloudSelectedRows.length > 0 ? `(${cloudSelectedRows.length})` : ''}
+                                    </Button>
+                                    <Button icon={<DeleteOutlined />} onClick={() => setCloudSelectedRows([])}>
+                                        清空{cloudSelectedRows.length > 0 ? `(${cloudSelectedRows.length})` : ''}
+                                    </Button>
                                 </Space>
                             </div>
                         )}

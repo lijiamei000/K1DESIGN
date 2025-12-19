@@ -695,8 +695,8 @@ const ExternalPolicy: React.FC = () => {
                     <Col>
                         <Space>
                             {selectedRowKeys.length > 0 && (
-                                <Button danger icon={<DeleteOutlined />} onClick={handleBatchDelete}>
-                                    批量删除
+                                <Button icon={<DeleteOutlined />} onClick={() => setSelectedRowKeys([])}>
+                                    清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
                                 </Button>
                             )}
                         </Space>
@@ -783,8 +783,12 @@ const ExternalPolicy: React.FC = () => {
                     <Col>
                         {selectedUrlRowKeys.length > 0 && (
                             <Space>
-                                <Button icon={<ExportOutlined />} onClick={handleUrlExport}>导出</Button>
-                                <Button icon={<DeleteOutlined />} onClick={handleUrlClear}>清空</Button>
+                                <Button icon={<ExportOutlined />} onClick={handleUrlExport}>
+                                    导出{selectedUrlRowKeys.length > 0 ? `(${selectedUrlRowKeys.length})` : ''}
+                                </Button>
+                                <Button icon={<DeleteOutlined />} onClick={handleUrlClear}>
+                                    清空{selectedUrlRowKeys.length > 0 ? `(${selectedUrlRowKeys.length})` : ''}
+                                </Button>
                             </Space>
                         )}
                     </Col>
@@ -860,8 +864,12 @@ const ExternalPolicy: React.FC = () => {
                     <Col>
                         {selectedIpRowKeys.length > 0 && (
                             <Space>
-                                <Button icon={<ExportOutlined />} onClick={handleIpExport}>导出</Button>
-                                <Button icon={<DeleteOutlined />} onClick={handleIpClear}>清空</Button>
+                                <Button icon={<ExportOutlined />} onClick={handleIpExport}>
+                                    导出{selectedIpRowKeys.length > 0 ? `(${selectedIpRowKeys.length})` : ''}
+                                </Button>
+                                <Button icon={<DeleteOutlined />} onClick={handleIpClear}>
+                                    清空{selectedIpRowKeys.length > 0 ? `(${selectedIpRowKeys.length})` : ''}
+                                </Button>
                             </Space>
                         )}
                     </Col>

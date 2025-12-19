@@ -466,16 +466,9 @@ const AttackPolicyRules: React.FC = () => {
       >
         <div>
           {selectedRowKeys.length > 0 && (
-            <Popconfirm
-              title={`确定要删除选中的 ${selectedRowKeys.length} 条规则吗?`}
-              onConfirm={handleBatchDelete}
-              okText="确定"
-              cancelText="取消"
-            >
-              <Button danger icon={<DeleteOutlined />}>
-                批量删除
-              </Button>
-            </Popconfirm>
+            <Button icon={<DeleteOutlined />} onClick={() => setSelectedRowKeys([])}>
+              清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
+            </Button>
           )}
         </div>
         <Button
