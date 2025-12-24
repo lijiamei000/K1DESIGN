@@ -131,14 +131,6 @@ const AttackPolicy: React.FC = () => {
     message.success('删除成功');
   };
 
-  const handleBatchDelete = () => {
-    // 过滤掉默认策略，只删除非默认策略
-    const itemsToDelete = dataSource.filter(item => selectedRowKeys.includes(item.id) && !item.isDefault);
-    setDataSource(dataSource.filter(item => !selectedRowKeys.includes(item.id) || item.isDefault));
-    setSelectedRowKeys([]);
-    message.success(`成功删除 ${itemsToDelete.length} 条记录`);
-  };
-
   const handleCopy = (record: AttackPolicy) => {
     const currentTime = new Date().toLocaleString('zh-CN', {
       year: 'numeric',

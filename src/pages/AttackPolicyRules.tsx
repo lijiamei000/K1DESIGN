@@ -199,13 +199,6 @@ const AttackPolicyRules: React.FC = () => {
     message.success('复制成功');
   };
 
-  const handleBatchDelete = () => {
-    const newDataSource = dataSource.filter(item => !selectedRowKeys.includes(item.key));
-    setDataSource(newDataSource);
-    setSelectedRowKeys([]);
-    message.success(`成功删除 ${selectedRowKeys.length} 条规则`);
-  };
-
   // 上移规则
   const handleMoveUp = (record: PolicyRule) => {
     setDataSource((prevData) => {

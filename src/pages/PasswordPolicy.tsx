@@ -259,22 +259,6 @@ const PasswordPolicy: React.FC = () => {
         },
     ];
 
-    const handleBatchDelete = () => {
-        Modal.confirm({
-            title: '确认删除',
-            icon: <ExclamationCircleOutlined />,
-            content: `确定要删除选中的 ${selectedRowKeys.length} 条策略吗？`,
-            okText: '确定',
-            cancelText: '取消',
-            onOk() {
-                const newData = policyData.filter(item => !selectedRowKeys.includes(item.key));
-                setPolicyData(newData);
-                setSelectedRowKeys([]);
-                message.success('批量删除成功');
-            },
-        });
-    };
-
     const contentList: Record<string, React.ReactNode> = {
         policy: (
             <div>
