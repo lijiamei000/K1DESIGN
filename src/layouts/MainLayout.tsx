@@ -38,7 +38,7 @@ const MainLayout = () => {
         token: { colorBgContainer },
     } = theme.useToken();
     const [autoRefresh, setAutoRefresh] = useState(false);
-    const { selectedPermissions } = useAuthSimulation();
+    const { selectedPermissions, selectedExceptions } = useAuthSimulation();
 
     // 消息通知相关状态
     const [_hasNotification, setHasNotification] = useState(true);
@@ -241,6 +241,71 @@ const MainLayout = () => {
 
     // 使用 useMemo 根据权限动态生成菜单
     const menuItems = useMemo(() => {
+        // 硬件授权优先级最高，只显示系统管理菜单
+        if (selectedExceptions.includes('hardware_auth')) {
+            return [
+                {
+                    key: 'system',
+                    icon: <ToolOutlined />,
+                    label: '系统管理',
+                    children: [
+                        {
+                            key: 'asset-management',
+                            label: '防护资产管理',
+                        },
+                        {
+                            key: 'system-config',
+                            label: '系统配置',
+                        },
+                        {
+                            key: 'system-status',
+                            label: '系统状态',
+                        },
+                        {
+                            key: 'network-config',
+                            label: '网络配置',
+                        },
+                        {
+                            key: 'v01-config',
+                            label: 'V01联动配置',
+                        },
+                        {
+                            key: 'license',
+                            label: '许可授权',
+                        },
+                        {
+                            key: 'syslog-config',
+                            label: '日志外发配置',
+                        },
+                        {
+                            key: 'upgrade-management',
+                            label: '升级管理',
+                        },
+                        {
+                            key: 'backup',
+                            label: '备份及回退',
+                        },
+                        {
+                            key: 'system-operation',
+                            label: '系统操作',
+                        },
+                        {
+                            key: 'maintenance-tools',
+                            label: '运维工具',
+                        },
+                        {
+                            key: 'central-management',
+                            label: '集中管理配置',
+                        },
+                        {
+                            key: 'about',
+                            label: '关于我们',
+                        },
+                    ],
+                },
+            ];
+        }
+
         const allItems = [
             {
                 key: 'home',
@@ -470,7 +535,7 @@ const MainLayout = () => {
         ];
 
         return allItems;
-    }, [selectedPermissions]);
+    }, [selectedPermissions, selectedExceptions]);
 
     const userMenuItems = [
         {

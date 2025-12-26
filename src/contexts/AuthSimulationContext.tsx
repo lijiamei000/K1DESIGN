@@ -17,12 +17,18 @@ export type PermissionType =
   | 'kv_linkage'           // KV联动
   | 'policy_control';      // 策略控制
 
+// 异常模拟类型定义
+export type ExceptionType =
+  | 'hardware_auth'        // 硬件授权
+  | 'software_auth';       // 软件授权
+
 // 授权模拟状态接口
 interface AuthSimulationState {
   isDrawerOpen: boolean;
   selectedModel: ModelType;
   selectedRole: RoleType;
   selectedPermissions: PermissionType[];
+  selectedExceptions: ExceptionType[];
 }
 
 // 上下文类型定义
@@ -33,6 +39,8 @@ interface AuthSimulationContextType extends AuthSimulationState {
   setRole: (role: RoleType) => void;
   togglePermission: (permission: PermissionType) => void;
   setPermissions: (permissions: PermissionType[]) => void;
+  toggleException: (exception: ExceptionType) => void;
+  setExceptions: (exceptions: ExceptionType[]) => void;
   resetToDefault: () => void;
 }
 
@@ -63,7 +71,8 @@ const DEFAULT_STATE: AuthSimulationState = {
     'pacp_retention',
     'kv_linkage',
     'policy_control'
-  ]
+  ],
+  selectedExceptions: []
 };
 
 // 创建上下文
@@ -86,7 +95,8 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
           isDrawerOpen: false, // 抽屉状态不持久化
           selectedModel: parsed.selectedModel || DEFAULT_STATE.selectedModel,
           selectedRole: parsed.selectedRole || DEFAULT_STATE.selectedRole,
-          selectedPermissions: parsed.selectedPermissions || DEFAULT_STATE.selectedPermissions
+          selectedPermissions: parsed.selectedPermissions || DEFAULT_STATE.selectedPermissions,
+          selectedExceptions: parsed.selectedExceptions || DEFAULT_STATE.selectedExceptions
         };
       }
     } catch (error) {
@@ -103,7 +113,8 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
       sessionStorage.setItem('authSimulation', JSON.stringify({
         selectedModel: newState.selectedModel,
         selectedRole: newState.selectedRole,
-        selectedPermissions: newState.selectedPermissions
+        selectedPermissions: newState.selectedPermissions,
+        selectedExceptions: newState.selectedExceptions
       }));
     } catch (error) {
       console.error('Failed to save auth simulation state:', error);
@@ -165,6 +176,28 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
     });
   }, [saveState]);
 
+  // 切换单个异常
+  const toggleException = useCallback((exception: ExceptionType) => {
+    setState(prev => {
+      const newExceptions = prev.selectedExceptions.includes(exception)
+        ? prev.selectedExceptions.filter(e => e !== exception)
+        : [...prev.selectedExceptions, exception];
+
+      const newState = { ...prev, selectedExceptions: newExceptions };
+      saveState(newState);
+      return newState;
+    });
+  }, [saveState]);
+
+  // 设置异常列表
+  const setExceptions = useCallback((exceptions: ExceptionType[]) => {
+    setState(prev => {
+      const newState = { ...prev, selectedExceptions: exceptions };
+      saveState(newState);
+      return newState;
+    });
+  }, [saveState]);
+
   // 重置为默认状态
   const resetToDefault = useCallback(() => {
     setState(DEFAULT_STATE);
@@ -179,6 +212,8 @@ export const AuthSimulationProvider: React.FC<AuthSimulationProviderProps> = ({ 
     setRole,
     togglePermission,
     setPermissions,
+    toggleException,
+    setExceptions,
     resetToDefault
   };
 
@@ -220,4 +255,9 @@ export const PERMISSION_LABELS: Record<PermissionType, string> = {
   pacp_retention: 'PACP留存',
   kv_linkage: 'KV联动',
   policy_control: '策略控制'
+};
+
+export const EXCEPTION_LABELS: Record<ExceptionType, string> = {
+  hardware_auth: '硬件授权',
+  software_auth: '软件授权'
 };

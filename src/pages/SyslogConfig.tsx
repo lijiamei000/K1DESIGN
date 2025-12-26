@@ -62,14 +62,19 @@ const SyslogConfig: React.FC = () => {
         setPanelModes(prev => {
             const newMode = !prev[panelKey];
 
-            // 获取当前面板所有的表单项
-            const formItems = {
-                '1': ['attack_threatLevel', 'attack_actions', 'attack_threatTypes'],
-                '2': ['external_actions', 'external_hitTypes'],
-                '3': ['app_actions', 'app_logTypes'],
-                '4': ['mapping_actions', 'mapping_severityLevels'],
-                '5': ['weakPassword_actions']
-            }[panelKey];
+            // 获取当前面板所有的表单项（根据权限动态调整）
+            const getFormItems = () => {
+                const baseFormItems = {
+                    '1': ['attack_threatLevel', ...(selectedPermissions.includes('policy_control') ? ['attack_actions'] : []), 'attack_threatTypes'],
+                    '2': [...(selectedPermissions.includes('policy_control') ? ['external_actions'] : []), 'external_hitTypes'],
+                    '3': ['app_actions', 'app_logTypes'],
+                    '4': ['mapping_actions', 'mapping_severityLevels'],
+                    '5': ['weakPassword_actions']
+                };
+                return baseFormItems[panelKey];
+            };
+
+            const formItems = getFormItems();
 
             // 根据模式设置表单值
             formItems?.forEach(item => {
@@ -469,17 +474,20 @@ const SyslogConfig: React.FC = () => {
                                         </Checkbox.Group>
                                     </Form.Item>
 
-                                    <Form.Item
-                                        name="attack_actions"
-                                        label="处理动作"
-                                        layout="horizontal"
-                                        wrapperCol={{ style: { marginLeft: 16 } }}
-                                    >
-                                        <Checkbox.Group>
-                                            <Checkbox value="block">阻断</Checkbox>
-                                            <Checkbox value="monitor">监控</Checkbox>
-                                        </Checkbox.Group>
-                                    </Form.Item>
+                                    {/* 处理动作 - 根据策略控制权限显示 */}
+                                    {selectedPermissions.includes('policy_control') && (
+                                        <Form.Item
+                                            name="attack_actions"
+                                            label="处理动作"
+                                            layout="horizontal"
+                                            wrapperCol={{ style: { marginLeft: 16 } }}
+                                        >
+                                            <Checkbox.Group>
+                                                <Checkbox value="block">阻断</Checkbox>
+                                                <Checkbox value="monitor">监控</Checkbox>
+                                            </Checkbox.Group>
+                                        </Form.Item>
+                                    )}
 
                                     <Form.Item
                                         name="attack_threatTypes"
@@ -542,9 +550,17 @@ const SyslogConfig: React.FC = () => {
                                                 {selectedPermissions.includes('ip_access_control') && (
                                                     <Col span={4}><Checkbox value="ipAccessControl">IP访问控制</Checkbox></Col>
                                                 )}
-                                                {/* IP黑名单和URL黑名单 - 不受权限控制 */}
-                                                <Col span={4}><Checkbox value="ipBlacklist">IP黑名单</Checkbox></Col>
-                                                <Col span={4}><Checkbox value="urlBlacklist">URL黑名单</Checkbox></Col>
+                                                {/* IP黑名单和URL黑名单 - 不受权限控制，无策略控制权限时显示（阻断） */}
+                                                <Col span={4}>
+                                                    <Checkbox value="ipBlacklist">
+                                                        IP黑名单{!selectedPermissions.includes('policy_control') && '（阻断）'}
+                                                    </Checkbox>
+                                                </Col>
+                                                <Col span={4}>
+                                                    <Checkbox value="urlBlacklist">
+                                                        URL黑名单{!selectedPermissions.includes('policy_control') && '（阻断）'}
+                                                    </Checkbox>
+                                                </Col>
                                             </Row>
                                         </Checkbox.Group>
                                     </Form.Item>
@@ -579,17 +595,20 @@ const SyslogConfig: React.FC = () => {
                             ),
                             children: (
                                 <>
-                                    <Form.Item
-                                        name="external_actions"
-                                        label="处理动作"
-                                        layout="horizontal"
-                                        wrapperCol={{ style: { marginLeft: 16 } }}
-                                    >
-                                        <Checkbox.Group>
-                                            <Checkbox value="block">阻断</Checkbox>
-                                            <Checkbox value="monitor">监控</Checkbox>
-                                        </Checkbox.Group>
-                                    </Form.Item>
+                                    {/* 处理动作 - 根据策略控制权限显示 */}
+                                    {selectedPermissions.includes('policy_control') && (
+                                        <Form.Item
+                                            name="external_actions"
+                                            label="处理动作"
+                                            layout="horizontal"
+                                            wrapperCol={{ style: { marginLeft: 16 } }}
+                                        >
+                                            <Checkbox.Group>
+                                                <Checkbox value="block">阻断</Checkbox>
+                                                <Checkbox value="monitor">监控</Checkbox>
+                                            </Checkbox.Group>
+                                        </Form.Item>
+                                    )}
 
                                     <Form.Item
                                         name="external_hitTypes"

@@ -25,6 +25,7 @@ interface IPBlacklistItem {
     expireTime: string;
     createTime: string;
     remark: string;
+    source: 'Web' | 'API' | 'Soar';
 }
 
 interface AddIPBlacklistFormData {
@@ -179,7 +180,35 @@ const BlackWhiteList: React.FC = () => {
             type: '源地址',
             expireTime: '30天',
             createTime: '2023-12-17 12:00:00',
-            remark: '测试IP'
+            remark: '测试IP',
+            source: 'Web'
+        },
+        {
+            key: '2',
+            ip: '10.0.0.5',
+            type: '目标地址',
+            expireTime: '永久',
+            createTime: '2023-12-18 09:30:00',
+            remark: '恶意攻击源',
+            source: 'API'
+        },
+        {
+            key: '3',
+            ip: '172.16.0.0/16',
+            type: '源地址',
+            expireTime: '7天',
+            createTime: '2023-12-19 14:20:00',
+            remark: '自动拦截IP段',
+            source: 'Soar'
+        },
+        {
+            key: '4',
+            ip: '203.0.113.100',
+            type: '目标地址',
+            expireTime: '15天',
+            createTime: '2023-12-20 16:45:00',
+            remark: '可疑流量来源',
+            source: 'Web'
         },
     ];
 
@@ -334,6 +363,12 @@ const BlackWhiteList: React.FC = () => {
             key: 'remark',
         },
         {
+            title: '来源',
+            dataIndex: 'source',
+            key: 'source',
+            width: 100,
+        },
+        {
             title: '操作',
             key: 'action',
             width: 150,
@@ -425,6 +460,20 @@ const BlackWhiteList: React.FC = () => {
                                     label="备注"
                                     placeholder="请输入备注"
                                 />
+                            </Form.Item>
+                        </Col>
+                        <Col flex="1">
+                            <Form.Item name="source" style={{ marginBottom: 0 }}>
+                                <LabelSelect
+                                    label="来源"
+                                    placeholder="请选择来源"
+                                    style={{ width: '100%' }}
+                                >
+                                    <Select.Option value="all">全部</Select.Option>
+                                    <Select.Option value="Web">Web</Select.Option>
+                                    <Select.Option value="API">API</Select.Option>
+                                    <Select.Option value="Soar">Soar</Select.Option>
+                                </LabelSelect>
                             </Form.Item>
                         </Col>
                         <Col>

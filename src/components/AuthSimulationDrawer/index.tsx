@@ -1,6 +1,6 @@
 import React from 'react';
 import { Drawer, Radio, Checkbox, Space, Divider, Button } from 'antd';
-import { useAuthSimulation, MODEL_LABELS, ROLE_LABELS, PERMISSION_LABELS, ModelType, RoleType, PermissionType } from '@/contexts/AuthSimulationContext';
+import { useAuthSimulation, MODEL_LABELS, ROLE_LABELS, PERMISSION_LABELS, EXCEPTION_LABELS, ModelType, RoleType, PermissionType, ExceptionType } from '@/contexts/AuthSimulationContext';
 import styles from './index.module.less';
 
 const AuthSimulationDrawer: React.FC = () => {
@@ -10,9 +10,11 @@ const AuthSimulationDrawer: React.FC = () => {
     selectedModel,
     selectedRole,
     selectedPermissions,
+    selectedExceptions,
     setModel,
     setRole,
     togglePermission,
+    toggleException,
     resetToDefault
   } = useAuthSimulation();
 
@@ -32,6 +34,12 @@ const AuthSimulationDrawer: React.FC = () => {
   const permissionOptions = Object.entries(PERMISSION_LABELS).map(([value, label]) => ({
     label,
     value: value as PermissionType
+  }));
+
+  // 异常模拟选项
+  const exceptionOptions = Object.entries(EXCEPTION_LABELS).map(([value, label]) => ({
+    label,
+    value: value as ExceptionType
   }));
 
   return (
@@ -100,6 +108,7 @@ const AuthSimulationDrawer: React.FC = () => {
           <Checkbox.Group
             value={selectedPermissions}
             className={styles.permissionGroup}
+            disabled={selectedExceptions.includes('hardware_auth')}
           >
             <Space direction="vertical" size={12}>
               {permissionOptions.map(option => (
@@ -107,6 +116,30 @@ const AuthSimulationDrawer: React.FC = () => {
                   key={option.value}
                   value={option.value}
                   onChange={() => togglePermission(option.value)}
+                  disabled={selectedExceptions.includes('hardware_auth')}
+                >
+                  {option.label}
+                </Checkbox>
+              ))}
+            </Space>
+          </Checkbox.Group>
+        </div>
+
+        <Divider />
+
+        {/* 异常模拟部分 */}
+        <div className={styles.section}>
+          <div className={styles.sectionTitle}>异常模拟</div>
+          <Checkbox.Group
+            value={selectedExceptions}
+            className={styles.exceptionGroup}
+          >
+            <Space direction="vertical" size={12}>
+              {exceptionOptions.map(option => (
+                <Checkbox
+                  key={option.value}
+                  value={option.value}
+                  onChange={() => toggleException(option.value)}
                 >
                   {option.label}
                 </Checkbox>
@@ -134,6 +167,14 @@ const AuthSimulationDrawer: React.FC = () => {
                 {selectedPermissions.length === 0
                   ? '无'
                   : `${selectedPermissions.length}项已启用`}
+              </span>
+            </div>
+            <div className={styles.previewItem}>
+              <span className={styles.previewLabel}>异常:</span>
+              <span className={styles.previewValue}>
+                {selectedExceptions.length === 0
+                  ? '无'
+                  : `${selectedExceptions.length}项已启用`}
               </span>
             </div>
           </div>
