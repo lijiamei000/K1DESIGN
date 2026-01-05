@@ -31,7 +31,13 @@ const SyslogConfig: React.FC = () => {
     const { selectedPermissions } = useAuthSimulation();
 
     // 修改初始状态为全部选中
-    const [panelModes, setPanelModes] = React.useState<Record<string, boolean>>({
+    const [panelModes, setPanelModes] = React.useState<{
+        '1': boolean;
+        '2': boolean;
+        '3': boolean;
+        '4': boolean;
+        '5': boolean;
+    }>({
         '1': true, // 使用字符串作为 key
         '2': true,
         '3': true,
