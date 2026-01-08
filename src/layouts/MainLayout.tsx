@@ -57,7 +57,7 @@ const MainLayout = () => {
             id: '3',
             type: 'patch',
             version: 'V9.0.1.SP5',
-            title: '自动升级成功！',
+            title: '升级成功！',
             content: '已成功升级到V9.0.2.SP5版本。',
             time: '2小时前',
             avatar: <BugOutlined style={{ fontSize: '20px' }} />
