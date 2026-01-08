@@ -1,6 +1,6 @@
 import React from 'react';
 import { Space, Typography, Tag, Descriptions } from 'antd';
-import { StopOutlined } from '@ant-design/icons';
+import { StopOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 
@@ -25,6 +25,7 @@ interface AttackPathVisualProps {
         port: string;
         assetGroup: string;
     };
+    attackStatus?: '攻击成功' | '攻击失败';
     threatLevel: string;
     action: string;
     onAddToBlacklist?: (ip: string) => void;
@@ -35,6 +36,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     attackerInfo,
     deviceInfo,
     victimInfo,
+    attackStatus,
     threatLevel,
     action,
     onAddToBlacklist,
@@ -102,13 +104,13 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                             <Descriptions.Item label="攻击IP">
                                 <Space>
                                     <Typography.Text copyable>{attackerInfo.ip}</Typography.Text>
-                                    <Typography.Link 
+                                    <Typography.Link
                                         onClick={() => onAddToBlacklist?.(attackerInfo.ip)}
                                         style={{ fontSize: '14px' }}
                                     >
                                         加黑
                                     </Typography.Link>
-                                    <Typography.Link 
+                                    <Typography.Link
                                         onClick={() => onAddToWhitelist?.(attackerInfo.ip)}
                                         style={{ fontSize: '14px' }}
                                     >
@@ -137,7 +139,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     </div>
                     <div className={styles.infoWrapper}>
                         <Descriptions column={1} size="small">
-                            <Descriptions.Item label="情报类型">{deviceInfo.intelType}</Descriptions.Item>
+                            <Descriptions.Item label="威胁类型">{deviceInfo.intelType}</Descriptions.Item>
                             <Descriptions.Item label="命中规则">{deviceInfo.rule}</Descriptions.Item>
                             <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
                             {deviceInfo.localCalibration && (
@@ -163,8 +165,20 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
 
                 {/* 被攻击者信息 */}
                 <div className={styles.nodeSection}>
-                    <div className={styles.iconWrapper}>
-                        <img src={iconMapping.victim} alt="被攻击者" className={styles.icon} />
+                    <div className={styles.victimIconContainer}>
+                        <div className={styles.iconWrapper}>
+                            <img src={iconMapping.victim} alt="被攻击者" className={styles.icon} />
+                        </div>
+                        {attackStatus && (
+                            <div className={styles.attackStatusTag}>
+                                <Tag
+                                    icon={attackStatus === '攻击成功' ? <CheckCircleOutlined /> : <CloseCircleOutlined />}
+                                    color={attackStatus === '攻击成功' ? 'red' : 'blue'}
+                                >
+                                    {attackStatus}
+                                </Tag>
+                            </div>
+                        )}
                     </div>
                     <div className={styles.infoWrapper}>
                         <Descriptions column={1} size="small">

@@ -334,6 +334,14 @@ const MainLayout = () => {
                         key: 'attacked-ip-analysis',
                         label: '被攻击IP分析',
                     },
+                    {
+                        key: 'attack-clues',
+                        label: '攻击线索',
+                    },
+                    {
+                        key: 'attack-events',
+                        label: '攻击事件',
+                    },
                 ],
             },
             {
@@ -352,6 +360,14 @@ const MainLayout = () => {
                     {
                         key: 'external-target',
                         label: '外联目标分析',
+                    },
+                    {
+                        key: 'external-clues',
+                        label: '外联线索',
+                    },
+                    {
+                        key: 'external-events',
+                        label: '外联事件',
                     },
                 ],
             },
@@ -701,10 +717,14 @@ const MainLayout = () => {
         const pathname = location.pathname.substring(1);
         const antiMappingPages = [
             'attack-logs',
+            'attack-clues',
+            'attack-events',
             'attack-ip-analysis',
             'attacked-ip-analysis',
             'external-monitor',
             'external-logs',
+            'external-clues',
+            'external-events',
             'controlled-host',
             'external-target',
             'anti-mapping-logs',

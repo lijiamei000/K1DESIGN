@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown } from 'antd';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown, Segmented, Radio, Tabs } from 'antd';
 import { useNavigate, useSearchParams, } from 'react-router-dom';
-import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, DeleteOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, DeleteOutlined, ExclamationCircleFilled, ArrowUpOutlined, AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
 import LabelInput from '@/components/LabelInput';
@@ -9,8 +9,79 @@ import LabelTextArea from '@/components/LabelTextArea';
 import type { UploadFile, UploadProps } from 'antd';
 import ReactECharts from 'echarts-for-react';
 import { RiFileCopyLine, RiFullscreenLine } from "@remixicon/react";
+import { ReactFlow, Controls, Background, MarkerType, Handle, Position, NodeProps, BackgroundVariant } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 
+// 隐藏React Flow水印的样式
+const attackPortraitStyles = `
+  .attack-portrait-flow .react-flow__attribution {
+    display: none !important;
+  }
 
+  .attack-portrait-node:hover .react-flow__handle {
+    opacity: 1 !important;
+  }
+
+  .attack-portrait-flow .react-flow__edge-path {
+    stroke-width: 2;
+  }
+
+  .attack-portrait-flow .react-flow__arrowhead {
+    fill: #b1b1b7;
+    stroke: #b1b1b7;
+  }
+`;
+
+// 自定义攻击画像节点组件
+const AttackPortraitNode: React.FC<NodeProps> = ({ data }) => {
+  const isLargeNode = data.isLarge;
+  return (
+    <div
+      className="attack-portrait-node"
+      style={{
+        padding: '20px',
+        border: '1px solid #d9d9d9',
+        borderRadius: '4px',
+        backgroundColor: '#fff',
+        width: isLargeNode ? '600px' : '150px',
+        textAlign: 'center',
+      }}
+    >
+      <Handle
+        type="target"
+        position={Position.Top}
+        style={{
+          background: '#555',
+          width: 8,
+          height: 8,
+          opacity: 0,
+          transition: 'opacity 0.2s',
+          left: '50%',
+          transform: 'translateX(-50%)'
+        }}
+      />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        style={{
+          background: '#555',
+          width: 8,
+          height: 8,
+          opacity: 0,
+          transition: 'opacity 0.2s',
+          left: '50%',
+          transform: 'translateX(-50%)'
+        }}
+      />
+      {data.label as React.ReactNode}
+    </div>
+  );
+};
+
+// 节点类型映射
+const nodeTypes = {
+  attackPortraitNode: AttackPortraitNode,
+};
 
 // 自定义波浪移动loading组件
 const WaveLoading: React.FC<{ size?: number; color?: string }> = ({ size = 12, color = '#1890ff' }) => {
@@ -125,25 +196,33 @@ const ThreatIntelligenceDetail: React.FC = () => {
         '10.0.0.50',
         'phishing.test.org'
     ]);
+
+    // 多源威胁情报过滤和视图模式
+    const [intelligenceFilter, setIntelligenceFilter] = useState<string>('全部情报');
+    const [viewMode, setViewMode] = useState<string>('grid');
+
+    // 关联信息tabs
+    const [relatedInfoTabKey, setRelatedInfoTabKey] = useState<string>('ioc');
+
+    // 随机选择显示的图片
+    const randomStatusImage = useMemo(() =>
+        Math.random() > 0.5 ? '/images/eyi.png' : '/images/anquan.png',
+        [query] // 当查询变化时重新随机选择
+    );
     const [vendorLoadingStates, setVendorLoadingStates] = useState<Record<string, boolean>>({
-        // 外联情报厂商
+        '公安一所': true,
         '奇安信': true,
+        '华为情报': true,
         '腾讯': true,
         '360': true,
         '华为': true,
         '阿里云': true,
-        '长亭': true,
-        // 攻击情报厂商
-        '公安一所': true,
-        '绿盟': true,
-        '知道创宇': true
+        '长亭': true
     });
 
     const attackTabs = [
-        { key: 'attackTrace', tab: '攻击实时轨迹' },
         { key: 'fingerprint', tab: '指纹信息' },
         { key: 'ports', tab: '端口信息' },
-        { key: 'sameSegment', tab: '同C段信息' },
         { key: 'reverseDomain', tab: '反查域名' }
     ];
 
@@ -157,7 +236,6 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const externalTabsIp = [
         { key: 'fingerprint', tab: '指纹信息' },
         { key: 'ports', tab: '端口信息' },
-        { key: 'sameSegment', tab: '同C段信息' },
         { key: 'reverseDomain', tab: '反查域名' }
     ];
 
@@ -263,10 +341,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
     useEffect(() => {
         const timers: NodeJS.Timeout[] = [];
 
-        // 根据查询类型选择厂商
-        const vendors = queryType === 'attack'
-            ? ['公安一所', '绿盟', '知道创宇']
-            : ['奇安信', '腾讯', '360', '华为', '阿里云', '长亭'];
+        // 统一使用相同的厂商列表
+        const vendors = ['公安一所', '奇安信', '华为情报', '腾讯', '360', '华为', '阿里云', '长亭'];
         vendors.forEach((vendor, index) => {
             const timer = setTimeout(() => {
                 setVendorLoadingStates(prev => ({
@@ -1418,145 +1494,104 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
 
     // 根据查询类型获取厂商列表
     const getVendorsByQueryType = () => {
-        if (queryType === 'attack') {
-            return [
-                {
-                    name: '公安一所',
-                    logo: '/images/公安一所.png',
-                    threatLevel: 'red',
-                    confidenceLevel: 3,
-                    aptOrg: 'APT28',
-                    virusFamily: 'Bear间谍软件',
-                    firstSeen: '2024-12-01 10:00:00',
-                    lastSeen: '2024-12-11 12:03:44',
-                    expireTime: '2024-12-31 11:22:31',
-                    sampleCount: 3
-                },
-                {
-                    name: '绿盟',
-                    logo: '/images/绿盟.png',
-                    threatLevel: 'orange',
-                    confidenceLevel: 2,
-                    aptOrg: 'APT29',
-                    virusFamily: 'Emotet木马',
-                    firstSeen: '2024-12-02 15:30:00',
-                    lastSeen: '2024-12-12 09:45:00',
-                    expireTime: '2024-12-30 15:30:00',
-                    sampleCount: 2
-                },
-                {
-                    name: '知道创宇',
-                    logo: '/images/知道创宇.png',
-                    threatLevel: 'red',
-                    confidenceLevel: 3,
-                    aptOrg: 'APT30',
-                    virusFamily: 'WannaCry勒索病毒',
-                    firstSeen: '2024-12-03 08:15:00',
-                    lastSeen: '2024-12-13 14:20:00',
-                    expireTime: '2024-12-29 08:15:00',
-                    sampleCount: 4
-                },
-                {
-                    name: '华为情报',
-                    logo: '/images/华为.png',
-                    threatLevel: 'unknown',
-                    confidenceLevel: 0,
-                    aptOrg: '--',
-                    virusFamily: '--',
-                    firstSeen: '--',
-                    lastSeen: '--',
-                    expireTime: '--',
-                    sampleCount: 0
-                }
-            ];
-        } else {
-            return [
-                {
-                    name: '奇安信',
-                    logo: '/images/奇安信.png',
-                    threatLevel: 'red',
-                    confidenceLevel: 3,
-                    aptOrg: 'Lazarus',
-                    virusFamily: 'Lockbit勒索病毒',
-                    firstSeen: '2024-12-01 10:00:00',
-                    lastSeen: '2024-12-11 12:03:44',
-                    expireTime: '2024-12-31 11:22:31',
-                    sampleCount: 5
-                },
-                {
-                    name: '华为情报',
-                    logo: '/images/奇安信.png',
-                    threatLevel: 'unknown',
-                    confidenceLevel: 0,
-                    aptOrg: '--',
-                    virusFamily: '--',
-                    firstSeen: '--',
-                    lastSeen: '--',
-                    expireTime: '--',
-                    sampleCount: 0
-                },
-                {
-                    name: '腾讯',
-                    logo: '/images/腾讯.png',
-                    threatLevel: 'orange',
-                    confidenceLevel: 2,
-                    aptOrg: 'APT29',
-                    virusFamily: 'Emotet木马',
-                    firstSeen: '2024-12-02 15:30:00',
-                    lastSeen: '2024-12-12 09:45:00',
-                    expireTime: '2024-12-30 15:30:00',
-                    sampleCount: 2
-                },
-                {
-                    name: '360',
-                    logo: '/images/360.png',
-                    threatLevel: 'red',
-                    confidenceLevel: 3,
-                    aptOrg: 'WannaCry',
-                    virusFamily: 'WannaCry勒索病毒',
-                    firstSeen: '2024-12-03 08:15:00',
-                    lastSeen: '2024-12-13 14:20:00',
-                    expireTime: '2024-12-29 08:15:00',
-                    sampleCount: 3
-                },
-                {
-                    name: '华为',
-                    logo: '/images/华为.png',
-                    threatLevel: 'green',
-                    confidenceLevel: 1,
-                    aptOrg: 'APT28',
-                    virusFamily: '--',
-                    firstSeen: '2024-12-04 11:20:00',
-                    lastSeen: '2024-12-14 16:10:00',
-                    expireTime: '2024-12-28 11:20:00',
-                    sampleCount: 1
-                },
-                {
-                    name: '阿里云',
-                    logo: '/images/阿里.png',
-                    threatLevel: 'orange',
-                    confidenceLevel: 2,
-                    aptOrg: '挖矿组织',
-                    virusFamily: '--',
-                    firstSeen: '2024-12-05 13:45:00',
-                    lastSeen: '2024-12-15 10:30:00',
-                    expireTime: '2024-12-27 13:45:00',
-                    sampleCount: 2
-                },
-                {
-                    name: '长亭',
-                    logo: '/images/长亭.png',
-                    threatLevel: 'red',
-                    confidenceLevel: 3,
-                    aptOrg: 'APT28',
-                    virusFamily: 'Fancy Bear间谍软件',
-                    firstSeen: '2024-12-06 07:30:00',
-                    lastSeen: '2024-12-16 12:15:00',
-                    expireTime: '2024-12-26 07:30:00',
-                    sampleCount: 4
-                }
-            ];
-        }
+        return [
+            {
+                name: '公安一所',
+                logo: '/images/公安一所.png',
+                threatLevel: 'red',
+                confidenceLevel: 3,
+                aptOrg: 'APT28',
+                virusFamily: 'Fancy Bear间谍软件',
+                firstSeen: '2024-12-01 10:00:00',
+                lastSeen: '2024-12-11 12:03:44',
+                expireTime: '2024-12-31 11:22:31',
+                sampleCount: 3
+            },
+            {
+                name: '奇安信',
+                logo: '/images/奇安信.png',
+                threatLevel: 'red',
+                confidenceLevel: 3,
+                aptOrg: 'Lazarus',
+                virusFamily: 'Lockbit勒索病毒',
+                firstSeen: '2024-12-01 10:00:00',
+                lastSeen: '2024-12-11 12:03:44',
+                expireTime: '2024-12-31 11:22:31',
+                sampleCount: 5
+            },
+            {
+                name: '华为情报',
+                logo: '/images/华为.png',
+                threatLevel: 'unknown',
+                confidenceLevel: 0,
+                aptOrg: '--',
+                virusFamily: '--',
+                firstSeen: '--',
+                lastSeen: '--',
+                expireTime: '--',
+                sampleCount: 0
+            },
+            {
+                name: '腾讯',
+                logo: '/images/腾讯.png',
+                threatLevel: 'orange',
+                confidenceLevel: 2,
+                aptOrg: 'APT29',
+                virusFamily: 'Emotet木马',
+                firstSeen: '2024-12-02 15:30:00',
+                lastSeen: '2024-12-12 09:45:00',
+                expireTime: '2024-12-30 15:30:00',
+                sampleCount: 2
+            },
+            {
+                name: '360',
+                logo: '/images/360.png',
+                threatLevel: 'red',
+                confidenceLevel: 3,
+                aptOrg: 'WannaCry',
+                virusFamily: 'WannaCry勒索病毒',
+                firstSeen: '2024-12-03 08:15:00',
+                lastSeen: '2024-12-13 14:20:00',
+                expireTime: '2024-12-29 08:15:00',
+                sampleCount: 3
+            },
+            {
+                name: '华为',
+                logo: '/images/华为.png',
+                threatLevel: 'green',
+                confidenceLevel: 1,
+                aptOrg: 'APT28',
+                virusFamily: '--',
+                firstSeen: '2024-12-04 11:20:00',
+                lastSeen: '2024-12-14 16:10:00',
+                expireTime: '2024-12-28 11:20:00',
+                sampleCount: 1
+            },
+            {
+                name: '阿里云',
+                logo: '/images/阿里.png',
+                threatLevel: 'orange',
+                confidenceLevel: 2,
+                aptOrg: '挖矿组织',
+                virusFamily: '--',
+                firstSeen: '2024-12-05 13:45:00',
+                lastSeen: '2024-12-15 10:30:00',
+                expireTime: '2024-12-27 13:45:00',
+                sampleCount: 2
+            },
+            {
+                name: '长亭',
+                logo: '/images/长亭.png',
+                threatLevel: 'red',
+                confidenceLevel: 3,
+                aptOrg: 'APT28',
+                virusFamily: 'Fancy Bear间谍软件',
+                firstSeen: '2024-12-06 07:30:00',
+                lastSeen: '2024-12-16 12:15:00',
+                expireTime: '2024-12-26 07:30:00',
+                sampleCount: 4
+            }
+        ];
     };
 
     // 病毒家族详细信息数据
@@ -1632,11 +1667,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
     }
 
     return (
-        <div>
+        <div style={{ maxWidth: '100%', overflow: 'hidden' }}>
             <Row gutter={[24, 24]}>
                 <Col span={24}>
-                    <Row gutter={16} align="middle">
-                        <Col flex="auto">
+                    <Row gutter={16} align="middle" wrap={false}>
+                        <Col flex="auto" style={{ minWidth: 0 }}>
                             <Dropdown
                                 menu={{
                                     items: searchHistory.map((item, index) => ({
@@ -1690,416 +1725,292 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                             >
                                 <Input
                                     placeholder={'请输入IP / 域名 / URL'}
-                                    style={{ height: 40, border: '1px solid #f0f0f0', fontSize: 14, padding: '0 16px' }}
+                                    style={{ height: 40, border: '1px solid #f0f0f0', fontSize: 14, padding: '0 16px', boxShadow: 'none' }}
+                                    styles={{
+                                        input: { boxShadow: 'none' }
+                                    }}
                                     defaultValue={query}
                                 />
                             </Dropdown>
                         </Col>
-                        <Col>
-                            <Space>
-                                <Button icon={<SearchOutlined />} type={'default'} style={{ height: 40, fontSize: 14, padding: '0 24px' }}
-                                    onClick={() => {
-                                    }}
-                                >
-                                    情报查询
-                                </Button>
-                            </Space>
+                        <Col flex="none">
+                            <Button icon={<SearchOutlined />} type={'default'} style={{ height: 40, fontSize: 14, padding: '0 24px' }}
+                                onClick={() => {
+                                }}
+                            >
+                                情报查询
+                            </Button>
                         </Col>
                     </Row>
                 </Col>
                 {/* 威胁情报概览卡片 */}
                 <Col span={24}>
-                    <Card title={
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span>威胁情报概览</span>
-                            <Button
+                    <Card style={{ overflow: 'visible', position: 'relative' }}>
+                        <Row gutter={24} align="top">
+                            {/* 左侧 - 固定宽度186px */}
+                            <Col flex="0 0 186px" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 8 }}>
+                                <img
+                                    src={randomStatusImage}
+                                    alt="威胁状态"
+                                    style={{ width: '100%', height: 'auto', maxWidth: '186px' }}
+                                />
+                                <div style={{ fontSize: 24, color: '#666', fontWeight: 500 ,marginTop: 12}}>2/7</div>
+                            </Col>
 
-                                onClick={() => setFeedbackVisible(true)}
-                            >
-                                误报反馈
-                            </Button>
-                        </div>
-                    }>
-                        <div style={{ position: 'relative' }}>
-                            <Row gutter={24}>
-                                {/* 左侧IP信息 */}
-                                <Col flex="auto">
-                                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
-                                        <div style={{
-                                            width: 48,
-                                            height: 48,
-                                            backgroundColor: '#EFF6FF',
-                                            borderRadius: '8px',
+                            {/* 中间 - 根据inputType调整宽度 */}
+                            <Col flex="auto" style={{
+                                minWidth: 0,
+                                maxWidth: inputType === 'ip' ? 'calc(100% - 390px)' : undefined
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 12, flexWrap: 'wrap', gap: 12 }}>
+                                    <div
+                                        style={{
+                                            fontSize: query.length > 100 ? 14 : query.length > 50 ? 20 : 32,
+                                            fontWeight: 600,
+                                            color: '#262626',
+                                            maxWidth: '600px',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            whiteSpace: 'nowrap'
+                                        }}
+                                        title={query}
+                                    >
+                                        {query}
+                                    </div>
+                                    <Button
+                                        type="text"
+                                        icon={<CopyOutlined />}
+                                        style={{
+                                            background: '#f5f5f5',
+                                            color: '#666',
+                                            boxShadow: 'none',
+                                            padding: '0 8px',
+                                            height: 28,
                                             display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            marginRight: 12
-                                        }}>
-                                            {inputType === 'ip' ? (
-                                                <img
-                                                    src="/images/ip.png"
-                                                    alt="IP"
-                                                    style={{ width: 24, height: 24 }}
-                                                />
-                                            ) : inputType === 'domain' ? (
-                                                <GlobalOutlined style={{ fontSize: 24, color: '#2663EB' }} />
-                                            ) : inputType === 'url' ? (
-                                                <LinkOutlined style={{ fontSize: 28, color: '#2663EB' }} />
-                                            ) : (
-                                                <img
-                                                    src="/images/ip.png"
-                                                    alt="IP"
-                                                    style={{ width: 24, height: 24 }}
-                                                />
-                                            )}
-                                        </div>
-                                        <div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-                                                <div
-                                                    style={{
-                                                        fontSize: query.length > 100 ? 14 : query.length > 50 ? 20 : 32,
-                                                        fontWeight: 600,
-                                                        color: '#262626',
-                                                        maxWidth: '800px',
-                                                        overflow: 'hidden',
-                                                        textOverflow: 'ellipsis',
-                                                        whiteSpace: 'nowrap'
-                                                    }}
-                                                    title={query}
-                                                >
-                                                    {query}
-                                                </div>
-                                                <Button
-                                                    type="text"
-                                                    icon={<CopyOutlined />}
-                                                    style={{
-                                                        marginLeft: 4,
-                                                        background: '#f5f5f5',
-                                                        color: '#666',
-                                                        boxShadow: 'none',
-                                                        padding: '0 8px',
-                                                        height: 28,
-                                                        display: 'flex',
-                                                        alignItems: 'center'
-                                                    }}
-                                                    onClick={() => {
-                                                        if (query) {
-                                                            navigator.clipboard.writeText(query);
-                                                            message.success('已复制');
-                                                        }
-                                                    }}
-                                                    title="复制"
-                                                />
-                                                <div style={{ display: 'flex', gap: 8 }}>
-                                                    <Tag>{queryType === 'attack' ? '攻击情报' : '外联情报'}</Tag>
-                                                    <Tag>{inputType === 'ip' ? 'IP情报' : inputType === 'domain' ? '域名情报' : 'URL情报'}</Tag>
-                                                    <Tag>黑名单</Tag>
-                                                    <Tag>私有情报</Tag>
-                                                </div>
-
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <Row gutter={[24, 16]}>
-                                        {(() => {
-                                            if (inputType === 'ip') {
-                                                return (
-                                                    <>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>运营商</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>中国电信</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>归属地</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>中国 | 北京</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>经纬度</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>39.9042, 116.4074</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>ASN</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>AS4134 (中国电信)</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                    </>
-                                                );
-                                            } else if (inputType === 'domain') {
-                                                return (
-                                                    <>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>域名注册商</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>阿里云</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>域名注册时间</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>2023-01-15 10:30:00</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>域名过期时间</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>2024-01-15 10:30:00</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>注册邮箱</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>admin@example.com</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                    </>
-                                                );
-                                            } else if (inputType === 'url') {
-                                                return (
-                                                    <>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>标题</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>示例网站首页</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>响应状态码</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>200</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>网站</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>example.com</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                        <Col span={12}>
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
-                                                                <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500 }}>SHA256</span>
-                                                                {overviewFieldsLoading ? (
-                                                                    <WaveLoading size={8} color="#1890ff" />
-                                                                ) : (
-                                                                    <span style={{ fontSize: 14, color: '#262626' }}>A1B2C3D4C5D6E7F8G9H0I1J2K3L4M5N6O7P8Q9R0S1T2U3V4W5X6Y7Z8</span>
-                                                                )}
-                                                            </div>
-                                                        </Col>
-                                                    </>
-                                                );
+                                            alignItems: 'center'
+                                        }}
+                                        onClick={() => {
+                                            if (query) {
+                                                navigator.clipboard.writeText(query);
+                                                message.success('已复制');
                                             }
-                                            return null;
-                                        })()}
-                                    </Row>
-                                </Col>
+                                        }}
+                                        title="复制"
+                                    />
+                                    <Button
+                                        type="primary"
+                                        icon={<CopyOutlined />}
+                                        onClick={() => setFeedbackVisible(true)}
+                                    >
+                                        误报反馈
+                                    </Button>
+                                </div>
+                                <div style={{ fontSize: 14, color: '#666', marginBottom: 12 }}>
+                                    {(() => {
+                                        // 生成三个随机数，总和为7
+                                        const malicious = Math.floor(Math.random() * 8); // 0-7
+                                        const safe = Math.floor(Math.random() * (8 - malicious)); // 0到(7-malicious)
+                                        const unknown = 7 - malicious - safe; // 剩余的数量
+                                        return (
+                                            <>
+                                                7家情报源综合分析：
+                                                <span style={{ color: '#1890ff' }}>{malicious}家</span> 判定恶意 <span style={{ margin: '0 8px' }}>|</span> <span style={{ color: '#1890ff' }}>{safe}家</span> 判定安全 <span style={{ margin: '0 8px' }}>|</span> <span style={{ color: '#1890ff' }}>{unknown}家</span> 判定未知
+                                            </>
+                                        );
+                                    })()}
+                                </div>
+                                <div style={{ marginBottom: 16 }}>
+                                    {(() => {
+                                        // 随机决定哪些标签是激活状态
+                                        const tags = [
+                                            { label: '受控外联', active: Math.random() > 0.5 },
+                                            { label: '正面攻击', active: Math.random() > 0.5 },
+                                            { label: '本地黑名单', active: Math.random() > 0.5 },
+                                            { label: '本地白名单', active: Math.random() > 0.5 },
+                                            { label: '私有情报', active: Math.random() > 0.5 }
+                                        ];
+                                        return (
+                                            <Space size={8}>
+                                                {tags.map((tag, index) => (
+                                                    <Tag
+                                                        key={index}
+                                                        color={tag.active ? 'red' : 'default'}
+                                                        style={{
+                                                            color: tag.active ? undefined : '#999',
+                                                            borderColor: tag.active ? undefined : '#d9d9d9'
+                                                        }}
+                                                    >
+                                                        {tag.label}
+                                                    </Tag>
+                                                ))}
+                                            </Space>
+                                        );
+                                    })()}
+                                </div>
 
-                                {/* 右侧多源风险评分 */}
-                                <Col span={4}>
+                                {/* 描述数据区域 */}
+                                {(inputType === 'domain' || inputType === 'url') && (
                                     <div style={{
-                                        borderLeft: '1px solid #f0f0f0',
-                                        paddingLeft: '16px',
-                                        marginLeft: '12px'
+                                        background: 'linear-gradient(to right, #f0f7ff 0%, rgba(240, 247, 255, 0) 100%)',
+                                        padding: '16px',
+                                        borderRadius: '4px',
+                                        overflow: 'hidden'
                                     }}>
-                                        <div style={{ fontSize: 16, fontWeight: 500, color: '#262626', marginBottom: 16 }}>
-                                            多源风险评分
-                                        </div>
-                                        {/* 三类风险类型的厂商判断分布 */}
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                            <div style={{ flex: 1 }}>
-                                                {/* 白名单 */}
-                                                <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <span style={{
-                                                        fontWeight: 600,
-                                                        color: '#29E1AD',
-                                                        fontSize: 15,
-                                                        padding: '4px 8px',
-                                                        background: 'linear-gradient(to right, #ffffff, #E2FAF2, #ffffff)',
-                                                        borderRadius: '4px',
-                                                        width: '100px',
-                                                        display: 'inline-block',
-                                                        textAlign: 'center'
-                                                    }}>安全</span>
-                                                    {(queryType === 'attack' ? ['绿盟'] : ['360', '长亭']).map((vendor, index) => (
-                                                        <Tag
-                                                            key={index}
-                                                            style={{
-                                                                color: '#29E1AD',
-                                                                borderRadius: '12px',
-                                                                fontSize: '12px',
-                                                                padding: '2px 8px',
-                                                                border: '1px solid #29E1AD',
-                                                                backgroundColor: '#E2FAF2'
-                                                            }}
-                                                        >
-                                                            {vendor}
-                                                        </Tag>
-                                                    ))}
+                                        <Row gutter={[24, 12]} style={{ maxWidth: '100%' }}>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>注册时间：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>2023-01-15 10:30:00</span>
                                                 </div>
-                                                {/* 恶意威胁 */}
-                                                <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <span style={{
-                                                        fontWeight: 600,
-                                                        color: '#f5222d',
-                                                        fontSize: 15,
-                                                        padding: '4px 8px',
-                                                        background: 'linear-gradient(to right, #ffffff, #fff1f0, #ffffff)',
-                                                        borderRadius: '4px',
-                                                        width: '100px',
-                                                        display: 'inline-block',
-                                                        textAlign: 'center'
-                                                    }}>威胁</span>
-                                                    {(queryType === 'attack' ? ['公安一所'] : ['奇安信', '华为']).map((vendor, index) => (
-                                                        <Tag
-                                                            key={index}
-                                                            style={{
-                                                                borderRadius: '12px',
-                                                                fontSize: '12px',
-                                                                padding: '2px 8px',
-                                                                border: '1px solid #ffccc7',
-                                                                backgroundColor: '#fff2f0',
-                                                                color: '#f5222d'
-                                                            }}
-                                                        >
-                                                            {vendor}
-                                                        </Tag>
-                                                    ))}
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>过期时间：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>2024-01-15 10:30:00</span>
                                                 </div>
-                                                {/* 未知 */}
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <span style={{
-                                                        fontWeight: 600,
-                                                        color: '#faad14',
-                                                        fontSize: 15,
-                                                        padding: '4px 8px',
-                                                        background: 'linear-gradient(to right, #ffffff, #fffbe6, #ffffff)',
-                                                        borderRadius: '4px',
-                                                        width: '100px',
-                                                        display: 'inline-block',
-                                                        textAlign: 'center'
-                                                    }}>未知</span>
-                                                    {(queryType === 'attack' ? ['知道创宇'] : ['腾讯', '阿里云']).map((vendor, index) => (
-                                                        <Tag
-                                                            key={index}
-                                                            color="orange"
-                                                            style={{
-                                                                borderRadius: '12px',
-                                                                fontSize: '12px',
-                                                                padding: '2px 8px',
-                                                                border: '1px solid #ffe58f',
-                                                                backgroundColor: '#fffbe6'
-                                                            }}
-                                                        >
-                                                            {vendor}
-                                                        </Tag>
-                                                    ))}
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>域名注册商：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>阿里云</span>
                                                 </div>
-                                            </div>
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>域名服务器：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>ns3.4cun.com; ns4.4cun.com</span>
+                                                </div>
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>域名注册邮箱：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>admin@example.com</span>
+                                                </div>
+                                            </Col>
+                                        </Row>
+                                    </div>
+                                )}
 
-                                        </div>
+                                {/* IP 信息数据区域 - 仅IP搜索时显示 */}
+                                {inputType === 'ip' && (
+                                    <div style={{
+                                        background: 'linear-gradient(to right, #f0f7ff 0%, rgba(240, 247, 255, 0) 100%)',
+                                        padding: '16px',
+                                        borderRadius: '4px',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <Row gutter={[24, 12]} style={{ maxWidth: '100%' }}>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>归属地：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>中国 北京</span>
+                                                </div>
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>经纬度：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>116.4074, 39.9042</span>
+                                                </div>
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>ASN：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>AS4134 China Telecom</span>
+                                                </div>
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>运营商：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>中国电信</span>
+                                                </div>
+                                            </Col>
+                                            <Col span={8}>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>资产标签：</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>Web服务器, 数据库</span>
+                                                </div>
+                                            </Col>
+                                        </Row>
                                     </div>
-                                </Col>
-                                <Col span={3}>
-                                    {/* 饼图 */}
-                                    <div style={{ marginLeft: 24 }}>
-                                        <ReactECharts
-                                            key={`pie-chart-${queryType}`}
-                                            style={{ width: '160px', height: 160, cursor: 'pointer' }}
-                                            option={pieChartOption}
-                                            notMerge={true}
-                                            lazyUpdate={true}
-                                            onEvents={{
-                                                click: (params: any) => {
-                                                    if (activePieSegment === params.name) {
-                                                        // 如果点击的是当前激活的段，则取消激活
-                                                        setActivePieSegment(null);
-                                                    } else {
-                                                        // 否则激活点击的段
-                                                        setActivePieSegment(params.name);
-                                                    }
-                                                }
-                                            }}
-                                        />
-                                    </div>
-                                </Col>
-                            </Row>
-                        </div>
+                                )}
+                            </Col>
+
+                        </Row>
+
+                        {/* 右侧地图 - 使用绝对定位固定在右边 - 仅IP搜索时显示 */}
+                        {inputType === 'ip' && (
+                            <div style={{
+                                position: 'absolute',
+                                top: 24,
+                                right: 24,
+                                width: '456px',
+                                maxHeight: '100%',
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                            }}>
+                                <img
+                                    src="/images/map.png"
+                                    alt="地图"
+                                    style={{
+                                        width: '100%',
+                                        height: 'auto',
+                                        maxHeight: '230px',
+                                        objectFit: 'contain',
+                                        display: 'block'
+                                    }}
+                                />
+                            </div>
+                        )}
                     </Card>
                 </Col>
 
                 {/* 多源威胁情报卡片 */}
                 <Col span={24}>
                     <Card
-                        title="多源威胁情报"
-                        style={{ borderRadius: 8 }}
+                        title={
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                    <span>多源威胁情报</span>
+                                    <Radio.Group
+                                        value={intelligenceFilter}
+                                        onChange={(e) => setIntelligenceFilter(e.target.value)}
+                                    >
+                                        <Radio value="全部情报">全部情报</Radio>
+                                        <Radio value="受控外联">受控外联</Radio>
+                                        <Radio value="正面攻击">正面攻击</Radio>
+                                    </Radio.Group>
+                                </div>
+                                <Segmented
+                                    options={[
+                                        { label: <AppstoreOutlined />, value: 'grid' },
+                                        { label: <UnorderedListOutlined />, value: 'list' }
+                                    ]}
+                                    value={viewMode}
+                                    onChange={(value) => setViewMode(value as string)}
+                                    size="middle"
+                                />
+                            </div>
+                        }
+                        style={{ borderRadius: 8, overflow: 'visible' }}
                     >
                         <div style={{
                             display: 'flex',
                             flexWrap: 'wrap',
                             gap: '16px',
-                            maxWidth: '100%'
+                            maxWidth: '100%',
+                            width: '100%'
                         }}>
                             {getVendorsByQueryType().map((vendor) => (
                                 <div key={vendor.name} style={{
-                                    flex: '1 1 calc(20% - 12.8px)',
-                                    minWidth: '360px',
-                                    maxWidth: 'calc(20% - 12.8px)',
+                                    flex: '1 1 calc(25% - 12px)',
+                                    minWidth: '280px',
+                                    maxWidth: '100%',
                                     height: '100%'
                                 }}>
                                     <VendorCardWithLoading vendor={vendor.name} isLoading={vendorLoadingStates[vendor.name]}>
                                         <Card type="inner"
-                                            style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-                                            styles={{ body: { padding: '16px' } }}
+                                            style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'visible' }}
+                                            styles={{ body: { padding: '16px', overflow: 'visible' } }}
                                         >
                                             {/* 标题区域 */}
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -2110,9 +2021,15 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                     {/* 攻击类型tag */}
                                                     {vendor.name !== '华为情报' && (() => {
-                                                        const attackType = queryType === 'attack' ? '正面攻击' : '受控外联';
+                                                        const isGonganYisuo = vendor.name === '公安一所';
+                                                        const attackType = isGonganYisuo ? '正面攻击' : '受控外联';
                                                         return (
-                                                            <Tag color="default" style={{ fontSize: '12px', padding: '2px 6px' }}>
+                                                            <Tag
+                                                                icon={<ArrowUpOutlined style={isGonganYisuo ? { transform: 'rotate(180deg)' } : {}} />}
+                                                                color="red"
+                                                                bordered={false}
+                                                                style={{ fontSize: '12px', padding: '2px 6px' }}
+                                                            >
                                                                 {attackType}
                                                             </Tag>
                                                         );
@@ -2239,10 +2156,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         </>
                                                     ) : (
                                                         <Tag
-                                                            color={vendor.threatLevel === 'red' ? '#f50' : vendor.threatLevel === 'orange' ? '#FF8C00' : vendor.threatLevel === 'green' ? '#00FA9A' : 'default'}
+                                                            color={vendor.threatLevel === 'red' ? '#f50' : vendor.threatLevel === 'orange' ? '#f50' : vendor.threatLevel === 'green' ? '#00FA9A' : 'default'}
                                                             style={{ fontSize: '12px', padding: '2px 6px' }}
                                                         >
-                                                            {vendor.threatLevel === 'red' ? '高危' : vendor.threatLevel === 'orange' ? '中危' : vendor.threatLevel === 'green' ? '低危' : '安全'}
+                                                            {vendor.threatLevel === 'red' ? '恶意' : vendor.threatLevel === 'orange' ? '恶意' : vendor.threatLevel === 'green' ? '安全' : '安全'}
                                                         </Tag>
                                                     )}
                                                 </div>
@@ -2365,143 +2282,645 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 </div>
                             ))}
                         </div>
-                    </Card>
-                </Col>
 
-                <Col span={24}>
-                    <Card title="关联IOC信息">
-                        {iocInfoLoading ? (
-                            <div style={{
-                                minHeight: 300,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center'
-                            }}>
-                                <WaveLoading size={8} color="#1890ff" />
-                            </div>
-                        ) : (
-                            <div style={{ display: 'flex', gap: 16 }}>
-                                <div style={{ flex: 1 }}>
-                                    <Table
-                                        pagination={{
-                                            current: iocCurrentPage,
-                                            pageSize: iocPageSize,
-                                            total: 4,
-                                            showSizeChanger: true,
-                                            showQuickJumper: true,
-                                            showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
-                                            pageSizeOptions: ['10', '20', '50'],
-                                            onChange: (page, pageSize) => {
-                                                setIocCurrentPage(page);
-                                                setIocPageSize(pageSize);
-                                            },
-                                            style: { marginRight: '16px' }
-                                        }}
-                                        dataSource={[
-                                            { key: '1', port: '80', uri: '-', type: '恶意IP', firstSeen: '2024-12-01 10:00:00', vendor: '奇安信' },
-                                            { key: '2', port: '443', uri: '-', type: '恶意域名', firstSeen: '2024-12-02 14:30:00', vendor: '腾讯' },
-                                            { key: '3', port: '80', uri: '/payload.exe', type: '恶意URL', firstSeen: '2024-12-03 09:15:00', vendor: '360' },
-                                            { key: '4', port: '10023', uri: '-', type: '恶意文件MD5', firstSeen: '2024-12-04 16:45:00', vendor: '华为' },
-                                        ]}
-                                        columns={[
-                                            { title: '端口号', dataIndex: 'port', key: 'port', width: 80 },
-                                            { title: 'URI', dataIndex: 'uri', key: 'uri', width: 120 },
-                                            { title: '威胁情报类型', dataIndex: 'type', key: 'type', width: 120 },
-                                            { title: '首次发现时间', dataIndex: 'firstSeen', key: 'firstSeen', width: 150 },
-                                            { title: '厂商', dataIndex: 'vendor', key: 'vendor', width: 100 }
-                                        ]}
-                                        onRow={(record) => ({
-                                            onClick: () => handleIocRowClick(record),
-                                            style: {
-                                                cursor: 'pointer',
-                                                backgroundColor: record.key === selectedIocKey ? '#f0f9ff' : 'transparent',
-                                                transition: 'background-color 0.2s'
-                                            }
-                                        })}
-                                        style={{
-                                            fontSize: 12,
-                                            border: '1px solid #F0F0F0',
-                                            borderRadius: '6px'
-                                        }}
-                                    />
-                                </div>
-                                <div style={{ width: 400 }}>
-                                    <Card type="inner" title={
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                            <span>证据链</span>
-                                            <div style={{ display: 'flex', gap: '8px' }}>
-                                                <div
-                                                    style={{ cursor: 'pointer' }}
-                                                    onClick={handleShowEvidenceChainModal}
-                                                    title="查看证据链详情"
-                                                >
-                                                    <RiFullscreenLine
-                                                        size={18} // 设置大小
-                                                        color="#ccc" // 设置颜色
-                                                    />
-                                                </div>
-                                                <div
-                                                    style={{ cursor: 'pointer' }}
-                                                    onClick={handleCopyEvidenceChain}
-                                                    title="复制证据链信息"
-                                                >
-                                                    <RiFileCopyLine
-                                                        size={18} // 设置大小
-                                                        color="#ccc" // 设置颜色
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    } style={{ height: '100%' }}>
-                                        {evidenceChainData[selectedIocKey as keyof typeof evidenceChainData] ? (
-                                            <div style={{
-                                                height: '100%',
+                        {/* 关联信息tabs - 在8个小卡片下面 */}
+                        <div style={{ marginTop: '24px' }}>
+                        <Tabs
+                            activeKey={relatedInfoTabKey}
+                            onChange={setRelatedInfoTabKey}
+                            items={[
+                                {
+                                    key: 'ioc',
+                                    label: (
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            关联IOC信息
+                                            <span style={{
+                                                backgroundColor: '#f3f3f3',
+                                                color: '#666',
+                                                padding: '0 8px',
+                                                borderRadius: '10px',
                                                 fontSize: '12px',
-                                                lineHeight: '1.6',
-                                                color: '#333',
-                                                wordWrap: 'break-word',
-                                                wordBreak: 'break-all',
-                                                overflowWrap: 'break-word'
+                                                minWidth: '20px',
+                                                height: '20px',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
                                             }}>
-                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
-                                                    <span>ParentProcess:</span>
-                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.ParentProcess}</span>
-                                                </div>
-                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
-                                                    <span>CurrentProcess:</span>
-                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.CurrentProcess}</span>
-                                                </div>
-                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
-                                                    <span>Related:</span>
-                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.Related}</span>
-                                                </div>
-                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
-                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.IP}</span>
-                                                </div>
-                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
-                                                    <span>TechniqueRefer:</span>
-                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.TechniqueRefer}</span>
-                                                </div>
+                                                156
+                                            </span>
+                                        </span>
+                                    ),
+                                    children: (
+                                        iocInfoLoading ? (
+                                            <div style={{
+                                                minHeight: 300,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
+                                            }}>
+                                                <WaveLoading size={8} color="#1890ff" />
                                             </div>
                                         ) : (
-                                            <Empty
-                                                description="暂无信息"
-                                                style={{
-                                                    height: '100%',
-                                                    display: 'flex',
-                                                    flexDirection: 'column',
-                                                    justifyContent: 'center',
-                                                    minHeight: 240
-                                                }}
-                                            />
-                                        )}
-                                    </Card>
-                                </div>
-                            </div>
-                        )}
+                                            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', width: '100%', overflow: 'hidden' }}>
+                                                <div style={{ flex: '1 1 400px', minWidth: 0, overflow: 'auto' }}>
+                                                    <Table
+                                                        scroll={{ x: 'max-content' }}
+                                                        pagination={{
+                                                            current: iocCurrentPage,
+                                                            pageSize: iocPageSize,
+                                                            total: 4,
+                                                            showSizeChanger: true,
+                                                            showQuickJumper: true,
+                                                            showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
+                                                            pageSizeOptions: ['10', '20', '50'],
+                                                            onChange: (page, pageSize) => {
+                                                                setIocCurrentPage(page);
+                                                                setIocPageSize(pageSize);
+                                                            },
+                                                            style: { marginRight: '16px' }
+                                                        }}
+                                                        dataSource={[
+                                                            { key: '1', port: '80', uri: '-', type: '恶意IP', firstSeen: '2024-12-01 10:00:00', vendor: '奇安信' },
+                                                            { key: '2', port: '443', uri: '-', type: '恶意域名', firstSeen: '2024-12-02 14:30:00', vendor: '腾讯' },
+                                                            { key: '3', port: '80', uri: '/payload.exe', type: '恶意URL', firstSeen: '2024-12-03 09:15:00', vendor: '360' },
+                                                            { key: '4', port: '10023', uri: '-', type: '恶意文件MD5', firstSeen: '2024-12-04 16:45:00', vendor: '华为' },
+                                                        ]}
+                                                        columns={[
+                                                            { title: '端口号', dataIndex: 'port', key: 'port', width: 80 },
+                                                            { title: 'URI', dataIndex: 'uri', key: 'uri', width: 120 },
+                                                            { title: '威胁情报类型', dataIndex: 'type', key: 'type', width: 120 },
+                                                            { title: '首次发现时间', dataIndex: 'firstSeen', key: 'firstSeen', width: 150 },
+                                                            { title: '厂商', dataIndex: 'vendor', key: 'vendor', width: 100 }
+                                                        ]}
+                                                        onRow={(record) => ({
+                                                            onClick: () => handleIocRowClick(record),
+                                                            style: {
+                                                                cursor: 'pointer',
+                                                                backgroundColor: record.key === selectedIocKey ? '#f0f9ff' : 'transparent',
+                                                                transition: 'background-color 0.2s'
+                                                            }
+                                                        })}
+                                                        style={{
+                                                            fontSize: 12,
+                                                            border: '1px solid #F0F0F0',
+                                                            borderRadius: '6px'
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div style={{ flex: '0 1 400px', minWidth: '300px' }}>
+                                                    <Card type="inner" title={
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                            <span>证据链</span>
+                                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                                <div
+                                                                    style={{ cursor: 'pointer' }}
+                                                                    onClick={handleShowEvidenceChainModal}
+                                                                    title="查看证据链详情"
+                                                                >
+                                                                    <RiFullscreenLine
+                                                                        size={18}
+                                                                        color="#ccc"
+                                                                    />
+                                                                </div>
+                                                                <div
+                                                                    style={{ cursor: 'pointer' }}
+                                                                    onClick={handleCopyEvidenceChain}
+                                                                    title="复制证据链信息"
+                                                                >
+                                                                    <RiFileCopyLine
+                                                                        size={18}
+                                                                        color="#ccc"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    } style={{ height: '100%' }}>
+                                                        {evidenceChainData[selectedIocKey as keyof typeof evidenceChainData] ? (
+                                                            <div style={{
+                                                                height: '100%',
+                                                                fontSize: '12px',
+                                                                lineHeight: '1.6',
+                                                                color: '#333',
+                                                                wordWrap: 'break-word',
+                                                                wordBreak: 'break-all',
+                                                                overflowWrap: 'break-word'
+                                                            }}>
+                                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
+                                                                    <span>ParentProcess:</span>
+                                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.ParentProcess}</span>
+                                                                </div>
+                                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
+                                                                    <span>CurrentProcess:</span>
+                                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.CurrentProcess}</span>
+                                                                </div>
+                                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
+                                                                    <span>Related:</span>
+                                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.Related}</span>
+                                                                </div>
+                                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
+                                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.IP}</span>
+                                                                </div>
+                                                                <div style={{ marginBottom: '12px', wordBreak: 'break-all' }}>
+                                                                    <span>TechniqueRefer:</span>
+                                                                    <span>{evidenceChainData[selectedIocKey as keyof typeof evidenceChainData]?.TechniqueRefer}</span>
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <Empty
+                                                                description="暂无信息"
+                                                                style={{
+                                                                    height: '100%',
+                                                                    display: 'flex',
+                                                                    flexDirection: 'column',
+                                                                    justifyContent: 'center',
+                                                                    minHeight: 240
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </Card>
+                                                </div>
+                                            </div>
+                                        )
+                                    )
+                                },
+                                {
+                                    key: 'sample',
+                                    label: (
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            关联样本
+                                            <span style={{
+                                                backgroundColor: '#f3f3f3',
+                                                color: '#666',
+                                                padding: '0 8px',
+                                                borderRadius: '10px',
+                                                fontSize: '12px',
+                                                minWidth: '20px',
+                                                height: '20px',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
+                                            }}>
+                                                23
+                                            </span>
+                                        </span>
+                                    ),
+                                    children: <div>关联样本内容</div>
+                                },
+                                {
+                                    key: 'domain',
+                                    label: (
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            C段情报
+                                            <span style={{
+                                                backgroundColor: '#f3f3f3',
+                                                color: '#666',
+                                                padding: '0 8px',
+                                                borderRadius: '10px',
+                                                fontSize: '12px',
+                                                minWidth: '20px',
+                                                height: '20px',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
+                                            }}>
+                                                4
+                                            </span>
+                                        </span>
+                                    ),
+                                    children: (
+                                        <div>
+                                            {sameSegmentLoading ? (
+                                                <div style={{ minHeight: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                    <WaveLoading size={8} color="#1890ff" />
+                                                </div>
+                                            ) : (
+                                                <Table
+                                                    columns={[
+                                                        {
+                                                            title: 'IP地址',
+                                                            dataIndex: 'ip',
+                                                            key: 'ip',
+                                                        },
+                                                        {
+                                                            title: '威胁等级',
+                                                            dataIndex: 'threatLevel',
+                                                            key: 'threatLevel',
+                                                            render: (level) => {
+                                                                const colors: Record<string, string> = {
+                                                                    '高危': 'red',
+                                                                    '中危': 'orange',
+                                                                    '低危': 'green'
+                                                                };
+                                                                return <Tag color={colors[level]}>{level}</Tag>;
+                                                            }
+                                                        },
+                                                        {
+                                                            title: '情报类型',
+                                                            dataIndex: 'intelType',
+                                                            key: 'intelType',
+                                                        },
+                                                        {
+                                                            title: '归属地',
+                                                            dataIndex: 'location',
+                                                            key: 'location',
+                                                            render: ({ country, city }) => {
+                                                                const FlagComponent = getFlagComponent(country);
+                                                                return (
+                                                                    <Space>
+                                                                        {FlagComponent && <FlagComponent style={{ width: 16 }} />}
+                                                                        <span>{country} | {city}</span>
+                                                                    </Space>
+                                                                );
+                                                            },
+                                                        },
+                                                        {
+                                                            title: '创建时间',
+                                                            dataIndex: 'firstAttackTime',
+                                                            key: 'firstAttackTime',
+                                                            sorter: (a, b) => new Date(a.firstAttackTime).getTime() - new Date(b.firstAttackTime).getTime(),
+                                                        },
+                                                        {
+                                                            title: '更新时间',
+                                                            dataIndex: 'updateTime',
+                                                            key: 'updateTime',
+                                                            sorter: (a, b) => new Date(a.updateTime).getTime() - new Date(b.updateTime).getTime(),
+                                                        }
+                                                    ]}
+                                                    dataSource={[
+                                                        {
+                                                            key: '1',
+                                                            ip: '192.168.1.100',
+                                                            threatLevel: '高危',
+                                                            intelType: '恶意扫描',
+                                                            location: {
+                                                                country: '美国',
+                                                                city: '纽约'
+                                                            },
+                                                            firstAttackTime: '2023-12-01 15:30:00',
+                                                            updateTime: '2023-12-05 10:20:00'
+                                                        },
+                                                        {
+                                                            key: '2',
+                                                            ip: '192.168.1.101',
+                                                            threatLevel: '中危',
+                                                            intelType: 'DDoS攻击',
+                                                            location: {
+                                                                country: '中国',
+                                                                city: '北京'
+                                                            },
+                                                            firstAttackTime: '2023-11-28 09:15:00',
+                                                            updateTime: '2023-12-04 16:45:00'
+                                                        },
+                                                        {
+                                                            key: '3',
+                                                            ip: '192.168.1.102',
+                                                            threatLevel: '高危',
+                                                            intelType: '漏洞利用',
+                                                            location: {
+                                                                country: '俄罗斯',
+                                                                city: '莫斯科'
+                                                            },
+                                                            firstAttackTime: '2023-11-25 14:20:00',
+                                                            updateTime: '2023-12-03 11:30:00'
+                                                        },
+                                                        {
+                                                            key: '4',
+                                                            ip: '192.168.1.103',
+                                                            threatLevel: '低危',
+                                                            intelType: '可疑流量',
+                                                            location: {
+                                                                country: '英国',
+                                                                city: '伦敦'
+                                                            },
+                                                            firstAttackTime: '2023-11-20 08:40:00',
+                                                            updateTime: '2023-12-02 09:15:00'
+                                                        }
+                                                    ]}
+                                                    pagination={{
+                                                        total: 4,
+                                                        pageSize: 10,
+                                                        showSizeChanger: true,
+                                                        showQuickJumper: true,
+                                                        showTotal: (total) => `共 ${total} 条记录`,
+                                                    }}
+                                                />
+                                            )}
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: 'attackTrace',
+                                    label: (
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            攻击轨迹
+                                            <span style={{
+                                                backgroundColor: '#f3f3f3',
+                                                color: '#666',
+                                                padding: '0 8px',
+                                                borderRadius: '10px',
+                                                fontSize: '12px',
+                                                minWidth: '20px',
+                                                height: '20px',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
+                                            }}>
+                                                1234
+                                            </span>
+                                        </span>
+                                    ),
+                                    children: (
+                                        <div>
+                                            {attackTraceLoading ? (
+                                                <div style={{ minHeight: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                    <WaveLoading size={8} color="#1890ff" />
+                                                </div>
+                                            ) : (
+                                                <div>
+                                                    <Row style={{ marginBottom: 16 }}>
+                                                        <Col flex="auto">
+                                                            <Space>
+                                                                <LabelSelect
+                                                                    label="历史攻击单位"
+                                                                    placeholder="请选择历史攻击单位"
+                                                                    style={{ width: 300 }}
+                                                                    options={[
+                                                                        { label: '中******部', value: '中******部' },
+                                                                        { label: '航******院', value: '航******院' },
+                                                                        { label: '天******公司', value: '天******公司' },
+                                                                        { label: '北******局', value: '北******局' }
+                                                                    ]}
+                                                                />
+                                                                <LabelSelect
+                                                                    label="攻击类型"
+                                                                    placeholder="请选择"
+                                                                    style={{ width: 200 }}
+                                                                    options={[
+                                                                        { label: 'SQL注入', value: 'SQL注入' },
+                                                                        { label: 'XSS攻击', value: 'XSS攻击' },
+                                                                        { label: 'DDOS攻击', value: 'DDOS攻击' },
+                                                                        { label: '暴力破解', value: '暴力破解' }
+                                                                    ]}
+                                                                />
+                                                            </Space>
+                                                        </Col>
+                                                        <Col>
+                                                            <Space>
+                                                                <Button type="primary" icon={<SearchOutlined />}>
+                                                                    查询
+                                                                </Button>
+                                                                <Button icon={<ReloadOutlined />}>
+                                                                    重置
+                                                                </Button>
+                                                            </Space>
+                                                        </Col>
+                                                    </Row>
+                                                    <Table
+                                                        columns={[
+                                                            {
+                                                                title: '最近攻击时间',
+                                                                dataIndex: 'lastAttackTime',
+                                                                key: 'lastAttackTime',
+                                                                sorter: (a, b) => new Date(a.lastAttackTime).getTime() - new Date(b.lastAttackTime).getTime(),
+                                                            },
+                                                            {
+                                                                title: '攻击目标',
+                                                                dataIndex: 'target',
+                                                                key: 'target',
+                                                            },
+                                                            {
+                                                                title: '历史攻击单位',
+                                                                dataIndex: 'historyTargets',
+                                                                key: 'historyTargets',
+                                                            },
+                                                            {
+                                                                title: '所属行业',
+                                                                dataIndex: 'industry',
+                                                                key: 'industry',
+                                                            },
+                                                            {
+                                                                title: '攻击类型',
+                                                                dataIndex: 'attackType',
+                                                                key: 'attackType',
+                                                            },
+                                                            {
+                                                                title: '攻击次数',
+                                                                dataIndex: 'attackCount',
+                                                                key: 'attackCount',
+                                                                sorter: (a, b) => a.attackCount - b.attackCount,
+                                                            }
+                                                        ]}
+                                                        dataSource={[
+                                                            {
+                                                                key: '1',
+                                                                lastAttackTime: '2023-12-01 15:30:00',
+                                                                target: '192.168.1.109',
+                                                                historyTargets: '北*******部',
+                                                                industry: '金融行业',
+                                                                attackType: 'SQL注入',
+                                                                attackCount: 156
+                                                            },
+                                                            {
+                                                                key: '2',
+                                                                lastAttackTime: '2023-11-30 18:45:00',
+                                                                target: '192.168.1.109',
+                                                                historyTargets: '上*******院',
+                                                                industry: '教育行业',
+                                                                attackType: 'XSS攻击',
+                                                                attackCount: 89
+                                                            },
+                                                            {
+                                                                key: '3',
+                                                                lastAttackTime: '2023-11-28 11:20:00',
+                                                                target: '192.168.1.109',
+                                                                historyTargets: '中*******公司',
+                                                                industry: '政府机构',
+                                                                attackType: 'DDoS攻击',
+                                                                attackCount: 234
+                                                            }
+                                                        ]}
+                                                        pagination={{
+                                                            total: 3,
+                                                            pageSize: 10,
+                                                            showSizeChanger: true,
+                                                            showQuickJumper: true,
+                                                            showTotal: (total) => `共 ${total} 条记录`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    )
+                                },
+                                {
+                                    key: 'externalTrace',
+                                    label: (
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            外联轨迹
+                                            <span style={{
+                                                backgroundColor: '#f3f3f3',
+                                                color: '#666',
+                                                padding: '0 8px',
+                                                borderRadius: '10px',
+                                                fontSize: '12px',
+                                                minWidth: '20px',
+                                                height: '20px',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center'
+                                            }}>
+                                                89
+                                            </span>
+                                        </span>
+                                    ),
+                                    children: <div>外联轨迹内容</div>
+                                }
+                            ]}
+                        />
+                        </div>
                     </Card>
                 </Col>
 
+                {/* 攻击画像卡片 */}
+                <Col span={24}>
+                    <Card
+                        title="攻击画像"
+                        style={{ borderRadius: 8, overflow: 'visible' }}
+                    >
+                        <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />
+                        <div style={{ width: '100%', height: '350px' }} className="attack-portrait-flow">
+                            <ReactFlow
+                                nodes={[
+                                    {
+                                        id: 'ip',
+                                        type: 'attackPortraitNode',
+                                        position: { x: 200, y: 20 },
+                                        data: {
+                                            isLarge: true,
+                                            label: (
+                                                <div>
+                                                    <div style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '10px', textAlign: 'left' }}>203.100.32.110</div>
+                                                    <div style={{ display: 'flex', gap: '20px' }}>
+                                                        <div style={{ flex: 1 }}>
+                                                            <div style={{ fontSize: '12px',  marginBottom: '4px', textAlign: 'left' }}>首次攻击时间：2025-01-23</div>
+                                                            <div style={{ fontSize: '12px',  marginBottom: '4px', textAlign: 'left' }}>最近攻击时间：2026-01-03</div>
+                                                            <div style={{ fontSize: '12px',  textAlign: 'left' }}>关联APT组织：海莲花</div>
+                                                        </div>
+                                                        <div style={{ flex: 1 }}>
+                                                            <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>资产类型：云计算基础设施</div>
+                                                            <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>地理位置：中国 福建 福州</div>
+                                                            <div style={{ fontSize: '12px', textAlign: 'left' }}>运营商：阿里云</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        }
+                                    },
+                                    {
+                                        id: 'target',
+                                        type: 'attackPortraitNode',
+                                        position: { x: 50, y: 280 },
+                                        data: {
+                                            isLarge: false,
+                                            label: (
+                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                                                    <img src="/images/mubiao.png" alt="" style={{ width: '20px', height: '20px' }} />
+                                                    <span>攻击目标</span>
+                                                </div>
+                                            )
+                                        }
+                                    },
+                                    {
+                                        id: 'method',
+                                        type: 'attackPortraitNode',
+                                        position: { x: 300, y: 280 },
+                                        data: {
+                                            isLarge: false,
+                                            label: (
+                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                                                    <img src="/images/shoufa.png" alt="" style={{ width: '20px', height: '20px' }} />
+                                                    <span>攻击手法</span>
+                                                </div>
+                                            )
+                                        }
+                                    },
+                                    {
+                                        id: 'industry',
+                                        type: 'attackPortraitNode',
+                                        position: { x: 550, y: 280 },
+                                        data: {
+                                            isLarge: false,
+                                            label: (
+                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                                                    <img src="/images/hangye.png" alt="" style={{ width: '20px', height: '20px' }} />
+                                                    <span>攻击行业</span>
+                                                </div>
+                                            )
+                                        }
+                                    },
+                                    {
+                                        id: 'port',
+                                        type: 'attackPortraitNode',
+                                        position: { x: 800, y: 280 },
+                                        data: {
+                                            isLarge: false,
+                                            label: (
+                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                                                    <img src="/images/duankou.png" alt="" style={{ width: '20px', height: '20px' }} />
+                                                    <span>攻击端口</span>
+                                                </div>
+                                            )
+                                        }
+                                    }
+                                ]}
+                                edges={[
+                                    {
+                                        id: 'e-ip-target',
+                                        source: 'ip',
+                                        target: 'target',
+                                        type: 'step',
+                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
+                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
+                                    },
+                                    {
+                                        id: 'e-ip-method',
+                                        source: 'ip',
+                                        target: 'method',
+                                        type: 'step',
+                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
+                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
+                                    },
+                                    {
+                                        id: 'e-ip-industry',
+                                        source: 'ip',
+                                        target: 'industry',
+                                        type: 'step',
+                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
+                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
+                                    },
+                                    {
+                                        id: 'e-ip-port',
+                                        source: 'ip',
+                                        target: 'port',
+                                        type: 'step',
+                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
+                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
+                                    }
+                                ]}
+                                nodeTypes={nodeTypes}
+                                fitView
+                                fitViewOptions={{ padding: 0.2 }}
+                                zoomOnScroll={false}
+                                nodesDraggable={false}
+                                nodesConnectable={false}
+                                elementsSelectable={false}
+                            >
+                                <Controls showZoom={true} showFitView={true} showInteractive={false} />
+                                <Background variant={BackgroundVariant.Dots} gap={12} size={1} color="#aaa" />
+                            </ReactFlow>
+                        </div>
+                    </Card>
+                </Col>
 
                 <Col span={24}>
                     <Card
@@ -2509,8 +2928,9 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         tabList={getTabs()}
                         activeTabKey={activeTabKey}
                         onTabChange={handleTabChange}
+                        style={{ overflow: 'hidden' }}
                     >
-                        <div>
+                        <div style={{ overflow: 'auto' }}>
                             {tabContents[activeTabKey as keyof typeof tabContents]}
                         </div>
                     </Card>

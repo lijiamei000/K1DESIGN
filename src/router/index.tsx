@@ -20,6 +20,10 @@ const AppStealthLogs = React.lazy(() => import('../pages/AppStealthLogs'));
 const AssetList = React.lazy(() => import('../pages/AssetList'));
 const AssetManagement = React.lazy(() => import('../pages/AssetManagement'));
 const AttackedIpAnalysis = React.lazy(() => import('../pages/AttackedIpAnalysis'));
+const AttackClues = React.lazy(() => import('../pages/AttackClues'));
+const AttackEvents = React.lazy(() => import('../pages/AttackEvents'));
+const ExternalClues = React.lazy(() => import('../pages/ExternalClues'));
+const ExternalEvents = React.lazy(() => import('../pages/ExternalEvents'));
 const AttackIpAnalysis = React.lazy(() => import('../pages/AttackIpAnalysis'));
 const AttackLogs = React.lazy(() => import('../pages/AttackLogs'));
 const AttackPolicy = React.lazy(() => import('../pages/AttackPolicy'));
@@ -74,6 +78,10 @@ export const router = createBrowserRouter([
       { path: 'asset-management', element: lazyLoad(AssetManagement) },
       { path: 'attacked-ip-analysis', element: lazyLoad(AttackedIpAnalysis) },
       { path: 'attack-ip-analysis', element: lazyLoad(AttackIpAnalysis) },
+      { path: 'attack-clues', element: lazyLoad(AttackClues) },
+      { path: 'attack-events', element: lazyLoad(AttackEvents) },
+      { path: 'external-clues', element: lazyLoad(ExternalClues) },
+      { path: 'external-events', element: lazyLoad(ExternalEvents) },
       { path: 'attack-logs', element: lazyLoad(AttackLogs) },
       { path: 'attack-policy', element: lazyLoad(AttackPolicy) },
       { path: 'attack-policy/:policyId', element: lazyLoad(AttackPolicyRules) },

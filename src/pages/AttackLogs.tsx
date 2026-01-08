@@ -45,6 +45,7 @@ interface AttackLog {
     action: string;
     intelSource: string;
     lastAttackUnit: string;
+    attackStatus?: '攻击成功' | '攻击失败';
     requestInfo: {
         protocol: string;
         url: string;
@@ -210,6 +211,7 @@ const generateMockData = (): AttackLog[] => {
         action: getRandomItem(MOCK_DATA_CONFIG.actions),
         intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
         lastAttackUnit: maskOrganizationName(getRandomItem(organizations)),
+        attackStatus: Math.random() > 0.5 ? '攻击成功' : '攻击失败',
         requestInfo: {
             protocol: 'dns',
             url: '',
@@ -270,6 +272,7 @@ const generateMockData = (): AttackLog[] => {
         action: getRandomItem(MOCK_DATA_CONFIG.actions),
         intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
         lastAttackUnit: maskOrganizationName(getRandomItem(organizations)),
+        attackStatus: Math.random() > 0.5 ? '攻击成功' : '攻击失败' as '攻击成功' | '攻击失败',
         requestInfo: {
             protocol: ['http', 'https', 'dns', 'tcp', 'udp'][Math.floor(Math.random() * 5)],
             url: `example.com/api/endpoint/${Math.floor(Math.random() * 1000)}`,
@@ -1058,6 +1061,7 @@ const AttackLogs: React.FC = () => {
                                                 port: selectedLog?.targetPort || '',
                                                 assetGroup: selectedLog?.assetGroup || '默认资产组',
                                             }}
+                                            attackStatus={selectedLog?.attackStatus}
                                             threatLevel={selectedLog?.threatLevel || ''}
                                             action={selectedLog?.action || ''}
                                             onAddToBlacklist={(ip) => {
@@ -1297,8 +1301,8 @@ const AttackLogs: React.FC = () => {
                                                 <Descriptions.Item label="协议类型">{selectedLog.localVerification.protocolType}</Descriptions.Item>
                                                 <Descriptions.Item label="攻击类型">{selectedLog.localVerification.attackType}</Descriptions.Item>
                                                 <Descriptions.Item label="攻击特征">{selectedLog.localVerification.attackFeatures}</Descriptions.Item>
-                                                <Descriptions.Item label="AI检测引擎">
-                                                    {selectedLog.localVerification.aiDetection === 'hit' ? '命中' : '未命中'}
+                                                <Descriptions.Item label="攻击结果">
+                                                    {selectedLog.attackStatus || '未知'}
                                                 </Descriptions.Item>
                                             </Descriptions>
                                         </Card>
