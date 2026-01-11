@@ -408,6 +408,18 @@ const FILTER_OPTIONS = {
     protectionAssetGroup: ['核心业务资产组', '办公网资产组', '测试环境资产组', '生产环境资产组', 'DMZ区资产组'],
 };
 
+const getProtocolColor = (protocol: string) => {
+    const colors: Record<string, string> = {
+        'http': 'blue',
+        'https': 'green',
+        'dns': 'purple',
+        'tls': 'orange',
+        'tcp': 'default',
+        'udp': 'default'
+    };
+    return colors[protocol?.toLowerCase()] || 'default';
+};
+
 // 5. 组件定义
 const ExternalLogs: React.FC = () => {
     const navigate = useNavigate();
@@ -1726,12 +1738,40 @@ const ExternalLogs: React.FC = () => {
                                                 ip: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
                                                 isForeign: true,
                                             }}
-                                            protocol={selectedLog?.requestInfo?.protocol?.toUpperCase() || 'HTTP'}
-                                            url={selectedLog?.requestInfo?.url || selectedLog?.externalDomain || ''}
-                                            method={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.requestInfo?.method : undefined}
-                                            statusCode={!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') ? selectedLog?.responseInfo?.statusCode : undefined}
-                                            isCloudHit={selectedLog?.intelHitSource === '云端命中'}
+                                            action={selectedLog?.action}
                                         />
+                                    </Card>
+
+                                    <Card title="外联地址">
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <Tag color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}>
+                                                    {selectedLog?.requestInfo?.protocol?.toUpperCase() || 'UNKNOWN'}
+                                                </Tag>
+                                                {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.requestInfo?.method && (
+                                                    <Tag color="cyan">
+                                                        {selectedLog?.requestInfo?.method}
+                                                    </Tag>
+                                                )}
+                                                <Typography.Text copyable>
+                                                    {selectedLog?.requestInfo?.url || selectedLog?.externalDomain || ''}
+                                                </Typography.Text>
+                                                {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.responseInfo?.statusCode && (
+                                                    <Tag
+                                                        color={
+                                                            selectedLog.responseInfo.statusCode < 300 ? 'success' :
+                                                                selectedLog.responseInfo.statusCode < 400 ? 'warning' :
+                                                                    'error'
+                                                        }
+                                                    >
+                                                        {selectedLog.responseInfo.statusCode}
+                                                    </Tag>
+                                                )}
+                                            </div>
+                                            {selectedLog?.intelHitSource !== '云端命中' && !['tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedPermissions.includes('pacp_retention') && (
+                                                <Button type="link">下载PCAP包</Button>
+                                            )}
+                                        </div>
                                     </Card>
 
                                     {/* 云端命中时显示汇总数据表格 */}
