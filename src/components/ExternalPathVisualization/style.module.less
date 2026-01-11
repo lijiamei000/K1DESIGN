@@ -32,29 +32,12 @@
 .protocolInfo {
     position: absolute;
     left: 50%;
-    transform: translateX(-50%);
+    top: 50%;
+    transform: translate(-50%, -50%);
     display: flex;
     flex-direction: column;
     align-items: center;
     z-index: 3;
-}
-
-.protocolTag {
-    margin-bottom: 4px;
-    margin-top: -12px;
-}
-
-.urlSection {
-    margin-top: 8px;
-}
-
-.urlText {
-    font-size: 12px;
-    color: #666;
-    max-width: 300px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .nodeSection {
@@ -86,33 +69,4 @@
 .icon {
     width: 32px;
     height: 32px;
-}
-
-.foreignTag {
-    color: #722ed1;
-    background-color: rgba(114, 46, 209, 0.1);
-    border: none;
-}
-
-.downloadLink {
-    font-size: 14px;
-    color: #1890ff;
-    cursor: pointer;
-    padding: 4px 15px;
-    border: 1px solid #1890ff;
-    border-radius: 2px;
-
-    &:hover {
-        color: #40a9ff;
-        border-color: #40a9ff;
-    }
-}
-
-.centerSection {
-    flex: 0 0 20%;
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    margin-top: 20px;
-    padding-top: 64px;
 }
