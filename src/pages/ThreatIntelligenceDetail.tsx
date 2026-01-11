@@ -1,13 +1,12 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown, Segmented, Radio, Tabs } from 'antd';
 import { useNavigate, useSearchParams, } from 'react-router-dom';
-import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, GlobalOutlined, LinkOutlined, InboxOutlined, DeleteOutlined, ExclamationCircleFilled, ArrowUpOutlined, AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, InboxOutlined, DeleteOutlined, ArrowUpOutlined, AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
 import LabelInput from '@/components/LabelInput';
 import LabelTextArea from '@/components/LabelTextArea';
 import type { UploadFile, UploadProps } from 'antd';
-import ReactECharts from 'echarts-for-react';
 import { RiFileCopyLine, RiFullscreenLine } from "@remixicon/react";
 import { ReactFlow, Controls, Background, MarkerType, Handle, Position, NodeProps, BackgroundVariant } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -23,7 +22,7 @@ const attackPortraitStyles = `
   }
 
   .attack-portrait-flow .react-flow__edge-path {
-    stroke-width: 2;
+    stroke-width: 1;
   }
 
   .attack-portrait-flow .react-flow__arrowhead {
@@ -35,16 +34,19 @@ const attackPortraitStyles = `
 // 自定义攻击画像节点组件
 const AttackPortraitNode: React.FC<NodeProps> = ({ data }) => {
   const isLargeNode = data.isLarge;
+  const isChild = data.isChild;
   return (
     <div
       className="attack-portrait-node"
       style={{
-        padding: '20px',
+        padding: isChild ? '10px 15px' : '20px',
         border: '1px solid #d9d9d9',
         borderRadius: '4px',
         backgroundColor: '#fff',
-        width: isLargeNode ? '600px' : '150px',
+        width: isLargeNode ? '600px' : isChild ? '140px' : '180px',
+        minWidth: isLargeNode ? '600px' : isChild ? '140px' : '180px',
         textAlign: 'center',
+        boxSizing: 'border-box',
       }}
     >
       <Handle
@@ -173,18 +175,12 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const [whoisLoading, setWhoisLoading] = useState(false);
     const [subdomainsLoading, setSubdomainsLoading] = useState(false);
 
-    const [overviewFieldsLoading, setOverviewFieldsLoading] = useState(true);
-
     const [communicationModalVisible, setCommunicationModalVisible] = useState(false);
     const [currentVendor] = useState<string>('');
     const [virusFamilyModalVisible, setVirusFamilyModalVisible] = useState(false);
     const [currentVirusFamily, setCurrentVirusFamily] = useState<string>('');
     const [threatTypeModalVisible, setThreatTypeModalVisible] = useState(false);
     const [iocInfoLoading, setIocInfoLoading] = useState(true);
-    const [activePieSegment, setActivePieSegment] = useState<string | null>(() => {
-        // 直接在初始化时设置默认值，避免后续状态变化导致的闪烁
-        return queryType === 'attack' ? '威胁' : '安全';
-    });
     const [iocCurrentPage, setIocCurrentPage] = useState(1);
     const [iocPageSize, setIocPageSize] = useState(10);
     const [selectedIocKey, setSelectedIocKey] = useState<string>('1');
@@ -209,6 +205,33 @@ const ThreatIntelligenceDetail: React.FC = () => {
         Math.random() > 0.5 ? '/images/eyi.png' : '/images/anquan.png',
         [query] // 当查询变化时重新随机选择
     );
+
+    // 攻击画像展开状态管理
+    const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+
+    // 攻击画像mock数据
+    const attackPortraitMockData = useMemo(() => ({
+        target: [
+            { id: 'target-1', name: '政府机构', count: 15 },
+            { id: 'target-2', name: '金融系统', count: 23 },
+            { id: 'target-3', name: '能源设施', count: 8 }
+        ],
+        method: [
+            { id: 'method-1', name: 'SQL注入', count: 45 },
+            { id: 'method-2', name: 'XSS攻击', count: 32 },
+            { id: 'method-3', name: '暴力破解', count: 28 }
+        ],
+        industry: [
+            { id: 'industry-1', name: '互联网', count: 56 },
+            { id: 'industry-2', name: '制造业', count: 34 },
+            { id: 'industry-3', name: '医疗卫生', count: 21 }
+        ],
+        port: [
+            { id: 'port-1', name: '80', count: 78 },
+            { id: 'port-2', name: '443', count: 65 },
+            { id: 'port-3', name: '22', count: 43 }
+        ]
+    }), []);
     const [vendorLoadingStates, setVendorLoadingStates] = useState<Record<string, boolean>>({
         '公安一所': true,
         '奇安信': true,
@@ -327,15 +350,6 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
 
 
 
-
-    // 控制威胁情报概览字段的loading状态
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setOverviewFieldsLoading(false);
-        }, 2000); // 2秒后显示内容
-
-        return () => clearTimeout(timer);
-    }, []);
 
     // 控制多源威胁情报厂商的loading状态
     useEffect(() => {
@@ -1368,129 +1382,232 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         setVirusFamilyModalVisible(true);
     };
 
-    // 创建稳定的饼图配置基础对象
-    const baseChartConfig = useMemo(() => {
-        const activeColors = {
-            '安全': {
-                type: 'linear',
-                x: 0, y: 0, x2: 0, y2: 1,
-                colorStops: [
-                    { offset: 0, color: '#34E9C0' },
-                    { offset: 0.5, color: '#34E9C0' },
-                    { offset: 1, color: 'rgba(52, 233, 192, 0.3)' }
-                ]
-            },
-            '威胁': {
-                type: 'linear',
-                x: 0, y: 0, x2: 0, y2: 1,
-                colorStops: [
-                    { offset: 0, color: '#f5222d' },
-                    { offset: 0.5, color: '#f5222d' },
-                    { offset: 1, color: 'rgba(245, 34, 45, 0.3)' }
-                ]
-            },
-            '未知': {
-                type: 'linear',
-                x: 0, y: 0, x2: 0, y2: 1,
-                colorStops: [
-                    { offset: 0, color: '#faad14' },
-                    { offset: 0.5, color: '#faad14' },
-                    { offset: 1, color: 'rgba(250, 173, 20, 0.3)' }
-                ]
+    // 处理攻击画像节点点击
+    const handleAttackPortraitNodeClick = (nodeId: string) => {
+        setExpandedNodes((prev) => {
+            const newSet = new Set(prev);
+            if (newSet.has(nodeId)) {
+                newSet.delete(nodeId);
+            } else {
+                newSet.add(nodeId);
             }
-        };
+            return newSet;
+        });
+    };
 
-        const images = {
-            '安全': '/images/safe_.png',
-            '威胁': '/images/attack_.png',
-            '未知': '/images/noknow_.png'
-        };
+    // 动态生成攻击画像的nodes和edges
+    const { attackNodes, attackEdges } = useMemo(() => {
+        const nodes: any[] = [];
+        const edges: any[] = [];
 
-        return { activeColors, images };
-    }, []);
+        const MAIN_NODE_WIDTH = 180; // 主节点宽度
+        const CHILD_NODE_WIDTH = 140; // 子节点宽度
+        const CHILD_NODE_SPACING = 20; // 子节点之间的间距
+        const GROUP_SPACING = 40; // 主节点组之间的间距
+        const IP_Y = 50;
+        const MAIN_Y = 250;
+        const CHILD_Y = 400;
+        const EDGE_COLOR = '#b1b1b7'; // 固定边的颜色
 
-    // 使用 useMemo 缓存饼图配置，减少重新渲染
-    const pieChartOption = useMemo(() => ({
-        series: [{
-            type: 'pie',
-            radius: ['70%', '90%'],
-            avoidLabelOverlap: false,
-            label: { show: false },
-            labelLine: { show: false },
-            itemStyle: {
-                borderRadius: 12,
-                borderColor: '#fff',
-                borderWidth: 2,
+        // 四个主节点配置
+        const mainNodesConfig = [
+            {
+                id: 'target',
+                icon: '/images/mubiao.png',
+                bgColor: '#E0F4FB',
+                borderColor: '#0D75D6',
+                color: '#0D75D6',
+                label: '攻击目标',
+                data: attackPortraitMockData.target
             },
-            data: [
-                {
-                    value: queryType === 'attack' ? 1 : 2,
-                    name: '安全',
-                    itemStyle: {
-                        color: activePieSegment === '安全' ? baseChartConfig.activeColors['安全'] : '#f0f0f0'
-                    }
-                },
-                {
-                    value: queryType === 'attack' ? 1 : 2,
-                    name: '威胁',
-                    itemStyle: {
-                        color: activePieSegment === '威胁' ? baseChartConfig.activeColors['威胁'] : '#f0f0f0'
-                    }
-                },
-                {
-                    value: queryType === 'attack' ? 1 : 2,
-                    name: '未知',
-                    itemStyle: {
-                        color: activePieSegment === '未知' ? baseChartConfig.activeColors['未知'] : '#f0f0f0'
-                    }
+            {
+                id: 'method',
+                icon: '/images/shoufa.png',
+                bgColor: '#DFF6E6',
+                borderColor: '#2DA172',
+                color: '#2DA172',
+                label: '攻击手法',
+                data: attackPortraitMockData.method
+            },
+            {
+                id: 'industry',
+                icon: '/images/hangye.png',
+                bgColor: '#FBF0DE',
+                borderColor: '#F08422',
+                color: '#F08422',
+                label: '攻击行业',
+                data: attackPortraitMockData.industry
+            },
+            {
+                id: 'port',
+                icon: '/images/duankou.png',
+                bgColor: '#FCDEDC',
+                borderColor: '#C54041',
+                color: '#C54041',
+                label: '攻击端口',
+                data: attackPortraitMockData.port
+            }
+        ];
+
+        // 计算每个组的宽度和位置
+        const groupInfos = mainNodesConfig.map(config => {
+            const isExpanded = expandedNodes.has(config.id);
+            const childCount = config.data.length;
+
+            let groupWidth;
+            if (isExpanded && childCount > 0) {
+                // 展开时：子节点宽度 * 数量 + 间距 * (数量 - 1)
+                groupWidth = childCount * CHILD_NODE_WIDTH + (childCount - 1) * CHILD_NODE_SPACING;
+            } else {
+                // 未展开时：使用主节点宽度
+                groupWidth = MAIN_NODE_WIDTH;
+            }
+
+            return {
+                config,
+                groupWidth,
+                isExpanded,
+                childCount
+            };
+        });
+
+        // 计算所有组的总宽度
+        const totalWidth = groupInfos.reduce((sum, info, index) => {
+            return sum + info.groupWidth + (index < groupInfos.length - 1 ? GROUP_SPACING : 0);
+        }, 0);
+
+        // 计算起始 X 位置（整体居中）
+        const startX = -totalWidth / 2;
+
+        // IP节点（居中）
+        nodes.push({
+            id: 'ip',
+            type: 'attackPortraitNode',
+            position: { x: -300, y: IP_Y }, // IP节点宽度约600px，居中
+            data: {
+                isLarge: true,
+                label: (
+                    <div>
+                        <div style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '10px', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <img src="/images/huaxiang.png" alt="" style={{ width: '24px', height: '24px' }} />
+                            <span>203.100.32.110</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: '20px',color: '#999' }}>
+                            <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>首次攻击时间：2025-01-23</div>
+                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>最近攻击时间：2026-01-03</div>
+                                <div style={{ fontSize: '12px', textAlign: 'left' }}>关联APT组织：海莲花</div>
+                            </div>
+                            <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>资产类型：云计算基础设施</div>
+                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>地理位置：中国 福建 福州</div>
+                                <div style={{ fontSize: '12px', textAlign: 'left' }}>运营商：阿里云</div>
+                            </div>
+                        </div>
+                    </div>
+                )
+            }
+        });
+
+        // 添加主节点和子节点
+        let currentX = startX;
+        groupInfos.forEach(({ config, groupWidth, isExpanded, childCount }) => {
+            // 计算主节点在其组内的居中位置
+            const mainNodeX = currentX + groupWidth / 2 - MAIN_NODE_WIDTH / 2;
+
+            // 添加主节点
+            nodes.push({
+                id: config.id,
+                type: 'attackPortraitNode',
+                position: { x: mainNodeX, y: MAIN_Y },
+                data: {
+                    isLarge: false,
+                    label: (
+                        <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                            <div style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '50%',
+                                backgroundColor: config.bgColor,
+                                // border: `1px solid ${config.borderColor}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}>
+                                <img src={config.icon} alt="" style={{ width: '18px', height: '18px' }} />
+                            </div>
+                            <span style={{ color: config.color }}>{config.label}</span>
+                            <span style={{ fontSize: '12px', color: '#999' }}>
+                                {isExpanded ? '▲' : '▼'}
+                            </span>
+                        </div>
+                    )
                 }
-            ],
-        }],
-        graphic: [{
-            type: 'image',
-            left: 'center',
-            top: 'center',
-            style: {
-                image: (activePieSegment && baseChartConfig.images[activePieSegment as keyof typeof baseChartConfig.images]) || baseChartConfig.images['威胁'],
-                width: 90,
-                height: 90
+            });
+
+            // IP到主节点的连接线（固定颜色）
+            edges.push({
+                id: `e-ip-${config.id}`,
+                source: 'ip',
+                target: config.id,
+                type: 'smoothstep',
+                style: { stroke: EDGE_COLOR, strokeWidth: 1, strokeDasharray: '5,5' },
+                markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR }
+            });
+
+            // 如果节点已展开，添加子节点
+            if (isExpanded && childCount > 0) {
+                // 计算子节点组的总宽度
+                const childrenTotalWidth = childCount * CHILD_NODE_WIDTH + (childCount - 1) * CHILD_NODE_SPACING;
+                // 计算主节点的中心X位置
+                const mainNodeCenterX = mainNodeX + MAIN_NODE_WIDTH / 2;
+                // 让子节点组的中心与主节点中心对齐
+                const childrenStartX = mainNodeCenterX - childrenTotalWidth / 2;
+
+                config.data.forEach((item: any, index: number) => {
+                    const childId = item.id;
+                    const childX = childrenStartX + index * (CHILD_NODE_WIDTH + CHILD_NODE_SPACING);
+
+                    nodes.push({
+                        id: childId,
+                        type: 'attackPortraitNode',
+                        position: { x: childX, y: CHILD_Y },
+                        data: {
+                            isLarge: false,
+                            isChild: true,
+                            label: (
+                                <div style={{
+                                    fontSize: '12px',
+                                    textAlign: 'center',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                }}>
+                                    <span style={{ fontWeight: 600 }}>{item.name}</span>
+                                    <span style={{ color: '#999' }}> ({item.count}次)</span>
+                                </div>
+                            )
+                        }
+                    });
+
+                    // 主节点到子节点的连接线（固定颜色）
+                    edges.push({
+                        id: `e-${config.id}-${childId}`,
+                        source: config.id,
+                        target: childId,
+                        type: 'smoothstep',
+                        style: { stroke: EDGE_COLOR, strokeWidth: 1, strokeDasharray: '5,5' },
+                        markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR }
+                    });
+                });
             }
-        }],
-        tooltip: {
-            show: true,
-            formatter: function (params: any) {
-                const vendors: { [key: string]: string[] } = {
-                    '安全': queryType === 'attack' ? ['绿盟'] : ['360', '长亭'],
-                    '威胁': queryType === 'attack' ? ['公安一所'] : ['奇安信', '华为'],
-                    '未知': queryType === 'attack' ? ['知道创宇'] : ['腾讯', '阿里云']
-                };
-                const vendorList = vendors[params.name] || [];
-                const tagColors: { [key: string]: string } = {
-                    '安全': '#29E1AD', '威胁': '#f5222d', '未知': '#faad14'
-                };
-                const tagBgColors: { [key: string]: string } = {
-                    '安全': '#E2FAF2', '威胁': '#fff2f0', '未知': '#fffbe6'
-                };
-                const tagBorderColors: { [key: string]: string } = {
-                    '安全': '#29E1AD', '威胁': '#ffccc7', '未知': '#ffe58f'
-                };
-                const color = tagColors[params.name] || '#52c41a';
-                const bgColor = tagBgColors[params.name] || '#f6ffed';
-                const borderColor = tagBorderColors[params.name] || '#b7eb8f';
 
-                const vendorTags = vendorList.map(vendor =>
-                    `<span style="display: inline-block; padding: 2px 8px; background-color: ${bgColor}; color: ${color}; border: 1px solid ${borderColor}; border-radius: 12px; font-size: 11px; margin-right: 4px;">${vendor}</span>`
-                ).join('');
+            // 更新当前 X 位置到下一个组
+            currentX += groupWidth + GROUP_SPACING;
+        });
 
-                return `${vendorTags} 判断为 ${params.name}`;
-            },
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-            borderColor: '#d9d9d9',
-            borderWidth: 1,
-            textStyle: { color: '#333', fontSize: 12 }
-        },
-        legend: { show: false },
-    }), [queryType, activePieSegment, baseChartConfig]);
+        return { attackNodes: nodes, attackEdges: edges };
+    }, [expandedNodes, attackPortraitMockData]);
 
     // 根据查询类型获取厂商列表
     const getVendorsByQueryType = () => {
@@ -2788,132 +2905,25 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         style={{ borderRadius: 8, overflow: 'visible' }}
                     >
                         <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />
-                        <div style={{ width: '100%', height: '350px' }} className="attack-portrait-flow">
+                        <div style={{
+                            width: '100%',
+                            height: expandedNodes.size > 0 ? '600px' : '350px',
+                            transition: 'height 0.3s ease'
+                        }} className="attack-portrait-flow">
                             <ReactFlow
-                                nodes={[
-                                    {
-                                        id: 'ip',
-                                        type: 'attackPortraitNode',
-                                        position: { x: 200, y: 20 },
-                                        data: {
-                                            isLarge: true,
-                                            label: (
-                                                <div>
-                                                    <div style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '10px', textAlign: 'left' }}>203.100.32.110</div>
-                                                    <div style={{ display: 'flex', gap: '20px' }}>
-                                                        <div style={{ flex: 1 }}>
-                                                            <div style={{ fontSize: '12px',  marginBottom: '4px', textAlign: 'left' }}>首次攻击时间：2025-01-23</div>
-                                                            <div style={{ fontSize: '12px',  marginBottom: '4px', textAlign: 'left' }}>最近攻击时间：2026-01-03</div>
-                                                            <div style={{ fontSize: '12px',  textAlign: 'left' }}>关联APT组织：海莲花</div>
-                                                        </div>
-                                                        <div style={{ flex: 1 }}>
-                                                            <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>资产类型：云计算基础设施</div>
-                                                            <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>地理位置：中国 福建 福州</div>
-                                                            <div style={{ fontSize: '12px', textAlign: 'left' }}>运营商：阿里云</div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )
-                                        }
-                                    },
-                                    {
-                                        id: 'target',
-                                        type: 'attackPortraitNode',
-                                        position: { x: 50, y: 280 },
-                                        data: {
-                                            isLarge: false,
-                                            label: (
-                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-                                                    <img src="/images/mubiao.png" alt="" style={{ width: '20px', height: '20px' }} />
-                                                    <span>攻击目标</span>
-                                                </div>
-                                            )
-                                        }
-                                    },
-                                    {
-                                        id: 'method',
-                                        type: 'attackPortraitNode',
-                                        position: { x: 300, y: 280 },
-                                        data: {
-                                            isLarge: false,
-                                            label: (
-                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-                                                    <img src="/images/shoufa.png" alt="" style={{ width: '20px', height: '20px' }} />
-                                                    <span>攻击手法</span>
-                                                </div>
-                                            )
-                                        }
-                                    },
-                                    {
-                                        id: 'industry',
-                                        type: 'attackPortraitNode',
-                                        position: { x: 550, y: 280 },
-                                        data: {
-                                            isLarge: false,
-                                            label: (
-                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-                                                    <img src="/images/hangye.png" alt="" style={{ width: '20px', height: '20px' }} />
-                                                    <span>攻击行业</span>
-                                                </div>
-                                            )
-                                        }
-                                    },
-                                    {
-                                        id: 'port',
-                                        type: 'attackPortraitNode',
-                                        position: { x: 800, y: 280 },
-                                        data: {
-                                            isLarge: false,
-                                            label: (
-                                                <div style={{ fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-                                                    <img src="/images/duankou.png" alt="" style={{ width: '20px', height: '20px' }} />
-                                                    <span>攻击端口</span>
-                                                </div>
-                                            )
-                                        }
-                                    }
-                                ]}
-                                edges={[
-                                    {
-                                        id: 'e-ip-target',
-                                        source: 'ip',
-                                        target: 'target',
-                                        type: 'step',
-                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
-                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
-                                    },
-                                    {
-                                        id: 'e-ip-method',
-                                        source: 'ip',
-                                        target: 'method',
-                                        type: 'step',
-                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
-                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
-                                    },
-                                    {
-                                        id: 'e-ip-industry',
-                                        source: 'ip',
-                                        target: 'industry',
-                                        type: 'step',
-                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
-                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
-                                    },
-                                    {
-                                        id: 'e-ip-port',
-                                        source: 'ip',
-                                        target: 'port',
-                                        type: 'step',
-                                        style: { stroke: '#b1b1b7', strokeWidth: 1, strokeDasharray: '5,5' },
-                                        markerEnd: { type: MarkerType.ArrowClosed, color: '#b1b1b7' }
-                                    }
-                                ]}
+                                nodes={attackNodes}
+                                edges={attackEdges}
                                 nodeTypes={nodeTypes}
+                                onNodeClick={(_event, node) => {
+                                    if (['target', 'method', 'industry', 'port'].includes(node.id)) {
+                                        handleAttackPortraitNodeClick(node.id);
+                                    }
+                                }}
                                 fitView
                                 fitViewOptions={{ padding: 0.2 }}
                                 zoomOnScroll={false}
                                 nodesDraggable={false}
                                 nodesConnectable={false}
-                                elementsSelectable={false}
                             >
                                 <Controls showZoom={true} showFitView={true} showInteractive={false} />
                                 <Background variant={BackgroundVariant.Dots} gap={12} size={1} color="#aaa" />

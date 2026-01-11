@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Input, Button, message, Tag, Row, Col } from 'antd';
+import { Input, Button, message } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 
@@ -41,10 +41,6 @@ const ThreatIntelligenceTrace: React.FC = () => {
         }
 
         navigate(`/threat-intelligence-detail?type=${type}&query=${inputValue}&inputType=${inputType}`);
-    };
-
-    const handleExampleClick = (example: string) => {
-        setInputValue(example);
     };
 
     return (
