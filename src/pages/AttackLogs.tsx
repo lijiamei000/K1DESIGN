@@ -46,6 +46,7 @@ interface AttackLog {
     intelSource: string;
     lastAttackUnit: string;
     attackStatus?: '攻击成功' | '攻击失败';
+    tags?: string[];
     requestInfo: {
         protocol: string;
         url: string;
@@ -212,6 +213,7 @@ const generateMockData = (): AttackLog[] => {
         intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
         lastAttackUnit: maskOrganizationName(getRandomItem(organizations)),
         attackStatus: Math.random() > 0.5 ? '攻击成功' : '攻击失败',
+        tags: ['僵尸网络', 'C2', '恶意域名'],
         requestInfo: {
             protocol: 'dns',
             url: '',
@@ -273,6 +275,7 @@ const generateMockData = (): AttackLog[] => {
         intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
         lastAttackUnit: maskOrganizationName(getRandomItem(organizations)),
         attackStatus: Math.random() > 0.5 ? '攻击成功' : '攻击失败' as '攻击成功' | '攻击失败',
+        tags: Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () => getRandomItem(['挖矿', 'C2', '僵尸网络', '高危', '境外IP', '恶意软件', 'APT'])),
         requestInfo: {
             protocol: ['http', 'https', 'dns', 'tcp', 'udp'][Math.floor(Math.random() * 5)],
             url: `example.com/api/endpoint/${Math.floor(Math.random() * 1000)}`,
@@ -1075,6 +1078,14 @@ const AttackLogs: React.FC = () => {
                                                 setTimeModalVisible(true);
                                             }}
                                         />
+                                        <div style={{ marginTop: 24 }}>
+                                            <div style={{ marginBottom: 8, color: 'rgba(0, 0, 0, 0.45)' }}>情报标签</div>
+                                            <Space wrap>
+                                                {selectedLog?.tags?.map((tag: string, index: number) => (
+                                                    <Tag key={index} color="blue">{tag}</Tag>
+                                                ))}
+                                            </Space>
+                                        </div>
                                     </Card>
 
                                     <Card title="请求地址">
