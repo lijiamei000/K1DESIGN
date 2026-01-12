@@ -1078,18 +1078,21 @@ const AttackLogs: React.FC = () => {
                                                 setTimeModalVisible(true);
                                             }}
                                         />
-                                        <div style={{ marginTop: 24 }}>
-                                            <div style={{ marginBottom: 8, color: 'rgba(0, 0, 0, 0.45)' }}>情报标签</div>
-                                            <Space wrap>
-                                                {selectedLog?.tags?.map((tag: string, index: number) => (
-                                                    <Tag key={index} color="blue">{tag}</Tag>
-                                                ))}
-                                            </Space>
+                                        <div style={{ marginTop: 12, padding: '0 18px' }}>
+                                            <Descriptions column={1} size="small">
+                                                <Descriptions.Item label="情报标签">
+                                                    <Space wrap>
+                                                        {selectedLog?.tags?.map((tag: string, index: number) => (
+                                                            <Tag key={index} color="blue">{tag}</Tag>
+                                                        ))}
+                                                    </Space>
+                                                </Descriptions.Item>
+                                            </Descriptions>
                                         </div>
                                     </Card>
 
                                     <Card title="请求地址">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between', padding: '0 20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                 <Tag color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}>
                                                     {selectedLog?.requestInfo?.protocol || 'unknown'}
@@ -1123,199 +1126,207 @@ const AttackLogs: React.FC = () => {
 
                                     {(selectedLog?.dnsResponse || selectedLog?.requestInfo?.protocol === 'dns') && (
                                         <Card title="DNS响应">
-                                            <Tabs
-                                                items={[
-                                                    {
-                                                        key: 'header',
-                                                        label: '报文头',
-                                                        children: (
-                                                            <Descriptions bordered column={2} size="small">
-                                                                <Descriptions.Item label="报文标识">
-                                                                    {selectedLog?.dnsResponse?.header.id}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="响应标志">
-                                                                    {selectedLog?.dnsResponse?.header.qr ? '响应' : '查询'}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="操作码">
-                                                                    {selectedLog?.dnsResponse?.header.opcode}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="权威应答">
-                                                                    {selectedLog?.dnsResponse?.header.aa ? '是' : '否'}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="截断标志">
-                                                                    {selectedLog?.dnsResponse?.header.tc ? '是' : '否'}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="期望递归">
-                                                                    {selectedLog?.dnsResponse?.header.rd ? '是' : '否'}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="递归可用">
-                                                                    {selectedLog?.dnsResponse?.header.ra ? '是' : '否'}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="返回码">
-                                                                    {selectedLog?.dnsResponse?.header.rcode}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="问题数">
-                                                                    {selectedLog?.dnsResponse?.header.qdcount}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="回答数">
-                                                                    {selectedLog?.dnsResponse?.header.ancount}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="授权数">
-                                                                    {selectedLog?.dnsResponse?.header.nscount}
-                                                                </Descriptions.Item>
-                                                                <Descriptions.Item label="附加数">
-                                                                    {selectedLog?.dnsResponse?.header.arcount}
-                                                                </Descriptions.Item>
-                                                            </Descriptions>
-                                                        ),
-                                                    },
-                                                    {
-                                                        key: 'answers',
-                                                        label: '应答记录',
-                                                        children: (
-                                                            <Table
-                                                                dataSource={selectedLog?.dnsResponse?.answers.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                columns={[
-                                                                    { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                    { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                    { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                    { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                ]}
-                                                                pagination={false}
-                                                                size="small"
-                                                            />
-                                                        ),
-                                                    },
-                                                    {
-                                                        key: 'authority',
-                                                        label: '权威记录',
-                                                        children: (
-                                                            <Table
-                                                                dataSource={selectedLog?.dnsResponse?.authority.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                columns={[
-                                                                    { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                    { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                    { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                    { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                ]}
-                                                                pagination={false}
-                                                                size="small"
-                                                            />
-                                                        ),
-                                                    },
-                                                    {
-                                                        key: 'additional',
-                                                        label: '附加记录',
-                                                        children: (
-                                                            <Table
-                                                                dataSource={selectedLog?.dnsResponse?.additional.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                columns={[
-                                                                    { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                    { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                    { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                    { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                ]}
-                                                                pagination={false}
-                                                                size="small"
-                                                            />
-                                                        ),
-                                                    },
-                                                ]}
-                                            />
+                                            <div style={{ padding: '0 20px' }}>
+                                                <Tabs
+                                                    items={[
+                                                        {
+                                                            key: 'header',
+                                                            label: '报文头',
+                                                            children: (
+                                                                <Descriptions bordered column={2} size="small">
+                                                                    <Descriptions.Item label="报文标识">
+                                                                        {selectedLog?.dnsResponse?.header.id}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="响应标志">
+                                                                        {selectedLog?.dnsResponse?.header.qr ? '响应' : '查询'}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="操作码">
+                                                                        {selectedLog?.dnsResponse?.header.opcode}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="权威应答">
+                                                                        {selectedLog?.dnsResponse?.header.aa ? '是' : '否'}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="截断标志">
+                                                                        {selectedLog?.dnsResponse?.header.tc ? '是' : '否'}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="期望递归">
+                                                                        {selectedLog?.dnsResponse?.header.rd ? '是' : '否'}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="递归可用">
+                                                                        {selectedLog?.dnsResponse?.header.ra ? '是' : '否'}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="返回码">
+                                                                        {selectedLog?.dnsResponse?.header.rcode}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="问题数">
+                                                                        {selectedLog?.dnsResponse?.header.qdcount}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="回答数">
+                                                                        {selectedLog?.dnsResponse?.header.ancount}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="授权数">
+                                                                        {selectedLog?.dnsResponse?.header.nscount}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="附加数">
+                                                                        {selectedLog?.dnsResponse?.header.arcount}
+                                                                    </Descriptions.Item>
+                                                                </Descriptions>
+                                                            ),
+                                                        },
+                                                        {
+                                                            key: 'answers',
+                                                            label: '应答记录',
+                                                            children: (
+                                                                <Table
+                                                                    dataSource={selectedLog?.dnsResponse?.answers.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
+                                                                    columns={[
+                                                                        { title: '域名', dataIndex: 'name', key: 'name' },
+                                                                        { title: '记录类型', dataIndex: 'type', key: 'type' },
+                                                                        { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
+                                                                        { title: '记录值', dataIndex: 'data', key: 'data' },
+                                                                    ]}
+                                                                    pagination={false}
+                                                                    size="small"
+                                                                />
+                                                            ),
+                                                        },
+                                                        {
+                                                            key: 'authority',
+                                                            label: '权威记录',
+                                                            children: (
+                                                                <Table
+                                                                    dataSource={selectedLog?.dnsResponse?.authority.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
+                                                                    columns={[
+                                                                        { title: '域名', dataIndex: 'name', key: 'name' },
+                                                                        { title: '记录类型', dataIndex: 'type', key: 'type' },
+                                                                        { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
+                                                                        { title: '记录值', dataIndex: 'data', key: 'data' },
+                                                                    ]}
+                                                                    pagination={false}
+                                                                    size="small"
+                                                                />
+                                                            ),
+                                                        },
+                                                        {
+                                                            key: 'additional',
+                                                            label: '附加记录',
+                                                            children: (
+                                                                <Table
+                                                                    dataSource={selectedLog?.dnsResponse?.additional.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
+                                                                    columns={[
+                                                                        { title: '域名', dataIndex: 'name', key: 'name' },
+                                                                        { title: '记录类型', dataIndex: 'type', key: 'type' },
+                                                                        { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
+                                                                        { title: '记录值', dataIndex: 'data', key: 'data' },
+                                                                    ]}
+                                                                    pagination={false}
+                                                                    size="small"
+                                                                />
+                                                            ),
+                                                        },
+                                                    ]}
+                                                />
+                                            </div>
                                         </Card>
                                     )}
 
                                     {selectedLog?.requestInfo && (
                                         <Card title="请求信息">
-                                            <Tabs
-                                                items={[
-                                                    {
-                                                        key: 'headers',
-                                                        label: '请求头',
-                                                        children: (
-                                                            <Table
-                                                                columns={[
-                                                                    { title: '名称', dataIndex: 'name', key: 'name' },
-                                                                    { title: '值', dataIndex: 'value', key: 'value' },
-                                                                ]}
-                                                                dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
-                                                                    key: index,
-                                                                    name: key,
-                                                                    value: value
-                                                                }))}
-                                                                pagination={false}
-                                                                size="small"
-                                                            />
-                                                        ),
-                                                    },
-                                                    {
-                                                        key: 'body',
-                                                        label: '请求体',
-                                                        children: (
-                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                {selectedLog.requestInfo.body ? JSON.stringify(selectedLog.requestInfo.body, null, 2) : ''}
-                                                            </pre>
-                                                        ),
-                                                    },
-                                                    {
-                                                        key: 'params',
-                                                        label: '请求参数',
-                                                        children: <Empty description="暂无数据" />,
-                                                    },
-                                                ]}
-                                            />
+                                            <div style={{ padding: '0 20px' }}>
+                                                <Tabs
+                                                    items={[
+                                                        {
+                                                            key: 'headers',
+                                                            label: '请求头',
+                                                            children: (
+                                                                <Table
+                                                                    columns={[
+                                                                        { title: '名称', dataIndex: 'name', key: 'name' },
+                                                                        { title: '值', dataIndex: 'value', key: 'value' },
+                                                                    ]}
+                                                                    dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
+                                                                        key: index,
+                                                                        name: key,
+                                                                        value: value
+                                                                    }))}
+                                                                    pagination={false}
+                                                                    size="small"
+                                                                />
+                                                            ),
+                                                        },
+                                                        {
+                                                            key: 'body',
+                                                            label: '请求体',
+                                                            children: (
+                                                                <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                    {selectedLog.requestInfo.body ? JSON.stringify(selectedLog.requestInfo.body, null, 2) : ''}
+                                                                </pre>
+                                                            ),
+                                                        },
+                                                        {
+                                                            key: 'params',
+                                                            label: '请求参数',
+                                                            children: <Empty description="暂无数据" />,
+                                                        },
+                                                    ]}
+                                                />
+                                            </div>
                                         </Card>
                                     )}
 
                                     {selectedLog?.responseInfo && (
                                         <Card title="响应信息">
-                                            <Tabs
-                                                items={[
-                                                    {
-                                                        key: 'headers',
-                                                        label: '响应头',
-                                                        children: (
-                                                            <Table
-                                                                columns={[
-                                                                    { title: '名称', dataIndex: 'name', key: 'name' },
-                                                                    { title: '值', dataIndex: 'value', key: 'value' },
-                                                                ]}
-                                                                dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({
-                                                                    key: index,
-                                                                    name: key,
-                                                                    value: value
-                                                                }))}
-                                                                pagination={false}
-                                                                size="small"
-                                                            />
-                                                        ),
-                                                    },
-                                                    {
-                                                        key: 'body',
-                                                        label: '响应体',
-                                                        children: (
-                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                {selectedLog.responseInfo.body ? JSON.stringify(selectedLog.responseInfo.body, null, 2) : ''}
-                                                            </pre>
-                                                        ),
-                                                    },
-                                                ]}
-                                            />
+                                            <div style={{ padding: '0 20px' }}>
+                                                <Tabs
+                                                    items={[
+                                                        {
+                                                            key: 'headers',
+                                                            label: '响应头',
+                                                            children: (
+                                                                <Table
+                                                                    columns={[
+                                                                        { title: '名称', dataIndex: 'name', key: 'name' },
+                                                                        { title: '值', dataIndex: 'value', key: 'value' },
+                                                                    ]}
+                                                                    dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({
+                                                                        key: index,
+                                                                        name: key,
+                                                                        value: value
+                                                                    }))}
+                                                                    pagination={false}
+                                                                    size="small"
+                                                                />
+                                                            ),
+                                                        },
+                                                        {
+                                                            key: 'body',
+                                                            label: '响应体',
+                                                            children: (
+                                                                <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                    {selectedLog.responseInfo.body ? JSON.stringify(selectedLog.responseInfo.body, null, 2) : ''}
+                                                                </pre>
+                                                            ),
+                                                        },
+                                                    ]}
+                                                />
+                                            </div>
                                         </Card>
                                     )}
 
                                     {selectedLog?.localVerification && (
                                         <Card title="二次本地校准">
-                                            <Descriptions column={2}>
-                                                <Descriptions.Item label="规则名称">{selectedLog.localVerification.ruleName}</Descriptions.Item>
-                                                <Descriptions.Item label="规则号">{selectedLog.localVerification.protocolNumber}</Descriptions.Item>
-                                                <Descriptions.Item label="协议类型">{selectedLog.localVerification.protocolType}</Descriptions.Item>
-                                                <Descriptions.Item label="攻击类型">{selectedLog.localVerification.attackType}</Descriptions.Item>
-                                                <Descriptions.Item label="攻击特征">{selectedLog.localVerification.attackFeatures}</Descriptions.Item>
-                                                <Descriptions.Item label="攻击结果">
-                                                    {selectedLog.attackStatus || '未知'}
-                                                </Descriptions.Item>
-                                            </Descriptions>
+                                            <div style={{ padding: '0 20px' }}>
+                                                <Descriptions column={2}>
+                                                    <Descriptions.Item label="规则名称">{selectedLog.localVerification.ruleName}</Descriptions.Item>
+                                                    <Descriptions.Item label="规则号">{selectedLog.localVerification.protocolNumber}</Descriptions.Item>
+                                                    <Descriptions.Item label="协议类型">{selectedLog.localVerification.protocolType}</Descriptions.Item>
+                                                    <Descriptions.Item label="攻击类型">{selectedLog.localVerification.attackType}</Descriptions.Item>
+                                                    <Descriptions.Item label="攻击特征">{selectedLog.localVerification.attackFeatures}</Descriptions.Item>
+                                                    <Descriptions.Item label="攻击结果">
+                                                        {selectedLog.attackStatus || '未知'}
+                                                    </Descriptions.Item>
+                                                </Descriptions>
+                                            </div>
                                         </Card>
                                     )}
                                 </Space>

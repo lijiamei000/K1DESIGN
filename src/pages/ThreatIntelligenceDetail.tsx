@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown, Segmented, Radio, Tabs } from 'antd';
+import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown, Segmented, Radio, Tabs, Tooltip } from 'antd';
 import { useNavigate, useSearchParams, } from 'react-router-dom';
-import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, CopyOutlined, InboxOutlined, DeleteOutlined, ArrowUpOutlined, AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, InboxOutlined, DeleteOutlined, ArrowUpOutlined, AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
 import LabelInput from '@/components/LabelInput';
 import LabelTextArea from '@/components/LabelTextArea';
 import type { UploadFile, UploadProps } from 'antd';
-import { RiFileCopyLine, RiFullscreenLine } from "@remixicon/react";
+import { RiFileCopyLine, RiFullscreenLine, RiPulseAiLine, RiMicroscopeLine, RiFileTextLine } from "@remixicon/react";
 import { ReactFlow, Controls, Background, MarkerType, Handle, Position, NodeProps, BackgroundVariant } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -160,13 +160,13 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const inputType = searchParams.get('inputType');
     const query = searchParams.get('query');
 
-    const [activeTabKey, setActiveTabKey] = useState<string>('attackTrace');
+    const [activeTabKey, setActiveTabKey] = useState<string>('fingerprint');
     const [feedbackVisible, setFeedbackVisible] = useState(false);
     const [feedbackForm] = Form.useForm();
     const [fileList, setFileList] = useState<UploadFile[]>([]);
 
 
-    const [attackTraceLoading, setAttackTraceLoading] = useState(true);
+    const [attackTraceLoading, setAttackTraceLoading] = useState(false);
     const [fingerprintLoading, setFingerprintLoading] = useState(false);
     const [portsLoading, setPortsLoading] = useState(false);
     const [sameSegmentLoading, setSameSegmentLoading] = useState(false);
@@ -205,6 +205,12 @@ const ThreatIntelligenceDetail: React.FC = () => {
         Math.random() > 0.5 ? '/images/eyi.png' : '/images/anquan.png',
         [query] // 当查询变化时重新随机选择
     );
+
+    // 顶部图标随机高亮状态
+    const iconStatus = useMemo(() => ({
+        pulse: Math.random() > 0.5,
+        microscope: Math.random() > 0.5
+    }), [query]);
 
     // 攻击画像展开状态管理
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
@@ -1880,43 +1886,62 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 maxWidth: inputType === 'ip' ? 'calc(100% - 390px)' : undefined
                             }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 12, flexWrap: 'wrap', gap: 12 }}>
-                                    <div
-                                        style={{
-                                            fontSize: query.length > 100 ? 14 : query.length > 50 ? 20 : 32,
-                                            fontWeight: 600,
-                                            color: '#262626',
-                                            maxWidth: '600px',
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap'
-                                        }}
-                                        title={query}
-                                    >
-                                        {query}
-                                    </div>
-                                    <Button
-                                        type="text"
-                                        icon={<CopyOutlined />}
-                                        style={{
-                                            background: '#f5f5f5',
-                                            color: '#666',
-                                            boxShadow: 'none',
-                                            padding: '0 8px',
-                                            height: 28,
+                                    <Tooltip title="点击复制">
+                                        <div
+                                            style={{
+                                                fontSize: query.length > 100 ? 14 : query.length > 50 ? 20 : 32,
+                                                fontWeight: 600,
+                                                color: '#262626',
+                                                maxWidth: '600px',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                whiteSpace: 'nowrap',
+                                                cursor: 'pointer'
+                                            }}
+                                            title={query}
+                                            onClick={() => {
+                                                if (query) {
+                                                    navigator.clipboard.writeText(query);
+                                                    message.success('已复制');
+                                                }
+                                            }}
+                                        >
+                                            {query}
+                                        </div>
+                                    </Tooltip>
+                                    <Tooltip title={iconStatus.pulse ? '目标处于活跃状态' : '目标处于非活跃状态'}>
+                                        <div style={{
+                                            width: 24,
+                                            height: 24,
+                                            borderRadius: '50%',
+                                            backgroundColor: iconStatus.pulse ? '#e6f7ff' : '#f5f5f5',
+                                            color: iconStatus.pulse ? '#1890ff' : '#999',
                                             display: 'flex',
-                                            alignItems: 'center'
-                                        }}
-                                        onClick={() => {
-                                            if (query) {
-                                                navigator.clipboard.writeText(query);
-                                                message.success('已复制');
-                                            }
-                                        }}
-                                        title="复制"
-                                    />
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            cursor: 'pointer'
+                                        }}>
+                                            <RiPulseAiLine size={14} />
+                                        </div>
+                                    </Tooltip>
+                                    <Tooltip title={iconStatus.microscope ? '目标已研判' : '目标未研判'}>
+                                        <div style={{
+                                            width: 24,
+                                            height: 24,
+                                            borderRadius: '50%',
+                                            backgroundColor: iconStatus.microscope ? '#e6f7ff' : '#f5f5f5',
+                                            color: iconStatus.microscope ? '#1890ff' : '#999',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            cursor: 'pointer'
+                                        }}>
+                                            <RiMicroscopeLine size={14} />
+                                        </div>
+                                    </Tooltip>
                                     <Button
                                         type="primary"
-                                        icon={<CopyOutlined />}
+                                        icon={<RiFileTextLine size={16} />}
                                         onClick={() => setFeedbackVisible(true)}
                                     >
                                         误报反馈
