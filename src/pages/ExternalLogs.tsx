@@ -44,7 +44,7 @@ interface AttackLog {
     intelSource: string;
     lastAttackUnit: string;
     hitConfig?: string; // 命中配置
-    tag?: string;
+    tags?: string[];
     requestInfo: {
         protocol: string;
         url: string;
@@ -264,7 +264,7 @@ const generateMockData = (): AttackLog[] => {
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
             lastAttackUnit: getRandomNumber(0, 1) ? `${getRandomNumber(1, 24)}小时前` : `${getRandomNumber(1, 60)}分钟前`,
             hitConfig: getRandomItem(['默认配置（全规则取证）', '高风险威胁监控', '忽略可信业务流量']),
-            tag: Math.random() > 0.5 ? 'KV联动' : undefined,
+            tags: Array.from({ length: Math.floor(Math.random() * 10) + 5 }, () => getRandomItem(['摩诃草组织', '印度背景', '疑似APT37', '蔓灵花组织', '中转节点', '恶意域名', 'C2服务器', '高危漏洞利用', '数据窃取', '持续性监控', '鱼叉式钓鱼', '水坑攻击', '供应链投毒', '免杀木马', '横向移动', '权限维持'])),
             requestInfo: {
                 protocol,
                 url: `https://${getRandomDomain()}/api/v1/${getRandomItem(['users', 'orders', 'products'])}`,
@@ -1733,10 +1733,14 @@ const ExternalLogs: React.FC = () => {
                                         <ExternalPathVisualization
                                             attackerInfo={{
                                                 ip: selectedLog?.controlledHost || '',
+                                                dataExfiltration: '32MB',
+                                                tags: selectedLog?.tags
                                             }}
                                             victimInfo={{
                                                 ip: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
                                                 isForeign: true,
+                                                aptGroup: '摩诃草',
+                                                survivalStatus: '活跃',
                                             }}
                                             action={selectedLog?.action}
                                         />

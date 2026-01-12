@@ -169,11 +169,11 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                         <div className={styles.iconWrapper}>
                             <img src={iconMapping.victim} alt="被攻击者" className={styles.icon} />
                         </div>
-                        {attackStatus && (
+                        {attackStatus === '攻击成功' && (
                             <div className={styles.attackStatusTag}>
                                 <Tag
-                                    icon={attackStatus === '攻击成功' ? <CheckCircleOutlined /> : <CloseCircleOutlined />}
-                                    color={attackStatus === '攻击成功' ? 'red' : 'blue'}
+                                    icon={<CheckCircleOutlined />}
+                                    color="red"
                                 >
                                     {attackStatus}
                                 </Tag>

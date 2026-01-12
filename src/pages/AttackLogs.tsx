@@ -212,8 +212,8 @@ const generateMockData = (): AttackLog[] => {
         action: getRandomItem(MOCK_DATA_CONFIG.actions),
         intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
         lastAttackUnit: maskOrganizationName(getRandomItem(organizations)),
-        attackStatus: Math.random() > 0.5 ? '攻击成功' : '攻击失败',
-        tags: ['僵尸网络', 'C2', '恶意域名'],
+        attackStatus: '攻击成功',
+        tags: ['僵尸网络', 'C2', '恶意域名', '高危资产', '境外发现', '威胁情报命中', '协同防御', '重点监控', '已知黑客组织', '自动化攻击', '扫描行为'],
         requestInfo: {
             protocol: 'dns',
             url: '',
@@ -274,8 +274,8 @@ const generateMockData = (): AttackLog[] => {
         action: getRandomItem(MOCK_DATA_CONFIG.actions),
         intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
         lastAttackUnit: maskOrganizationName(getRandomItem(organizations)),
-        attackStatus: Math.random() > 0.5 ? '攻击成功' : '攻击失败' as '攻击成功' | '攻击失败',
-        tags: Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () => getRandomItem(['挖矿', 'C2', '僵尸网络', '高危', '境外IP', '恶意软件', 'APT'])),
+        attackStatus: '攻击成功' as '攻击成功' | '攻击失败',
+        tags: Array.from({ length: Math.floor(Math.random() * 10) + 5 }, () => getRandomItem(['挖矿', 'C2', '僵尸网络', '高危', '境外IP', '恶意软件', 'APT', '爬虫', '扫描器', '暴力破解', '漏洞利用', '后门', '特洛伊木马', '勒索软件', '间谍软件', '勒索软件', 'DDoS', '网络钓鱼', '社交工程'])),
         requestInfo: {
             protocol: ['http', 'https', 'dns', 'tcp', 'udp'][Math.floor(Math.random() * 5)],
             url: `example.com/api/endpoint/${Math.floor(Math.random() * 1000)}`,
@@ -1078,18 +1078,32 @@ const AttackLogs: React.FC = () => {
                                                 setTimeModalVisible(true);
                                             }}
                                         />
-                                        <div style={{ marginTop: 12, padding: '0 18px' }}>
-                                            <Descriptions column={1} size="small">
-                                                <Descriptions.Item label="情报标签">
-                                                    <Space wrap>
-                                                        {selectedLog?.tags?.map((tag: string, index: number) => (
-                                                            <Tag key={index} color="blue">{tag}</Tag>
-                                                        ))}
-                                                    </Space>
-                                                </Descriptions.Item>
-                                            </Descriptions>
-                                        </div>
-                                    </Card>
+                                        <div style={{ marginTop: 14, padding: '0 20px' }}>
+                                            <div style={{ marginBottom: 8 }}>
+                                                <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>情报标签：</span>
+                                            </div>
+                                            <div style={{
+                                                backgroundColor: '#fafafa',
+                                                padding: '12px 16px',
+                                                borderRadius: '4px',
+                                                display: 'flex',
+                                                flexWrap: 'wrap',
+                                                gap: '8px'
+                                            }}>
+                                                                                                {selectedLog?.tags?.map((tag: string, index: number) => (
+                                                                                                    <Tag 
+                                                                                                        key={index} 
+                                                                                                        color="blue" 
+                                                                                                        bordered={false}
+                                                                                                        style={{ margin: 0 }}
+                                                                                                    >
+                                                                                                        {tag}
+                                                                                                    </Tag>
+                                                                                                ))}                                                {(!selectedLog?.tags || selectedLog.tags.length === 0) && (
+                                                    <span style={{ color: 'rgba(0, 0, 0, 0.25)' }}>暂无情报标签</span>
+                                                )}
+                                            </div>
+                                        </div>                                    </Card>
 
                                     <Card title="请求地址">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between', padding: '0 20px' }}>

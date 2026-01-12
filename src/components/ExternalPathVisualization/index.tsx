@@ -1,15 +1,19 @@
 import React from 'react';
-import { Space, Typography, Tag } from 'antd';
+import { Space, Typography, Tag, Descriptions } from 'antd';
 import { StopOutlined, EyeOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 
 interface ExternalConnectionPathVisualProps {
   attackerInfo: {
     ip: string;
+    dataExfiltration?: string;
+    tags?: string[];
   };
   victimInfo: {
     ip: string;
     isForeign?: boolean;
+    aptGroup?: string;
+    survivalStatus?: string;
   };
   action?: string;
 }
@@ -54,31 +58,70 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
           <div className={styles.iconWrapper}>
             <img src={iconMapping.victim} alt="受控主机" className={styles.icon} />
           </div>
-          <div>
-            <Space>
-              <Typography.Text type="secondary">受控主机：</Typography.Text>
-              <Typography.Text copyable style={{ fontSize: '14px' }}>
-                {attackerInfo.ip}
-              </Typography.Text>
-            </Space>
+          <div className={styles.infoWrapper}>
+            <Descriptions column={1} size="small">
+              <Descriptions.Item label="受控主机">
+                <Typography.Text copyable>{attackerInfo.ip}</Typography.Text>
+              </Descriptions.Item>
+              {attackerInfo.dataExfiltration && (
+                <Descriptions.Item label="数据外传流量">
+                  {attackerInfo.dataExfiltration}
+                </Descriptions.Item>
+              )}
+              {attackerInfo.tags && attackerInfo.tags.length > 0 && (
+                <Descriptions.Item label="情报标签">
+                  <span></span>
+                </Descriptions.Item>
+              )}
+            </Descriptions>
           </div>
         </div>
 
         {/* 目的IP信息 */}
-        <div className={`${styles.nodeSection} ${styles.rightAlign}`}>
+        <div className={styles.nodeSection} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
           <div className={`${styles.iconWrapper} ${styles.rightAlign}`}>
             <img src={iconMapping.attacker} alt="目的IP" className={styles.icon} />
           </div>
-          <div>
-            <Space>
-              <Typography.Text type="secondary">目的IP：</Typography.Text>
-              <Typography.Text copyable style={{ fontSize: '14px' }}>
-                {victimInfo.ip}
-              </Typography.Text>
-            </Space>
+          <div className={styles.infoWrapper} style={{ width: '100%', paddingLeft: '120px' }}>
+            {/* 使用 textAlign: left 覆盖可能的继承样式，并通过 flex 布局调整 Descriptions 内部对齐 */}
+            <Descriptions column={1} size="small" style={{ textAlign: 'left' }}>
+              <Descriptions.Item label="目的IP">
+                <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
+              </Descriptions.Item>
+              {victimInfo.aptGroup && (
+                <Descriptions.Item label="APT组织">
+                  {victimInfo.aptGroup}
+                </Descriptions.Item>
+              )}
+              {victimInfo.survivalStatus && (
+                <Descriptions.Item label="目标活跃状态">
+                  {victimInfo.survivalStatus}
+                </Descriptions.Item>
+              )}
+            </Descriptions>
           </div>
         </div>
       </div>
+
+      {/* 底部宽幅情报标签区域 */}
+      {attackerInfo.tags && attackerInfo.tags.length > 0 && (
+        <div style={{ padding: '0 20px', marginTop: '8px' }}>
+          <div style={{
+            backgroundColor: '#fafafa',
+            padding: '12px 16px',
+            borderRadius: '4px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}>
+            {attackerInfo.tags.map((tag, index) => (
+              <Tag key={index} color="blue" bordered={false} style={{ margin: 0 }}>
+                {tag}
+              </Tag>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
