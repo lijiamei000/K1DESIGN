@@ -1,6 +1,6 @@
 import React from 'react';
 import { Space, Typography, Tag, Descriptions } from 'antd';
-import { StopOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { StopOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 
