@@ -1,5 +1,5 @@
 import React from 'react';
-import { Space, Typography, Tag, Descriptions } from 'antd';
+import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
 import { StopOutlined, EyeOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 
@@ -31,9 +31,9 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
 
   const getActionConfig = (act?: string) => {
     if (act === '阻断') {
-      return { icon: <StopOutlined />, color: 'red' };
+      return { icon: <StopOutlined />, color: 'cyan' };
     }
-    return { icon: <EyeOutlined />, color: 'orange' };
+    return { icon: <EyeOutlined />, color: 'gold' };
   };
 
   const { icon, color } = getActionConfig(action);
@@ -64,7 +64,7 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
                 <Typography.Text copyable>{attackerInfo.ip}</Typography.Text>
               </Descriptions.Item>
               {attackerInfo.dataExfiltration && (
-                <Descriptions.Item label="数据外传流量">
+                <Descriptions.Item label="数据外联流量">
                   {attackerInfo.dataExfiltration}
                 </Descriptions.Item>
               )}
@@ -94,7 +94,7 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
                 </Descriptions.Item>
               )}
               {victimInfo.survivalStatus && (
-                <Descriptions.Item label="目标活跃状态">
+                <Descriptions.Item label="存活状态">
                   {victimInfo.survivalStatus}
                 </Descriptions.Item>
               )}
@@ -114,11 +114,20 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
             flexWrap: 'wrap',
             gap: '8px',
           }}>
-            {attackerInfo.tags.map((tag, index) => (
-              <Tag key={index} color="blue" bordered={false} style={{ margin: 0 }}>
-                {tag}
-              </Tag>
-            ))}
+            {attackerInfo.tags.map((tag, index) => {
+              const isHot = index < 3; // 假设前3个为热点标签
+              return (
+                <Tooltip title={isHot ? "热点标签" : "情报标签"} key={index}>
+                  <Tag
+                    color={isHot ? "magenta" : "geekblue"}
+                    bordered={false}
+                    style={{ margin: 0 }}
+                  >
+                    {tag}
+                  </Tag>
+                </Tooltip>
+              );
+            })}
           </div>
         </div>
       )}

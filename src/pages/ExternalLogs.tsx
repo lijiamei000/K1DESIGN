@@ -409,15 +409,10 @@ const FILTER_OPTIONS = {
 };
 
 const getProtocolColor = (protocol: string) => {
-    const colors: Record<string, string> = {
-        'http': 'blue',
-        'https': 'green',
-        'dns': 'purple',
-        'tls': 'orange',
-        'tcp': 'default',
-        'udp': 'default'
-    };
-    return colors[protocol?.toLowerCase()] || 'default';
+    const p = protocol?.toLowerCase();
+    if (['http', 'https'].includes(p)) return 'blue';
+    if (['dns', 'ftp', 'smtp'].includes(p)) return 'geekblue';
+    return 'cyan';
 };
 
 // 5. 组件定义
@@ -1749,11 +1744,14 @@ const ExternalLogs: React.FC = () => {
                                     <Card title="外联地址">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <Tag color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}>
+                                                <Tag 
+                                                    color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}
+                                                    bordered={false}
+                                                >
                                                     {selectedLog?.requestInfo?.protocol?.toUpperCase() || 'UNKNOWN'}
                                                 </Tag>
                                                 {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.requestInfo?.method && (
-                                                    <Tag color="cyan">
+                                                    <Tag color="green" bordered={false}>
                                                         {selectedLog?.requestInfo?.method}
                                                     </Tag>
                                                 )}
@@ -1761,13 +1759,7 @@ const ExternalLogs: React.FC = () => {
                                                     {selectedLog?.requestInfo?.url || selectedLog?.externalDomain || ''}
                                                 </Typography.Text>
                                                 {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.responseInfo?.statusCode && (
-                                                    <Tag
-                                                        color={
-                                                            selectedLog.responseInfo.statusCode < 300 ? 'success' :
-                                                                selectedLog.responseInfo.statusCode < 400 ? 'warning' :
-                                                                    'error'
-                                                        }
-                                                    >
+                                                    <Tag color="gold" bordered={false}>
                                                         {selectedLog.responseInfo.statusCode}
                                                     </Tag>
                                                 )}

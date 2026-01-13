@@ -519,7 +519,7 @@ const SyslogConfig: React.FC = () => {
 
                                                 <Col span={4}><Checkbox value="authVulnerability">认证和授权漏洞</Checkbox></Col>
                                                 <Col span={4}><Checkbox value="deserializationVulnerability">反序列化漏洞</Checkbox></Col>
-                                                <Col span={4}><Checkbox value="webshell">webshell</Checkbox></Col>
+                                                <Col span={4}><Checkbox value="webshell">Webshell攻击</Checkbox></Col>
                                                 <Col span={4}><Checkbox value="fileInclusion">文件包含</Checkbox></Col>
                                                 <Col span={4}><Checkbox value="hostScanAttack">主机扫描攻击</Checkbox></Col>
                                                 <Col span={4}><Checkbox value="privilegeEscalation">主机权限提升</Checkbox></Col>

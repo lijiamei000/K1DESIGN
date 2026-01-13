@@ -1,6 +1,6 @@
 import React from 'react';
 import { Space, Typography, Tag, Descriptions } from 'antd';
-import { StopOutlined, CheckCircleOutlined } from '@ant-design/icons';
+import { StopOutlined, CheckCircleOutlined, EyeOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 
@@ -43,12 +43,10 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     onAddToWhitelist
 }) => {
     const getThreatLevelColor = (level: string) => {
-        const colors: Record<string, string> = {
-            '高': 'red',
-            '中': 'orange',
-            '低': 'green'
-        };
-        return colors[level] || 'blue';
+        if (level.includes('高')) return 'red';
+        if (level.includes('中')) return 'orange';
+        if (level.includes('低')) return 'green';
+        return 'blue';
     };
 
     const iconMapping = {
@@ -85,9 +83,9 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     <div className={styles.redLine} />
                     {/* 阻断标签 */}
                     <div className={styles.actionLabel}>
-                        <Tag color="red">
+                        <Tag color={action.includes('监控') ? 'gold' : 'cyan'}>
                             <Space>
-                                <StopOutlined />
+                                {action.includes('监控') ? <EyeOutlined /> : <StopOutlined />}
                                 {action}
                             </Space>
                         </Tag>
@@ -173,7 +171,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                             <div className={styles.attackStatusTag}>
                                 <Tag
                                     icon={<CheckCircleOutlined />}
-                                    color="red"
+                                    color="purple"
                                 >
                                     {attackStatus}
                                 </Tag>

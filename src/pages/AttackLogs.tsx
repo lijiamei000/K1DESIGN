@@ -1,6 +1,6 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions } from 'antd';
+import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Tooltip } from 'antd';
 import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import AttackTrendCard from '@/components/AttackTrendCard';
@@ -349,14 +349,10 @@ const getFlagComponent = (country: string) => {
 
 // 在文件顶部其他辅助函数旁边添加
 const getProtocolColor = (protocol: string) => {
-    const colors: Record<string, string> = {
-        'http': 'blue',
-        'https': 'green',
-        'dns': 'orange',
-        'ftp': 'purple',
-        'smtp': 'cyan',
-    };
-    return colors[protocol?.toLowerCase()] || 'default';
+    const p = protocol?.toLowerCase();
+    if (['http', 'https'].includes(p)) return 'blue';
+    if (['dns', 'ftp', 'smtp'].includes(p)) return 'geekblue';
+    return 'cyan';
 };
 
 // 5. 组件定义
@@ -1090,16 +1086,21 @@ const AttackLogs: React.FC = () => {
                                                 flexWrap: 'wrap',
                                                 gap: '8px'
                                             }}>
-                                                                                                {selectedLog?.tags?.map((tag: string, index: number) => (
-                                                                                                    <Tag 
-                                                                                                        key={index} 
-                                                                                                        color="blue" 
-                                                                                                        bordered={false}
-                                                                                                        style={{ margin: 0 }}
-                                                                                                    >
-                                                                                                        {tag}
-                                                                                                    </Tag>
-                                                                                                ))}                                                {(!selectedLog?.tags || selectedLog.tags.length === 0) && (
+                                                {selectedLog?.tags?.map((tag: string, index: number) => {
+                                                    const isHot = index < 3;
+                                                    return (
+                                                        <Tooltip title={isHot ? "热点标签" : "情报标签"} key={index}>
+                                                            <Tag
+                                                                color={isHot ? "magenta" : "geekblue"}
+                                                                bordered={false}
+                                                                style={{ margin: 0 }}
+                                                            >
+                                                                {tag}
+                                                            </Tag>
+                                                        </Tooltip>
+                                                    );
+                                                })}
+                                                {(!selectedLog?.tags || selectedLog.tags.length === 0) && (
                                                     <span style={{ color: 'rgba(0, 0, 0, 0.25)' }}>暂无情报标签</span>
                                                 )}
                                             </div>
@@ -1108,11 +1109,14 @@ const AttackLogs: React.FC = () => {
                                     <Card title="请求地址">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between', padding: '0 20px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <Tag color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}>
-                                                    {selectedLog?.requestInfo?.protocol || 'unknown'}
+                                                <Tag 
+                                                    color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}
+                                                    bordered={false}
+                                                >
+                                                    {(selectedLog?.requestInfo?.protocol || 'unknown').toUpperCase()}
                                                 </Tag>
                                                 {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && (
-                                                    <Tag color="cyan">
+                                                    <Tag color="green" bordered={false}>
                                                         {selectedLog?.requestInfo?.method || 'GET'}
                                                     </Tag>
                                                 )}
@@ -1120,13 +1124,7 @@ const AttackLogs: React.FC = () => {
                                                     {selectedLog?.requestInfo?.url || selectedLog?.requestInfo?.dnsName || selectedLog?.targetIp || ''}
                                                 </Typography.Text>
                                                 {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.responseInfo?.statusCode && (
-                                                    <Tag
-                                                        color={
-                                                            selectedLog.responseInfo.statusCode < 300 ? 'success' :
-                                                                selectedLog.responseInfo.statusCode < 400 ? 'warning' :
-                                                                    'error'
-                                                        }
-                                                    >
+                                                    <Tag color="gold" bordered={false}>
                                                         {selectedLog.responseInfo.statusCode}
                                                     </Tag>
                                                 )}

@@ -210,11 +210,6 @@ const ThreatIntelligenceDetail: React.FC = () => {
         [query] // 当查询变化时重新随机选择
     );
 
-    // 顶部图标随机高亮状态
-    const iconStatus = useMemo(() => ({
-        pulse: Math.random() > 0.5,
-        microscope: Math.random() > 0.5
-    }), [query]);
 
     // 攻击画像展开状态管理
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
@@ -248,9 +243,9 @@ const ThreatIntelligenceDetail: React.FC = () => {
         '华为情报': true,
         '腾讯': true,
         '360': true,
-        '华为': true,
+        '绿盟': true,
         '阿里云': true,
-        '长亭': true
+        '知道创宇': true
     });
 
     const attackTabs = [
@@ -367,7 +362,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         const timers: NodeJS.Timeout[] = [];
 
         // 统一使用相同的厂商列表
-        const vendors = ['公安一所', '奇安信', '华为情报', '腾讯', '360', '华为', '阿里云', '长亭'];
+        const vendors = ['公安一所', '奇安信', '华为情报', '腾讯', '360', '绿盟', '阿里云', '知道创宇'];
         vendors.forEach((vendor, index) => {
             const timer = setTimeout(() => {
                 setVendorLoadingStates(prev => ({
@@ -1561,18 +1556,9 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
             { key: '2', hash: 'fcea920f7412b5da7be0cf42b8c93759' },
             { key: '3', hash: 'e3ceb5881a0a1fdaad01296d7554868d' }
         ],
-        '华为': [
-            { key: '1', hash: 'c4ca4238a0b923820dcc509a6f75849b' }
-        ],
         '阿里云': [
             { key: '1', hash: 'c81e728d9d4c2f636f067f89cc14862c' },
             { key: '2', hash: 'eccbc87e4b5ce2fe28308fd9f2a7baf3' }
-        ],
-        '长亭': [
-            { key: '1', hash: 'a87ff679a2f3e71d9181a67b7542122c' },
-            { key: '2', hash: 'e4da3b7fbbce2345d7772b0674a318d5' },
-            { key: '3', hash: '1679091c5a880faf6fb5e6087eb1b2dc' },
-            { key: '4', hash: '8f14e45fceea167a5a36dedd4bea2543' }
         ],
         // 攻击情报厂商
         '公安一所': [
@@ -1890,8 +1876,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 sampleCount: 3
             },
             {
-                name: '华为',
-                logo: '/images/华为.png',
+                name: '绿盟',
+                logo: '/images/绿盟.png',
                 threatLevel: 'green',
                 confidenceLevel: 1,
                 aptOrg: 'APT28',
@@ -1914,8 +1900,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 sampleCount: 2
             },
             {
-                name: '长亭',
-                logo: '/images/长亭.png',
+                name: '知道创宇',
+                logo: '/images/知道创宇.png',
                 threatLevel: 'red',
                 confidenceLevel: 3,
                 aptOrg: 'APT28',
@@ -1987,9 +1973,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         '奇安信': ['远控木马类', '勒索软件', '间谍软件', '钓鱼网站', '挖矿木马', '后门程序'],
         '腾讯': ['钓鱼网站', '恶意软件', '网络攻击'],
         '360': ['勒索软件', '木马程序', '病毒'],
-        '华为': ['可疑行为', '异常访问', '恶意扫描'],
         '阿里云': ['挖矿木马', 'DDoS攻击', '数据窃取'],
-        '长亭': ['间谍软件', 'APT攻击', '零日漏洞'],
         // 攻击情报厂商
         '公安一所': ['APT攻击', '网络间谍', '数据窃取', '恶意代码'],
         '绿盟': ['恶意软件', '网络攻击', '漏洞利用', '社会工程学'],
@@ -2118,36 +2102,6 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             }}
                                         >
                                             {query}
-                                        </div>
-                                    </Tooltip>
-                                    <Tooltip title={iconStatus.pulse ? '目标处于活跃状态' : '目标处于非活跃状态'}>
-                                        <div style={{
-                                            width: 24,
-                                            height: 24,
-                                            borderRadius: '50%',
-                                            backgroundColor: iconStatus.pulse ? '#e6f7ff' : '#f5f5f5',
-                                            color: iconStatus.pulse ? '#1890ff' : '#999',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            cursor: 'pointer'
-                                        }}>
-                                            <RiPulseAiLine size={14} />
-                                        </div>
-                                    </Tooltip>
-                                    <Tooltip title={iconStatus.microscope ? '目标已研判' : '目标未研判'}>
-                                        <div style={{
-                                            width: 24,
-                                            height: 24,
-                                            borderRadius: '50%',
-                                            backgroundColor: iconStatus.microscope ? '#e6f7ff' : '#f5f5f5',
-                                            color: iconStatus.microscope ? '#1890ff' : '#999',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            cursor: 'pointer'
-                                        }}>
-                                            <RiMicroscopeLine size={14} />
                                         </div>
                                     </Tooltip>
                                     <Button
@@ -2346,6 +2300,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         }
                         style={{ borderRadius: 8, overflow: 'visible' }}
                     >
+                        {viewMode === 'grid' ? (
                         <div style={{
                             display: 'flex',
                             flexWrap: 'wrap',
@@ -2353,7 +2308,20 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                             maxWidth: '100%',
                             width: '100%'
                         }}>
-                            {getVendorsByQueryType().map((vendor) => (
+                            {getVendorsByQueryType().map((vendor) => {
+                                                // 为每个厂商生成独立的随机状态
+                                                const vendorPulseRandom = Math.random();
+                                                let vendorPulseStatus: 'alive' | 'inactive' | 'managed';
+                                                if (vendorPulseRandom < 0.33) {
+                                                    vendorPulseStatus = 'alive';
+                                                } else if (vendorPulseRandom < 0.66) {
+                                                    vendorPulseStatus = 'inactive';
+                                                } else {
+                                                    vendorPulseStatus = 'managed';
+                                                }
+                                                const vendorMicroscopeStatus = Math.random() > 0.5;
+
+                                                return (
                                 <div key={vendor.name} style={{
                                     flex: '1 1 calc(25% - 12px)',
                                     minWidth: '280px',
@@ -2370,6 +2338,46 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                     <img src={vendor.logo} alt={vendor.name} style={{ width: 32, height: 32 }} />
                                                     <span style={{ fontSize: 16, fontWeight: 500, color: '#262626' }}>{vendor.name}</span>
+                                                    <Tooltip title={
+                                                        vendorPulseStatus === 'alive' ? '存活' :
+                                                        vendorPulseStatus === 'inactive' ? '失活' :
+                                                        '被安全机构托管'
+                                                    }>
+                                                        <div style={{
+                                                            width: 20,
+                                                            height: 20,
+                                                            borderRadius: '50%',
+                                                            backgroundColor:
+                                                                vendorPulseStatus === 'alive' ? '#e6f7ff' :
+                                                                vendorPulseStatus === 'inactive' ? '#f5f5f5' :
+                                                                '#fff7e6',
+                                                            color:
+                                                                vendorPulseStatus === 'alive' ? '#1890ff' :
+                                                                vendorPulseStatus === 'inactive' ? '#999' :
+                                                                '#fa8c16',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            cursor: 'pointer'
+                                                        }}>
+                                                            <RiPulseAiLine size={12} />
+                                                        </div>
+                                                    </Tooltip>
+                                                    <Tooltip title={vendorMicroscopeStatus ? '已研判' : '未研判'}>
+                                                        <div style={{
+                                                            width: 20,
+                                                            height: 20,
+                                                            borderRadius: '50%',
+                                                            backgroundColor: vendorMicroscopeStatus ? '#e6f7ff' : '#f5f5f5',
+                                                            color: vendorMicroscopeStatus ? '#1890ff' : '#999',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            cursor: 'pointer'
+                                                        }}>
+                                                            <RiMicroscopeLine size={12} />
+                                                        </div>
+                                                    </Tooltip>
                                                 </div>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                     {/* 攻击类型tag */}
@@ -2509,8 +2517,13 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         </>
                                                     ) : (
                                                         <Tag
-                                                            color={vendor.threatLevel === 'red' ? '#f50' : vendor.threatLevel === 'orange' ? '#f50' : vendor.threatLevel === 'green' ? '#00FA9A' : 'default'}
-                                                            style={{ fontSize: '12px', padding: '2px 6px' }}
+                                                            style={{
+                                                                fontSize: '12px',
+                                                                padding: '2px 6px',
+                                                                backgroundColor: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '#ff0000' : vendor.threatLevel === 'green' ? '#52c41a' : undefined,
+                                                                color: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' || vendor.threatLevel === 'green' ? '#fff' : undefined,
+                                                                border: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '1px solid #ff0000' : vendor.threatLevel === 'green' ? '1px solid #52c41a' : undefined
+                                                            }}
                                                         >
                                                             {vendor.threatLevel === 'red' ? '恶意' : vendor.threatLevel === 'orange' ? '恶意' : vendor.threatLevel === 'green' ? '安全' : '安全'}
                                                         </Tag>
@@ -2551,8 +2564,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                         {visibleTags.map((tag, index) => (
                                                                             <Tag
                                                                                 key={index}
-                                                                                color="blue"
-                                                                                style={{ cursor: index === 0 && vendor.virusFamily !== '--' ? 'pointer' : 'default' }}
+                                                                                color="geekblue"
+                                                                                bordered={false}
+                                                                                style={{
+                                                                                    cursor: index === 0 && vendor.virusFamily !== '--' ? 'pointer' : 'default'
+                                                                                }}
                                                                                 onClick={index === 0 && vendor.virusFamily !== '--' ? () => handleVirusFamilyClick(vendor.virusFamily) : undefined}
                                                                             >
                                                                                 {tag}
@@ -2560,17 +2576,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                         ))}
                                                                         {hiddenCount > 0 && (
                                                                             <Tag
-                                                                                color="default"
-                                                                                style={{
-                                                                                    borderRadius: '50%',
-                                                                                    width: '24px',
-                                                                                    height: '24px',
-                                                                                    display: 'flex',
-                                                                                    alignItems: 'center',
-                                                                                    justifyContent: 'center',
-                                                                                    padding: 0,
-                                                                                    fontSize: '12px'
-                                                                                }}
+                                                                                color="geekblue"
+                                                                                bordered={false}
                                                                             >
                                                                                 +{hiddenCount}
                                                                             </Tag>
@@ -2598,29 +2605,18 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                 return (
                                                                     <>
                                                                         {visibleTags.map((tag, index) => (
-                                                                            <Tag
-                                                                                key={index}
-                                                                                color="blue"
-                                                                            >
-                                                                                {tag}
-                                                                            </Tag>
+                                                                            <Tooltip key={index} title="热点标签">
+                                                                                <Tag color="magenta" bordered={false}>
+                                                                                    {tag}
+                                                                                </Tag>
+                                                                            </Tooltip>
                                                                         ))}
                                                                         {hiddenCount > 0 && (
-                                                                            <Tag
-                                                                                color="default"
-                                                                                style={{
-                                                                                    borderRadius: '50%',
-                                                                                    width: '24px',
-                                                                                    height: '24px',
-                                                                                    display: 'flex',
-                                                                                    alignItems: 'center',
-                                                                                    justifyContent: 'center',
-                                                                                    padding: 0,
-                                                                                    fontSize: '12px'
-                                                                                }}
-                                                                            >
-                                                                                +{hiddenCount}
-                                                                            </Tag>
+                                                                            <Tooltip title="热点标签">
+                                                                                <Tag color="magenta" bordered={false}>
+                                                                                    +{hiddenCount}
+                                                                                </Tag>
+                                                                            </Tooltip>
                                                                         )}
                                                                     </>
                                                                 );
@@ -2633,8 +2629,257 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         </Card>
                                     </VendorCardWithLoading>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
+                        ) : (
+                            <Table
+                                dataSource={getVendorsByQueryType().map((vendor) => {
+                                    // 为每个厂商生成独立的随机状态
+                                    const vendorPulseRandom = Math.random();
+                                    let vendorPulseStatus: 'alive' | 'inactive' | 'managed';
+                                    if (vendorPulseRandom < 0.33) {
+                                        vendorPulseStatus = 'alive';
+                                    } else if (vendorPulseRandom < 0.66) {
+                                        vendorPulseStatus = 'inactive';
+                                    } else {
+                                        vendorPulseStatus = 'managed';
+                                    }
+                                    const vendorMicroscopeStatus = Math.random() > 0.5;
+
+                                    return {
+                                        key: vendor.name,
+                                        vendor: vendor.name,
+                                        logo: vendor.logo,
+                                        pulseStatus: vendorPulseStatus,
+                                        microscopeStatus: vendorMicroscopeStatus,
+                                        intelType: vendor.threatLevel === 'unknown' ? '未知' : (vendor.threatLevel === 'green' ? '安全' : '恶意'),
+                                        threatLevel: vendor.threatLevel === 'unknown' ? '-' : vendor.threatLevel,
+                                        confidenceLevel: vendor.confidenceLevel,
+                                        threatType: vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击',
+                                        virusFamily: vendor.virusFamily === '--' ? '-' : vendor.virusFamily,
+                                        intelTags: vendor.threatLevel === 'unknown' ? [] : [
+                                            { label: 'APT组织', type: 'magenta' },
+                                            { label: 'C2服务器', type: 'magenta' },
+                                            { label: '僵尸网络', type: 'magenta' },
+                                            { label: '钓鱼网站', type: 'geekblue' },
+                                            { label: '恶意域名', type: 'geekblue' },
+                                            { label: '远控木马', type: 'geekblue' }
+                                        ],
+                                        protocol: vendor.threatLevel === 'unknown' ? '-' : 'HTTP',
+                                        affectedSystem: vendor.threatLevel === 'unknown' ? '-' : ['Windows 10', 'Windows Server 2016', 'Linux Ubuntu 20.04'],
+                                        remoteControlType: vendor.threatLevel === 'unknown' ? '-' : 'C2通信',
+                                        lastActiveTime: vendor.lastSeen === '--' ? '-' : vendor.lastSeen,
+                                        firstSeenTime: vendor.firstSeen === '--' ? '-' : vendor.firstSeen,
+                                        relatedInfo: vendor.sampleCount
+                                    };
+                                })}
+                                columns={[
+                                    {
+                                        title: '厂商',
+                                        dataIndex: 'vendor',
+                                        key: 'vendor',
+                                        width: 120,
+                                        fixed: 'left',
+                                        render: (text: string, record: any) => (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <img src={record.logo} alt={text} style={{ width: 24, height: 24 }} />
+                                                <span>{text}</span>
+                                            </div>
+                                        )
+                                    },
+                                    {
+                                        title: '情报类型',
+                                        dataIndex: 'intelType',
+                                        key: 'intelType',
+                                        width: 100,
+                                        render: (text: string) => {
+                                            if (text === '未知') {
+                                                return <Tag color="default">未知</Tag>;
+                                            }
+                                            if (text === '恶意') {
+                                                return (
+                                                    <Tag
+                                                        style={{
+                                                            backgroundColor: '#ff0000',
+                                                            color: '#fff',
+                                                            border: '1px solid #ff0000'
+                                                        }}
+                                                    >
+                                                        恶意
+                                                    </Tag>
+                                                );
+                                            }
+                                            if (text === '安全') {
+                                                return (
+                                                    <Tag
+                                                        style={{
+                                                            backgroundColor: '#52c41a',
+                                                            color: '#fff',
+                                                            border: '1px solid #52c41a'
+                                                        }}
+                                                    >
+                                                        安全
+                                                    </Tag>
+                                                );
+                                            }
+                                            return text;
+                                        }
+                                    },
+                                    {
+                                        title: '威胁等级',
+                                        dataIndex: 'threatLevel',
+                                        key: 'threatLevel',
+                                        width: 100,
+                                        render: (level: string) => {
+                                            if (level === '-') return '-';
+                                            if (level === 'unknown') {
+                                                return <Tag>未知</Tag>;
+                                            }
+                                            if (level === 'red') {
+                                                return <Tag color="red">高</Tag>;
+                                            }
+                                            if (level === 'orange') {
+                                                return <Tag color="orange">中</Tag>;
+                                            }
+                                            if (level === 'green') {
+                                                return <Tag color="green">低</Tag>;
+                                            }
+                                            return <Tag>未知</Tag>;
+                                        }
+                                    },
+                                    {
+                                        title: '置信度',
+                                        dataIndex: 'confidenceLevel',
+                                        key: 'confidenceLevel',
+                                        width: 100,
+                                        render: (level: number) => {
+                                            if (level === 0) return '-';
+                                            if (level >= 2) return '高';
+                                            return '低';
+                                        }
+                                    },
+                                    {
+                                        title: '威胁类型',
+                                        dataIndex: 'threatType',
+                                        key: 'threatType',
+                                        width: 120
+                                    },
+                                    {
+                                        title: '病毒家族',
+                                        dataIndex: 'virusFamily',
+                                        key: 'virusFamily',
+                                        width: 300,
+                                        render: (family: string) => {
+                                            if (family === '-' || family === '--') return '-';
+                                            const families = [family, '木马程序', '勒索软件', '间谍软件'];
+                                            return (
+                                                <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap' }}>
+                                                    {families.map((item, index) => (
+                                                        <Tag key={index} color="geekblue" bordered={false} style={{ marginRight: 0 }}>{item}</Tag>
+                                                    ))}
+                                                </div>
+                                            );
+                                        }
+                                    },
+                                    {
+                                        title: '情报标签',
+                                        dataIndex: 'intelTags',
+                                        key: 'intelTags',
+                                        width: 350,
+                                        render: (tags: Array<{ label: string; type: string }>) => {
+                                            if (tags.length === 0) return '-';
+                                            return (
+                                                <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap' }}>
+                                                    {tags.map((tag, index) => (
+                                                        <Tooltip key={index} title={tag.type === 'magenta' ? '热点标签' : '情报标签'}>
+                                                            <Tag color={tag.type} bordered={false} style={{ marginRight: 0 }}>{tag.label}</Tag>
+                                                        </Tooltip>
+                                                    ))}
+                                                </div>
+                                            );
+                                        }
+                                    },
+                                    {
+                                        title: '协议',
+                                        dataIndex: 'protocol',
+                                        key: 'protocol',
+                                        width: 100
+                                    },
+                                    {
+                                        title: '受影响系统',
+                                        dataIndex: 'affectedSystem',
+                                        key: 'affectedSystem',
+                                        width: 300,
+                                        render: (systems: string | string[]) => {
+                                            if (systems === '-' || systems === '--') return '-';
+                                            const systemArray = Array.isArray(systems) ? systems : [systems];
+                                            return (
+                                                <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap' }}>
+                                                    {systemArray.map((system, index) => (
+                                                        <Tag key={index} color="default" style={{
+                                                            backgroundColor: '#fff',
+                                                            color: '#666',
+                                                            border: '1px solid #d9d9d9',
+                                                            marginRight: 0
+                                                        }}>{system}</Tag>
+                                                    ))}
+                                                </div>
+                                            );
+                                        }
+                                    },
+                                    {
+                                        title: '最近活跃时间',
+                                        dataIndex: 'lastActiveTime',
+                                        key: 'lastActiveTime',
+                                        width: 160,
+                                        render: (time: string) => <span style={{ whiteSpace: 'nowrap' }}>{time}</span>
+                                    },
+                                    {
+                                        title: '首次发现时间',
+                                        dataIndex: 'firstSeenTime',
+                                        key: 'firstSeenTime',
+                                        width: 160,
+                                        render: (time: string) => <span style={{ whiteSpace: 'nowrap' }}>{time}</span>
+                                    },
+                                    {
+                                        title: '存活状态',
+                                        dataIndex: 'pulseStatus',
+                                        key: 'pulseStatus',
+                                        width: 100,
+                                        render: (status: 'alive' | 'inactive' | 'managed') => {
+                                            if (status === 'alive') return '存活';
+                                            if (status === 'inactive') return '失活';
+                                            return '托管';
+                                        }
+                                    },
+                                    {
+                                        title: '研判状态',
+                                        dataIndex: 'microscopeStatus',
+                                        key: 'microscopeStatus',
+                                        width: 100,
+                                        render: (status: boolean) => status ? '已研判' : '未研判'
+                                    },
+                                    {
+                                        title: '关联信息',
+                                        dataIndex: 'relatedInfo',
+                                        key: 'relatedInfo',
+                                        width: 150,
+                                        render: (count: number) => {
+                                            if (count === 0) return '-';
+                                            return (
+                                                <Space>
+                                                    <Button type="link" size="small" style={{ padding: 0 }}>IOC</Button>
+                                                    <Button type="link" size="small" style={{ padding: 0 }}>样本</Button>
+                                                </Space>
+                                            );
+                                        }
+                                    }
+                                ]}
+                                scroll={{ x: 'max-content' }}
+                                pagination={false}
+                            />
+                        )}
 
                         {/* 关联信息tabs - 在8个小卡片下面 */}
                         <div style={{ marginTop: '24px' }}>
