@@ -35,16 +35,31 @@ const attackPortraitStyles = `
 const AttackPortraitNode: React.FC<NodeProps> = ({ data }) => {
     const isLargeNode = data.isLarge;
     const isChild = data.isChild;
+    const isSubChild = data.isSubChild;
+    const isActivityNode = data.isActivityNode;
+
+    // 确定节点宽度
+    let nodeWidth = '180px';
+    if (isActivityNode) {
+        nodeWidth = '960px';
+    } else if (isLargeNode) {
+        nodeWidth = '600px';
+    } else if (isSubChild) {
+        nodeWidth = '300px';
+    } else if (isChild) {
+        nodeWidth = '140px';
+    }
+
     return (
         <div
             className="attack-portrait-node"
             style={{
-                padding: isChild ? '10px 15px' : '20px',
+                padding: isActivityNode ? '20px 0' : (isChild ? '10px 15px' : '20px'),
                 border: '1px solid #d9d9d9',
                 borderRadius: '4px',
                 backgroundColor: '#fff',
-                width: isLargeNode ? '600px' : isChild ? '140px' : '180px',
-                minWidth: isLargeNode ? '600px' : isChild ? '140px' : '180px',
+                width: nodeWidth,
+                minWidth: nodeWidth,
                 textAlign: 'center',
                 boxSizing: 'border-box',
             }}
@@ -213,16 +228,26 @@ const ThreatIntelligenceDetail: React.FC = () => {
 
     // 攻击画像展开状态管理
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+    const [expandedSubNodes, setExpandedSubNodes] = useState<Set<string>>(new Set());
 
     // 攻击画像mock数据
     const attackPortraitMockData = useMemo(() => ({
         target: [
-            { id: 'target-1', name: '政府机构', count: 15 },
-            { id: 'target-2', name: '金融系统', count: 23 },
-            { id: 'target-3', name: '能源设施', count: 8 }
+            { id: 'target-1', name: '中***院', count: 15 },
+            { id: 'target-2', name: '北***局', count: 23 },
+            { id: 'target-3', name: '航***院', count: 8 }
         ],
         method: [
-            { id: 'method-1', name: 'SQL注入', count: 45 },
+            {
+                id: 'method-1',
+                name: 'SQL注入',
+                count: 45,
+                children: [
+                    { id: 'method-1-1', name: 'Wordpress 2.2 SQL注入攻击尝试- xmlrpc.php 联合查询', count: 4 },
+                    { id: 'method-1-2', name: 'MySQL盲注攻击', count: 12 },
+                    { id: 'method-1-3', name: 'Oracle注入尝试', count: 8 }
+                ]
+            },
             { id: 'method-2', name: 'XSS攻击', count: 32 },
             { id: 'method-3', name: '暴力破解', count: 28 }
         ],
@@ -1598,6 +1623,19 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         });
     };
 
+    // 处理攻击画像子节点点击
+    const handleAttackPortraitSubNodeClick = (nodeId: string) => {
+        setExpandedSubNodes((prev) => {
+            const newSet = new Set(prev);
+            if (newSet.has(nodeId)) {
+                newSet.delete(nodeId);
+            } else {
+                newSet.add(nodeId);
+            }
+            return newSet;
+        });
+    };
+
     // 动态生成攻击画像的nodes和edges
     const { attackNodes, attackEdges } = useMemo(() => {
         const nodes: any[] = [];
@@ -1605,11 +1643,16 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
 
         const MAIN_NODE_WIDTH = 180; // 主节点宽度
         const CHILD_NODE_WIDTH = 140; // 子节点宽度
+        const SUBCHILD_NODE_WIDTH = 300; // 子子节点宽度
+        const ACTIVITY_NODE_WIDTH = 600; // 活跃状态节点宽度
         const CHILD_NODE_SPACING = 20; // 子节点之间的间距
+        const SUBCHILD_NODE_SPACING = 20; // 子子节点之间的间距
         const GROUP_SPACING = 40; // 主节点组之间的间距
         const IP_Y = 50;
-        const MAIN_Y = 250;
-        const CHILD_Y = 400;
+        const ACTIVITY_Y = 250; // 活跃状态节点Y位置（IP往下170）
+        const MAIN_Y = 520; // 主节点Y位置（活跃状态节点往下200）
+        const CHILD_Y = 670; // 子节点Y位置（主节点往下150）
+        const SUBCHILD_Y = 820; // 子子节点Y位置（子节点往下150）
         const EDGE_COLOR = '#b1b1b7'; // 固定边的颜色
 
         // 四个主节点配置
@@ -1712,6 +1755,123 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
             }
         });
 
+        // 活跃状态节点（折线图）
+        const activityData = [
+            { month: '2024-01', value: 120 },
+            { month: '2024-02', value: 200 },
+            { month: '2024-03', value: 150 },
+            { month: '2024-04', value: 280 },
+            { month: '2024-05', value: 210 },
+            { month: '2024-06', value: 340 },
+            { month: '2024-07', value: 260 },
+            { month: '2024-08', value: 380 },
+            { month: '2024-09', value: 290 },
+            { month: '2024-10', value: 420 },
+            { month: '2024-11', value: 350 },
+            { month: '2024-12', value: 460 },
+            { month: '2025-01', value: 380 },
+            { month: '2025-02', value: 520 },
+            { month: '2025-03', value: 430 },
+            { month: '2025-04', value: 560 },
+            { month: '2025-05', value: 490 },
+            { month: '2025-06', value: 610 },
+            { month: '2025-07', value: 540 },
+            { month: '2025-08', value: 680 },
+            { month: '2025-09', value: 590 },
+            { month: '2025-10', value: 720 },
+            { month: '2025-11', value: 650 },
+            { month: '2025-12', value: 780 }
+        ];
+        const maxValue = Math.max(...activityData.map(d => d.value));
+        const chartWidth = 900;
+        const chartHeight = 80;
+        const padding = 10;
+
+        nodes.push({
+            id: 'activity',
+            type: 'attackPortraitNode',
+            position: { x: -480, y: ACTIVITY_Y },
+            data: {
+                isLarge: true,
+                isActivityNode: true,
+                label: (
+                    <div style={{ width: '100%', padding: '0 20px' }}>
+                        <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px', textAlign: 'center', color: '#333' }}>
+                            活跃状态：持续活跃期
+                        </div>
+                        <svg width={chartWidth} height={chartHeight} style={{ overflow: 'visible' }}>
+                            {/* 定义渐变 */}
+                            <defs>
+                                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#1890ff" stopOpacity="0.4" />
+                                    <stop offset="100%" stopColor="#1890ff" stopOpacity="0.05" />
+                                </linearGradient>
+                            </defs>
+
+                            {/* 背景网格 */}
+                            <line x1={padding} y1={0} x2={padding} y2={chartHeight - 20} stroke="#e0e0e0" strokeWidth="1" />
+                            <line x1={padding} y1={chartHeight - 20} x2={chartWidth - padding} y2={chartHeight - 20} stroke="#e0e0e0" strokeWidth="1" />
+
+                            {/* 填充区域 */}
+                            <path
+                                d={`
+                                    M ${padding},${chartHeight - 20}
+                                    ${activityData.map((d, i) => {
+                                    const x = padding + (i / (activityData.length - 1)) * (chartWidth - 2 * padding);
+                                    const y = chartHeight - 20 - ((d.value / maxValue) * (chartHeight - 30));
+                                    return `L ${x},${y}`;
+                                }).join(' ')}
+                                    L ${chartWidth - padding},${chartHeight - 20}
+                                    Z
+                                `}
+                                fill="url(#areaGradient)"
+                            />
+
+                            {/* 折线 */}
+                            <polyline
+                                points={activityData.map((d, i) => {
+                                    const x = padding + (i / (activityData.length - 1)) * (chartWidth - 2 * padding);
+                                    const y = chartHeight - 20 - ((d.value / maxValue) * (chartHeight - 30));
+                                    return `${x},${y}`;
+                                }).join(' ')}
+                                fill="none"
+                                stroke="#1890ff"
+                                strokeWidth="2"
+                            />
+
+                            {/* 数据点 */}
+                            {activityData.map((d, i) => {
+                                const x = padding + (i / (activityData.length - 1)) * (chartWidth - 2 * padding);
+                                const y = chartHeight - 20 - ((d.value / maxValue) * (chartHeight - 30));
+                                // 只显示每3个月的标签，避免拥挤
+                                const showLabel = i % 3 === 0 || i === activityData.length - 1;
+                                return (
+                                    <g key={i}>
+                                        <circle cx={x} cy={y} r="2.5" fill="#1890ff" stroke="#fff" strokeWidth="1.5" />
+                                        {showLabel && (
+                                            <text x={x} y={chartHeight - 5} fontSize="9" textAnchor="middle" fill="#999">
+                                                {d.month}
+                                            </text>
+                                        )}
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                    </div>
+                )
+            }
+        });
+
+        // IP到活跃状态节点的连接线
+        edges.push({
+            id: 'e-ip-activity',
+            source: 'ip',
+            target: 'activity',
+            type: 'smoothstep',
+            style: { stroke: EDGE_COLOR, strokeWidth: 1, strokeDasharray: '5,5' },
+            markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR }
+        });
+
         // 添加主节点和子节点
         let currentX = startX;
         groupInfos.forEach(({ config, groupWidth, isExpanded, childCount }) => {
@@ -1748,10 +1908,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 }
             });
 
-            // IP到主节点的连接线（固定颜色）
+            // 活跃状态节点到主节点的连接线（固定颜色）
             edges.push({
-                id: `e-ip-${config.id}`,
-                source: 'ip',
+                id: `e-activity-${config.id}`,
+                source: 'activity',
                 target: config.id,
                 type: 'smoothstep',
                 style: { stroke: EDGE_COLOR, strokeWidth: 1, strokeDasharray: '5,5' },
@@ -1770,6 +1930,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 config.data.forEach((item: any, index: number) => {
                     const childId = item.id;
                     const childX = childrenStartX + index * (CHILD_NODE_WIDTH + CHILD_NODE_SPACING);
+                    const hasChildren = item.children && item.children.length > 0;
+                    const isSubExpanded = expandedSubNodes.has(childId);
 
                     nodes.push({
                         id: childId,
@@ -1782,12 +1944,30 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 <div style={{
                                     fontSize: '12px',
                                     textAlign: 'center',
-                                    whiteSpace: 'nowrap',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis'
+                                    cursor: hasChildren ? 'pointer' : 'default',
+                                    width: '100%',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    gap: '2px'
                                 }}>
-                                    <span style={{ fontWeight: 600 }}>{item.name}</span>
-                                    <span style={{ color: '#999' }}> ({item.count}次)</span>
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '4px',
+                                        whiteSpace: 'nowrap'
+                                    }}>
+                                        <span style={{ fontWeight: 600 }}>{item.name}</span>
+                                        {hasChildren && (
+                                            <span style={{ fontSize: '10px', color: '#999' }}>
+                                                {isSubExpanded ? '▲' : '▼'}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div style={{ color: '#999', whiteSpace: 'nowrap', fontSize: '12px' }}>
+                                        ({item.count}次)
+                                    </div>
                                 </div>
                             )
                         }
@@ -1802,6 +1982,63 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         style: { stroke: EDGE_COLOR, strokeWidth: 1, strokeDasharray: '5,5' },
                         markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR }
                     });
+
+                    // 如果子节点有children且已展开，添加子子节点
+                    if (hasChildren && isSubExpanded) {
+                        const subChildren = item.children;
+                        const subChildCount = subChildren.length;
+                        const subChildrenTotalWidth = subChildCount * SUBCHILD_NODE_WIDTH + (subChildCount - 1) * SUBCHILD_NODE_SPACING;
+                        const childCenterX = childX + CHILD_NODE_WIDTH / 2;
+                        const subChildrenStartX = childCenterX - subChildrenTotalWidth / 2;
+
+                        subChildren.forEach((subItem: any, subIndex: number) => {
+                            const subChildId = subItem.id;
+                            const subChildX = subChildrenStartX + subIndex * (SUBCHILD_NODE_WIDTH + SUBCHILD_NODE_SPACING);
+
+                            nodes.push({
+                                id: subChildId,
+                                type: 'attackPortraitNode',
+                                position: { x: subChildX, y: SUBCHILD_Y },
+                                data: {
+                                    isLarge: false,
+                                    isChild: false,
+                                    isSubChild: true,
+                                    label: (
+                                        <div style={{
+                                            fontSize: '11px',
+                                            textAlign: 'center',
+                                            padding: '0 4px',
+                                            lineHeight: '1.6',
+                                            width: '100%',
+                                            overflow: 'hidden'
+                                        }}>
+                                            <div style={{
+                                                fontWeight: 600,
+                                                marginBottom: '4px',
+                                                whiteSpace: 'nowrap',
+                                                overflow: 'hidden',
+                                                textOverflow: 'ellipsis',
+                                                width: '100%'
+                                            }} title={subItem.name}>
+                                                {subItem.name}
+                                            </div>
+                                            <div style={{ color: '#999', whiteSpace: 'nowrap' }}>({subItem.count}次)</div>
+                                        </div>
+                                    )
+                                }
+                            });
+
+                            // 子节点到子子节点的连接线
+                            edges.push({
+                                id: `e-${childId}-${subChildId}`,
+                                source: childId,
+                                target: subChildId,
+                                type: 'smoothstep',
+                                style: { stroke: EDGE_COLOR, strokeWidth: 1, strokeDasharray: '5,5' },
+                                markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR }
+                            });
+                        });
+                    }
                 });
             }
 
@@ -1810,7 +2047,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         });
 
         return { attackNodes: nodes, attackEdges: edges };
-    }, [expandedNodes, attackPortraitMockData]);
+    }, [expandedNodes, expandedSubNodes, attackPortraitMockData]);
 
     // 根据查询类型获取厂商列表
     const getVendorsByQueryType = () => {
@@ -2301,337 +2538,337 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         style={{ borderRadius: 8, overflow: 'visible' }}
                     >
                         {viewMode === 'grid' ? (
-                        <div style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '16px',
-                            maxWidth: '100%',
-                            width: '100%'
-                        }}>
-                            {getVendorsByQueryType().map((vendor) => {
-                                                // 为每个厂商生成独立的随机状态
-                                                const vendorPulseRandom = Math.random();
-                                                let vendorPulseStatus: 'alive' | 'inactive' | 'managed';
-                                                if (vendorPulseRandom < 0.33) {
-                                                    vendorPulseStatus = 'alive';
-                                                } else if (vendorPulseRandom < 0.66) {
-                                                    vendorPulseStatus = 'inactive';
-                                                } else {
-                                                    vendorPulseStatus = 'managed';
-                                                }
-                                                const vendorMicroscopeStatus = Math.random() > 0.5;
+                            <div style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: '16px',
+                                maxWidth: '100%',
+                                width: '100%'
+                            }}>
+                                {getVendorsByQueryType().map((vendor) => {
+                                    // 为每个厂商生成独立的随机状态
+                                    const vendorPulseRandom = Math.random();
+                                    let vendorPulseStatus: 'alive' | 'inactive' | 'managed';
+                                    if (vendorPulseRandom < 0.33) {
+                                        vendorPulseStatus = 'alive';
+                                    } else if (vendorPulseRandom < 0.66) {
+                                        vendorPulseStatus = 'inactive';
+                                    } else {
+                                        vendorPulseStatus = 'managed';
+                                    }
+                                    const vendorMicroscopeStatus = Math.random() > 0.5;
 
-                                                return (
-                                <div key={vendor.name} style={{
-                                    flex: '1 1 calc(25% - 12px)',
-                                    minWidth: '280px',
-                                    maxWidth: '100%',
-                                    height: '100%'
-                                }}>
-                                    <VendorCardWithLoading vendor={vendor.name} isLoading={vendorLoadingStates[vendor.name]}>
-                                        <Card type="inner"
-                                            style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'visible' }}
-                                            styles={{ body: { padding: '16px', overflow: 'visible' } }}
-                                        >
-                                            {/* 标题区域 */}
-                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                    <img src={vendor.logo} alt={vendor.name} style={{ width: 32, height: 32 }} />
-                                                    <span style={{ fontSize: 16, fontWeight: 500, color: '#262626' }}>{vendor.name}</span>
-                                                    <Tooltip title={
-                                                        vendorPulseStatus === 'alive' ? '存活' :
-                                                        vendorPulseStatus === 'inactive' ? '失活' :
-                                                        '被安全机构托管'
-                                                    }>
-                                                        <div style={{
-                                                            width: 20,
-                                                            height: 20,
-                                                            borderRadius: '50%',
-                                                            backgroundColor:
-                                                                vendorPulseStatus === 'alive' ? '#e6f7ff' :
-                                                                vendorPulseStatus === 'inactive' ? '#f5f5f5' :
-                                                                '#fff7e6',
-                                                            color:
-                                                                vendorPulseStatus === 'alive' ? '#1890ff' :
-                                                                vendorPulseStatus === 'inactive' ? '#999' :
-                                                                '#fa8c16',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            cursor: 'pointer'
-                                                        }}>
-                                                            <RiPulseAiLine size={12} />
-                                                        </div>
-                                                    </Tooltip>
-                                                    <Tooltip title={vendorMicroscopeStatus ? '已研判' : '未研判'}>
-                                                        <div style={{
-                                                            width: 20,
-                                                            height: 20,
-                                                            borderRadius: '50%',
-                                                            backgroundColor: vendorMicroscopeStatus ? '#e6f7ff' : '#f5f5f5',
-                                                            color: vendorMicroscopeStatus ? '#1890ff' : '#999',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            cursor: 'pointer'
-                                                        }}>
-                                                            <RiMicroscopeLine size={12} />
-                                                        </div>
-                                                    </Tooltip>
-                                                </div>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                    {/* 攻击类型tag */}
-                                                    {vendor.name !== '华为情报' && (() => {
-                                                        const isGonganYisuo = vendor.name === '公安一所';
-                                                        const attackType = isGonganYisuo ? '正面攻击' : '受控外联';
-                                                        return (
-                                                            <Tag
-                                                                icon={<ArrowUpOutlined style={isGonganYisuo ? { transform: 'rotate(180deg)' } : {}} />}
-                                                                color="red"
-                                                                bordered={false}
-                                                                style={{ fontSize: '12px', padding: '2px 6px' }}
-                                                            >
-                                                                {attackType}
-                                                            </Tag>
-                                                        );
-                                                    })()}
-                                                    {/* 威胁等级tag */}
-                                                    {vendor.threatLevel === 'unknown' ? (
-                                                        <>
-                                                            <Tag color="default" style={{ fontSize: '12px', padding: '2px 6px' }}>
-                                                                未知
-                                                            </Tag>
-                                                            <div style={{ position: 'relative', display: 'inline-block' }}>
-                                                                <Tag
-                                                                    color="default"
-                                                                    style={{ fontSize: '12px', padding: '2px 6px' }}
-                                                                    onMouseEnter={(e) => {
-                                                                        const tooltip = e.currentTarget.parentElement?.querySelector('.expired-tooltip') as HTMLElement;
-                                                                        if (tooltip) {
-                                                                            tooltip.style.opacity = '1';
-                                                                            tooltip.style.visibility = 'visible';
-                                                                        }
-                                                                    }}
-                                                                    onMouseLeave={(e) => {
-                                                                        const tooltip = e.currentTarget.parentElement?.querySelector('.expired-tooltip') as HTMLElement;
-                                                                        if (tooltip) {
-                                                                            tooltip.style.opacity = '0';
-                                                                            tooltip.style.visibility = 'hidden';
-                                                                        }
-                                                                    }}
-                                                                >
-                                                                    过期情报
-                                                                </Tag>
-                                                                <div
-                                                                    className="expired-tooltip"
-                                                                    style={{
-                                                                        position: 'absolute',
-                                                                        top: '100%',
-                                                                        left: '50%',
-                                                                        transform: 'translateX(-50%)',
-                                                                        marginTop: '8px',
-                                                                        backgroundColor: '#fff',
-                                                                        border: '1px solid #d9d9d9',
-                                                                        borderRadius: '6px',
-                                                                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                                                                        padding: '12px',
-                                                                        zIndex: 1000,
-                                                                        opacity: 0,
-                                                                        visibility: 'hidden',
-                                                                        transition: 'all 0.2s ease',
-                                                                        minWidth: '450px'
-                                                                    }}
-                                                                    onMouseEnter={(e) => {
-                                                                        e.currentTarget.style.opacity = '1';
-                                                                        e.currentTarget.style.visibility = 'visible';
-                                                                    }}
-                                                                    onMouseLeave={(e) => {
-                                                                        e.currentTarget.style.opacity = '0';
-                                                                        e.currentTarget.style.visibility = 'hidden';
-                                                                    }}
-                                                                >
-                                                                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                                                                        <thead>
-                                                                            <tr style={{ backgroundColor: '#fafafa' }}>
-                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', minWidth: '100px' }}>过期时间</th>
-                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', width: '110px' }}>威胁类型</th>
-                                                                                <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0' }}>情报标签</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody>
-                                                                            <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
-                                                                                    <div>2024-01-15</div>
-                                                                                    <div>10:30:00</div>
-                                                                                </td>
-                                                                                <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>操作系统暴力破解攻击</td>
-                                                                                <td style={{ padding: '8px 12px' }}>
-                                                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                                                                                        <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
-                                                                                            恶意IP
-                                                                                        </Tag>
-                                                                                    </div>
-                                                                                </td>
-                                                                            </tr>
-                                                                            <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
-                                                                                    <div>2024-02-20</div>
-                                                                                    <div>11:30:00</div>
-                                                                                </td>
-                                                                                <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>恶意软件</td>
-                                                                                <td style={{ padding: '8px 12px' }}>
-                                                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                                                                                        <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
-                                                                                            可疑域名
-                                                                                        </Tag>
-                                                                                        <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
-                                                                                            C2服务器
-                                                                                        </Tag>
-                                                                                    </div>
-                                                                                </td>
-                                                                            </tr>
-                                                                            <tr>
-                                                                                <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
-                                                                                    <div>2024-03-10</div>
-                                                                                    <div>12:30:00</div>
-                                                                                </td>
-                                                                                <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>钓鱼攻击</td>
-                                                                                <td style={{ padding: '8px 12px' }}>
-                                                                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
-                                                                                        <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
-                                                                                            钓鱼网站
-                                                                                        </Tag>
-                                                                                        <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
-                                                                                            垃圾邮件
-                                                                                        </Tag>
-                                                                                        <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
-                                                                                            僵尸网络
-                                                                                        </Tag>
-                                                                                    </div>
-                                                                                </td>
-                                                                            </tr>
-                                                                        </tbody>
-                                                                    </table>
+                                    return (
+                                        <div key={vendor.name} style={{
+                                            flex: '1 1 calc(25% - 12px)',
+                                            minWidth: '280px',
+                                            maxWidth: '100%',
+                                            height: '100%'
+                                        }}>
+                                            <VendorCardWithLoading vendor={vendor.name} isLoading={vendorLoadingStates[vendor.name]}>
+                                                <Card type="inner"
+                                                    style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'visible' }}
+                                                    styles={{ body: { padding: '16px', overflow: 'visible' } }}
+                                                >
+                                                    {/* 标题区域 */}
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                            <img src={vendor.logo} alt={vendor.name} style={{ width: 32, height: 32 }} />
+                                                            <span style={{ fontSize: 16, fontWeight: 500, color: '#262626' }}>{vendor.name}</span>
+                                                            <Tooltip title={
+                                                                vendorPulseStatus === 'alive' ? '存活' :
+                                                                    vendorPulseStatus === 'inactive' ? '失活' :
+                                                                        '被安全机构托管'
+                                                            }>
+                                                                <div style={{
+                                                                    width: 20,
+                                                                    height: 20,
+                                                                    borderRadius: '50%',
+                                                                    backgroundColor:
+                                                                        vendorPulseStatus === 'alive' ? '#e6f7ff' :
+                                                                            vendorPulseStatus === 'inactive' ? '#f5f5f5' :
+                                                                                '#fff7e6',
+                                                                    color:
+                                                                        vendorPulseStatus === 'alive' ? '#1890ff' :
+                                                                            vendorPulseStatus === 'inactive' ? '#999' :
+                                                                                '#fa8c16',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    cursor: 'pointer'
+                                                                }}>
+                                                                    <RiPulseAiLine size={12} />
                                                                 </div>
-                                                            </div>
-                                                        </>
-                                                    ) : (
-                                                        <Tag
-                                                            style={{
-                                                                fontSize: '12px',
-                                                                padding: '2px 6px',
-                                                                backgroundColor: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '#ff0000' : vendor.threatLevel === 'green' ? '#52c41a' : undefined,
-                                                                color: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' || vendor.threatLevel === 'green' ? '#fff' : undefined,
-                                                                border: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '1px solid #ff0000' : vendor.threatLevel === 'green' ? '1px solid #52c41a' : undefined
-                                                            }}
-                                                        >
-                                                            {vendor.threatLevel === 'red' ? '恶意' : vendor.threatLevel === 'orange' ? '恶意' : vendor.threatLevel === 'green' ? '安全' : '安全'}
-                                                        </Tag>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div style={{ backgroundColor: '#fafafa', padding: '16px', borderRadius: '6px', height: '100%', display: 'flex', flexDirection: 'column' }}>
-                                                {/* 威胁类型 */}
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
-                                                    <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>威胁类型</span>
-                                                    <span style={{ fontSize: 14, color: '#262626' }}>
-                                                        {vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击'}
-                                                    </span>
-                                                </div>
-
-                                                {/* 病毒家族 */}
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
-                                                    <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>病毒家族</span>
-                                                    {vendor.threatLevel === 'unknown' ? (
-                                                        <span style={{ fontSize: 14, color: '#262626' }}>-</span>
-                                                    ) : (
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', flex: 1, maxWidth: 'calc(100% - 72px)' }}>
-                                                            {(() => {
-                                                                const virusTags = [
-                                                                    vendor.virusFamily !== '--' ? vendor.virusFamily : '--',
-                                                                    '木马程序',
-                                                                    '勒索软件',
-                                                                    '间谍软件'
-                                                                ].filter(tag => tag !== '--');
-
-                                                                // 动态计算能显示的tag数量
-                                                                const maxVisible = virusTags.length <= 2 ? virusTags.length : 1;
-                                                                const visibleTags = virusTags.slice(0, maxVisible);
-                                                                const hiddenCount = virusTags.length - maxVisible;
-
+                                                            </Tooltip>
+                                                            <Tooltip title={vendorMicroscopeStatus ? '已研判' : '未研判'}>
+                                                                <div style={{
+                                                                    width: 20,
+                                                                    height: 20,
+                                                                    borderRadius: '50%',
+                                                                    backgroundColor: vendorMicroscopeStatus ? '#e6f7ff' : '#f5f5f5',
+                                                                    color: vendorMicroscopeStatus ? '#1890ff' : '#999',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    cursor: 'pointer'
+                                                                }}>
+                                                                    <RiMicroscopeLine size={12} />
+                                                                </div>
+                                                            </Tooltip>
+                                                        </div>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                            {/* 攻击类型tag */}
+                                                            {vendor.name !== '华为情报' && (() => {
+                                                                const isGonganYisuo = vendor.name === '公安一所';
+                                                                const attackType = isGonganYisuo ? '正面攻击' : '受控外联';
                                                                 return (
-                                                                    <>
-                                                                        {visibleTags.map((tag, index) => (
-                                                                            <Tag
-                                                                                key={index}
-                                                                                color="geekblue"
-                                                                                bordered={false}
-                                                                                style={{
-                                                                                    cursor: index === 0 && vendor.virusFamily !== '--' ? 'pointer' : 'default'
-                                                                                }}
-                                                                                onClick={index === 0 && vendor.virusFamily !== '--' ? () => handleVirusFamilyClick(vendor.virusFamily) : undefined}
-                                                                            >
-                                                                                {tag}
-                                                                            </Tag>
-                                                                        ))}
-                                                                        {hiddenCount > 0 && (
-                                                                            <Tag
-                                                                                color="geekblue"
-                                                                                bordered={false}
-                                                                            >
-                                                                                +{hiddenCount}
-                                                                            </Tag>
-                                                                        )}
-                                                                    </>
+                                                                    <Tag
+                                                                        icon={<ArrowUpOutlined style={isGonganYisuo ? { transform: 'rotate(180deg)' } : {}} />}
+                                                                        color="red"
+                                                                        bordered={false}
+                                                                        style={{ fontSize: '12px', padding: '2px 6px' }}
+                                                                    >
+                                                                        {attackType}
+                                                                    </Tag>
                                                                 );
                                                             })()}
+                                                            {/* 威胁等级tag */}
+                                                            {vendor.threatLevel === 'unknown' ? (
+                                                                <>
+                                                                    <Tag color="default" style={{ fontSize: '12px', padding: '2px 6px' }}>
+                                                                        未知
+                                                                    </Tag>
+                                                                    <div style={{ position: 'relative', display: 'inline-block' }}>
+                                                                        <Tag
+                                                                            color="default"
+                                                                            style={{ fontSize: '12px', padding: '2px 6px' }}
+                                                                            onMouseEnter={(e) => {
+                                                                                const tooltip = e.currentTarget.parentElement?.querySelector('.expired-tooltip') as HTMLElement;
+                                                                                if (tooltip) {
+                                                                                    tooltip.style.opacity = '1';
+                                                                                    tooltip.style.visibility = 'visible';
+                                                                                }
+                                                                            }}
+                                                                            onMouseLeave={(e) => {
+                                                                                const tooltip = e.currentTarget.parentElement?.querySelector('.expired-tooltip') as HTMLElement;
+                                                                                if (tooltip) {
+                                                                                    tooltip.style.opacity = '0';
+                                                                                    tooltip.style.visibility = 'hidden';
+                                                                                }
+                                                                            }}
+                                                                        >
+                                                                            过期情报
+                                                                        </Tag>
+                                                                        <div
+                                                                            className="expired-tooltip"
+                                                                            style={{
+                                                                                position: 'absolute',
+                                                                                top: '100%',
+                                                                                left: '50%',
+                                                                                transform: 'translateX(-50%)',
+                                                                                marginTop: '8px',
+                                                                                backgroundColor: '#fff',
+                                                                                border: '1px solid #d9d9d9',
+                                                                                borderRadius: '6px',
+                                                                                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                                                                                padding: '12px',
+                                                                                zIndex: 1000,
+                                                                                opacity: 0,
+                                                                                visibility: 'hidden',
+                                                                                transition: 'all 0.2s ease',
+                                                                                minWidth: '450px'
+                                                                            }}
+                                                                            onMouseEnter={(e) => {
+                                                                                e.currentTarget.style.opacity = '1';
+                                                                                e.currentTarget.style.visibility = 'visible';
+                                                                            }}
+                                                                            onMouseLeave={(e) => {
+                                                                                e.currentTarget.style.opacity = '0';
+                                                                                e.currentTarget.style.visibility = 'hidden';
+                                                                            }}
+                                                                        >
+                                                                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                                                                                <thead>
+                                                                                    <tr style={{ backgroundColor: '#fafafa' }}>
+                                                                                        <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', minWidth: '100px' }}>过期时间</th>
+                                                                                        <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0', width: '110px' }}>威胁类型</th>
+                                                                                        <th style={{ padding: '8px 12px', color: '#262626', fontWeight: 500, textAlign: 'left', borderBottom: '1px solid #f0f0f0' }}>情报标签</th>
+                                                                                    </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                    <tr>
+                                                                                        <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
+                                                                                            <div>2024-01-15</div>
+                                                                                            <div>10:30:00</div>
+                                                                                        </td>
+                                                                                        <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>操作系统暴力破解攻击</td>
+                                                                                        <td style={{ padding: '8px 12px' }}>
+                                                                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                                                                <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
+                                                                                                    恶意IP
+                                                                                                </Tag>
+                                                                                            </div>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                    <tr>
+                                                                                        <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
+                                                                                            <div>2024-02-20</div>
+                                                                                            <div>11:30:00</div>
+                                                                                        </td>
+                                                                                        <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>恶意软件</td>
+                                                                                        <td style={{ padding: '8px 12px' }}>
+                                                                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                                                                <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
+                                                                                                    可疑域名
+                                                                                                </Tag>
+                                                                                                <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
+                                                                                                    C2服务器
+                                                                                                </Tag>
+                                                                                            </div>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                    <tr>
+                                                                                        <td style={{ padding: '8px 12px', color: '#8c8c8c', minWidth: '100px', verticalAlign: 'top' }}>
+                                                                                            <div>2024-03-10</div>
+                                                                                            <div>12:30:00</div>
+                                                                                        </td>
+                                                                                        <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>钓鱼攻击</td>
+                                                                                        <td style={{ padding: '8px 12px' }}>
+                                                                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                                                                <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
+                                                                                                    钓鱼网站
+                                                                                                </Tag>
+                                                                                                <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
+                                                                                                    垃圾邮件
+                                                                                                </Tag>
+                                                                                                <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
+                                                                                                    僵尸网络
+                                                                                                </Tag>
+                                                                                            </div>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </tbody>
+                                                                            </table>
+                                                                        </div>
+                                                                    </div>
+                                                                </>
+                                                            ) : (
+                                                                <Tag
+                                                                    style={{
+                                                                        fontSize: '12px',
+                                                                        padding: '2px 6px',
+                                                                        backgroundColor: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '#ff0000' : vendor.threatLevel === 'green' ? '#52c41a' : undefined,
+                                                                        color: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' || vendor.threatLevel === 'green' ? '#fff' : undefined,
+                                                                        border: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '1px solid #ff0000' : vendor.threatLevel === 'green' ? '1px solid #52c41a' : undefined
+                                                                    }}
+                                                                >
+                                                                    {vendor.threatLevel === 'red' ? '恶意' : vendor.threatLevel === 'orange' ? '恶意' : vendor.threatLevel === 'green' ? '安全' : '安全'}
+                                                                </Tag>
+                                                            )}
                                                         </div>
-                                                    )}
-                                                </div>
-                                                {/* 情报标签 */}
-                                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
-                                                    <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>情报标签</span>
-                                                    {vendor.threatLevel === 'unknown' ? (
-                                                        <span style={{ fontSize: 14, color: '#262626' }}>-</span>
-                                                    ) : (
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', flex: 1, maxWidth: 'calc(100% - 10px)' }}>
-                                                            {(() => {
-                                                                const intelTags = ['APT组织', 'C2服务器', '僵尸网络', '钓鱼网站', '恶意域名', '远控木马'];
-                                                                // 动态计算能显示的tag数量
-                                                                const maxVisible = intelTags.length <= 2 ? intelTags.length : 1;
-                                                                const visibleTags = intelTags.slice(0, maxVisible);
-                                                                const hiddenCount = intelTags.length - maxVisible;
-
-                                                                return (
-                                                                    <>
-                                                                        {visibleTags.map((tag, index) => (
-                                                                            <Tooltip key={index} title="热点标签">
-                                                                                <Tag color="magenta" bordered={false}>
-                                                                                    {tag}
-                                                                                </Tag>
-                                                                            </Tooltip>
-                                                                        ))}
-                                                                        {hiddenCount > 0 && (
-                                                                            <Tooltip title="热点标签">
-                                                                                <Tag color="magenta" bordered={false}>
-                                                                                    +{hiddenCount}
-                                                                                </Tag>
-                                                                            </Tooltip>
-                                                                        )}
-                                                                    </>
-                                                                );
-                                                            })()}
+                                                    </div>
+                                                    <div style={{ backgroundColor: '#fafafa', padding: '16px', borderRadius: '6px', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                                                        {/* 威胁类型 */}
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
+                                                            <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>威胁类型</span>
+                                                            <span style={{ fontSize: 14, color: '#262626' }}>
+                                                                {vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击'}
+                                                            </span>
                                                         </div>
-                                                    )}
-                                                </div>
-                                            </div>
 
-                                        </Card>
-                                    </VendorCardWithLoading>
-                                </div>
-                                );
-                            })}
-                        </div>
+                                                        {/* 病毒家族 */}
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
+                                                            <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>病毒家族</span>
+                                                            {vendor.threatLevel === 'unknown' ? (
+                                                                <span style={{ fontSize: 14, color: '#262626' }}>-</span>
+                                                            ) : (
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', flex: 1, maxWidth: 'calc(100% - 72px)' }}>
+                                                                    {(() => {
+                                                                        const virusTags = [
+                                                                            vendor.virusFamily !== '--' ? vendor.virusFamily : '--',
+                                                                            '木马程序',
+                                                                            '勒索软件',
+                                                                            '间谍软件'
+                                                                        ].filter(tag => tag !== '--');
+
+                                                                        // 动态计算能显示的tag数量
+                                                                        const maxVisible = virusTags.length <= 2 ? virusTags.length : 1;
+                                                                        const visibleTags = virusTags.slice(0, maxVisible);
+                                                                        const hiddenCount = virusTags.length - maxVisible;
+
+                                                                        return (
+                                                                            <>
+                                                                                {visibleTags.map((tag, index) => (
+                                                                                    <Tag
+                                                                                        key={index}
+                                                                                        color="geekblue"
+                                                                                        bordered={false}
+                                                                                        style={{
+                                                                                            cursor: index === 0 && vendor.virusFamily !== '--' ? 'pointer' : 'default'
+                                                                                        }}
+                                                                                        onClick={index === 0 && vendor.virusFamily !== '--' ? () => handleVirusFamilyClick(vendor.virusFamily) : undefined}
+                                                                                    >
+                                                                                        {tag}
+                                                                                    </Tag>
+                                                                                ))}
+                                                                                {hiddenCount > 0 && (
+                                                                                    <Tag
+                                                                                        color="geekblue"
+                                                                                        bordered={false}
+                                                                                    >
+                                                                                        +{hiddenCount}
+                                                                                    </Tag>
+                                                                                )}
+                                                                            </>
+                                                                        );
+                                                                    })()}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        {/* 情报标签 */}
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
+                                                            <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>情报标签</span>
+                                                            {vendor.threatLevel === 'unknown' ? (
+                                                                <span style={{ fontSize: 14, color: '#262626' }}>-</span>
+                                                            ) : (
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', flex: 1, maxWidth: 'calc(100% - 10px)' }}>
+                                                                    {(() => {
+                                                                        const intelTags = ['APT组织', 'C2服务器', '僵尸网络', '钓鱼网站', '恶意域名', '远控木马'];
+                                                                        // 动态计算能显示的tag数量
+                                                                        const maxVisible = intelTags.length <= 2 ? intelTags.length : 1;
+                                                                        const visibleTags = intelTags.slice(0, maxVisible);
+                                                                        const hiddenCount = intelTags.length - maxVisible;
+
+                                                                        return (
+                                                                            <>
+                                                                                {visibleTags.map((tag, index) => (
+                                                                                    <Tooltip key={index} title="热点标签">
+                                                                                        <Tag color="magenta" bordered={false}>
+                                                                                            {tag}
+                                                                                        </Tag>
+                                                                                    </Tooltip>
+                                                                                ))}
+                                                                                {hiddenCount > 0 && (
+                                                                                    <Tooltip title="热点标签">
+                                                                                        <Tag color="magenta" bordered={false}>
+                                                                                            +{hiddenCount}
+                                                                                        </Tag>
+                                                                                    </Tooltip>
+                                                                                )}
+                                                                            </>
+                                                                        );
+                                                                    })()}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                </Card>
+                                            </VendorCardWithLoading>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         ) : (
                             <Table
                                 dataSource={getVendorsByQueryType().map((vendor) => {
@@ -3125,7 +3362,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />
                         <div style={{
                             width: '100%',
-                            height: expandedNodes.size > 0 ? '600px' : '350px',
+                            height: expandedSubNodes.size > 0 ? '900px' : (expandedNodes.size > 0 ? '750px' : '550px'),
                             transition: 'height 0.3s ease'
                         }} className="attack-portrait-flow">
                             <ReactFlow
@@ -3133,8 +3370,13 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 edges={attackEdges}
                                 nodeTypes={nodeTypes}
                                 onNodeClick={(_event, node) => {
+                                    // 主节点点击
                                     if (['target', 'method', 'industry', 'port'].includes(node.id)) {
                                         handleAttackPortraitNodeClick(node.id);
+                                    }
+                                    // 子节点点击（检查是否是method-1，它有children）
+                                    else if (node.id.startsWith('method-') && !node.id.includes('-1-')) {
+                                        handleAttackPortraitSubNodeClick(node.id);
                                     }
                                 }}
                                 fitView

@@ -103,7 +103,8 @@ const Login: React.FC = () => {
         <div className="ant-pro-login-content">
           <div className="ant-pro-login-top">
             <div className="ant-pro-login-header">
-              <span className="ant-pro-login-title">原型设计</span>
+              <span className="ant-pro-login-title">原型设计-使用无痕方式访问</span>
+
             </div>
             <div className="ant-pro-login-desc"></div>
           </div>
@@ -124,7 +125,7 @@ const Login: React.FC = () => {
           </div>
         </div>
         <div className="ant-pro-login-footer">
-          Copyright © 2025 DESIGN. All Rights Reserved.
+          Copyright © 2026 DESIGN. All Rights Reserved.
         </div>
       </div>
     </>
