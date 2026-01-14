@@ -1644,7 +1644,6 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         const MAIN_NODE_WIDTH = 180; // 主节点宽度
         const CHILD_NODE_WIDTH = 140; // 子节点宽度
         const SUBCHILD_NODE_WIDTH = 300; // 子子节点宽度
-        const ACTIVITY_NODE_WIDTH = 600; // 活跃状态节点宽度
         const CHILD_NODE_SPACING = 20; // 子节点之间的间距
         const SUBCHILD_NODE_SPACING = 20; // 子子节点之间的间距
         const GROUP_SPACING = 40; // 主节点组之间的间距

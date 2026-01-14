@@ -336,11 +336,7 @@ const MainLayout = () => {
                     },
                     {
                         key: 'attack-clues',
-                        label: '攻击线索',
-                    },
-                    {
-                        key: 'attack-events',
-                        label: '攻击事件',
+                        label: '线索事件',
                     },
                 ],
             },
@@ -363,11 +359,7 @@ const MainLayout = () => {
                     },
                     {
                         key: 'external-clues',
-                        label: '外联线索',
-                    },
-                    {
-                        key: 'external-events',
-                        label: '外联事件',
+                        label: '线索事件',
                     },
                 ],
             },
