@@ -39,7 +39,7 @@ const AttackPortraitNode: React.FC<NodeProps> = ({ data }) => {
     const isActivityNode = data.isActivityNode;
 
     // 确定节点宽度
-    let nodeWidth = '180px';
+    let nodeWidth = '200px';
     if (isActivityNode) {
         nodeWidth = '960px';
     } else if (isLargeNode) {
@@ -233,8 +233,8 @@ const ThreatIntelligenceDetail: React.FC = () => {
     // 攻击画像mock数据
     const attackPortraitMockData = useMemo(() => ({
         target: [
-            { id: 'target-1', name: '中***院', count: 15 },
             { id: 'target-2', name: '北***局', count: 23 },
+            { id: 'target-1', name: '中***院', count: 15 },
             { id: 'target-3', name: '航***院', count: 8 }
         ],
         method: [
@@ -243,9 +243,9 @@ const ThreatIntelligenceDetail: React.FC = () => {
                 name: 'SQL注入',
                 count: 45,
                 children: [
-                    { id: 'method-1-1', name: 'Wordpress 2.2 SQL注入攻击尝试- xmlrpc.php 联合查询', count: 4 },
-                    { id: 'method-1-2', name: 'MySQL盲注攻击', count: 12 },
-                    { id: 'method-1-3', name: 'Oracle注入尝试', count: 8 }
+                    { id: 'method-1-1', name: 'Wordpress 2.2 SQL注入攻击尝试- xmlrpc.php 联合查询', count: 12 },
+                    { id: 'method-1-2', name: 'MySQL盲注攻击', count: 8 },
+                    { id: 'method-1-3', name: 'Oracle注入尝试', count: 4 }
                 ]
             },
             { id: 'method-2', name: 'XSS攻击', count: 32 },
@@ -1641,7 +1641,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         const nodes: any[] = [];
         const edges: any[] = [];
 
-        const MAIN_NODE_WIDTH = 180; // 主节点宽度
+        const MAIN_NODE_WIDTH = 200; // 主节点宽度
         const CHILD_NODE_WIDTH = 140; // 子节点宽度
         const SUBCHILD_NODE_WIDTH = 300; // 子子节点宽度
         const CHILD_NODE_SPACING = 20; // 子节点之间的间距
@@ -1662,7 +1662,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#E0F4FB',
                 borderColor: '#0D75D6',
                 color: '#333333',
-                label: '攻击目标',
+                label: '攻击目标TOP3',
                 data: attackPortraitMockData.target
             },
             {
@@ -1671,7 +1671,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#DFF6E6',
                 borderColor: '#2DA172',
                 color: '#333333',
-                label: '攻击手法',
+                label: '攻击手法TOP3',
                 data: attackPortraitMockData.method
             },
             {
@@ -1680,7 +1680,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#FBF0DE',
                 borderColor: '#F08422',
                 color: '#333333',
-                label: '攻击行业',
+                label: '攻击行业TOP3',
                 data: attackPortraitMockData.industry
             },
             {
@@ -1689,7 +1689,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#FCDEDC',
                 borderColor: '#C54041',
                 color: '#333333',
-                label: '攻击端口',
+                label: '攻击端口TOP3',
                 data: attackPortraitMockData.port
             }
         ];
@@ -1894,7 +1894,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 // border: `1px solid ${config.borderColor}`,
                                 display: 'flex',
                                 alignItems: 'center',
-                                justifyContent: 'center'
+                                justifyContent: 'center',
+                                flexShrink: 0
                             }}>
                                 <img src={config.icon} alt="" style={{ width: '18px', height: '18px' }} />
                             </div>
@@ -3352,10 +3353,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                     </Card>
                 </Col>
 
-                {/* 攻击画像卡片 */}
+                {/* 攻击者画像卡片 */}
                 <Col span={24}>
                     <Card
-                        title="攻击画像"
+                        title="攻击者画像"
                         style={{ borderRadius: 8, overflow: 'visible' }}
                     >
                         <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />

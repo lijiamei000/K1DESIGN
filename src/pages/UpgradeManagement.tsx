@@ -1327,6 +1327,12 @@ const UpgradeManagement: React.FC = () => {
                         </div>
                     </div>
                 </div>
+                <Checkbox
+                    checked={autoInstallAfterDownload}
+                    onChange={(e) => setAutoInstallAfterDownload(e.target.checked)}
+                >
+                    下载完成后自动安装
+                </Checkbox>
             </Modal>
 
             {/* 自动升级进度模态对话框 */}

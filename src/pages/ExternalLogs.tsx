@@ -1728,19 +1728,23 @@ const ExternalLogs: React.FC = () => {
                                         <ExternalPathVisualization
                                             attackerInfo={{
                                                 ip: selectedLog?.controlledHost || '',
-                                                dataExfiltration: '32MB',
-                                                tags: selectedLog?.tags
+                                                ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
+                                                tags: selectedLog?.tags,
+                                                intelTime: selectedLog?.time
                                             }}
                                             victimInfo={{
                                                 ip: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
                                                 isForeign: true,
-                                                aptGroup: '摩诃草',
-                                                survivalStatus: '活跃',
+                                                ...(selectedLog?.intelHitSource !== '云端命中' && {
+                                                    aptGroup: '摩诃草',
+                                                    survivalStatus: '活跃',
+                                                }),
                                             }}
                                             action={selectedLog?.action}
                                         />
                                     </Card>
 
+                                    {selectedLog?.intelHitSource !== '云端命中' && (
                                     <Card title="外联地址">
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1769,6 +1773,7 @@ const ExternalLogs: React.FC = () => {
                                             )}
                                         </div>
                                     </Card>
+                                    )}
 
                                     {/* 云端命中时显示汇总数据表格 */}
                                     {selectedLog?.intelHitSource === '云端命中' && (

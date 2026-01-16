@@ -8,6 +8,7 @@ interface ExternalConnectionPathVisualProps {
     ip: string;
     dataExfiltration?: string;
     tags?: string[];
+    intelTime?: string;
   };
   victimInfo: {
     ip: string;
@@ -69,8 +70,8 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
                 </Descriptions.Item>
               )}
               {attackerInfo.tags && attackerInfo.tags.length > 0 && (
-                <Descriptions.Item label="情报标签">
-                  <span></span>
+                <Descriptions.Item label="时间">
+                  {attackerInfo.intelTime || '-'}
                 </Descriptions.Item>
               )}
             </Descriptions>
@@ -103,19 +104,22 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
         </div>
       </div>
 
-      {/* 底部宽幅情报标签区域 */}
+      {/* 情报标签单独一行 */}
       {attackerInfo.tags && attackerInfo.tags.length > 0 && (
-        <div style={{ padding: '0 20px', marginTop: '8px' }}>
+        <div style={{ marginTop: 12, padding: '0 20px' }}>
+          <div style={{ marginBottom: 8 }}>
+            <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>情报标签：</span>
+          </div>
           <div style={{
             backgroundColor: '#fafafa',
             padding: '12px 16px',
             borderRadius: '4px',
             display: 'flex',
             flexWrap: 'wrap',
-            gap: '8px',
+            gap: '8px'
           }}>
             {attackerInfo.tags.map((tag, index) => {
-              const isHot = index < 3; // 假设前3个为热点标签
+              const isHot = index < 3;
               return (
                 <Tooltip title={isHot ? "热点标签" : "情报标签"} key={index}>
                   <Tag
