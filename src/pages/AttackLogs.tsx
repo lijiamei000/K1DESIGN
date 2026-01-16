@@ -1086,20 +1086,16 @@ const AttackLogs: React.FC = () => {
                                                 flexWrap: 'wrap',
                                                 gap: '8px'
                                             }}>
-                                                {selectedLog?.tags?.map((tag: string, index: number) => {
-                                                    const isHot = index < 3;
-                                                    return (
-                                                        <Tooltip title={isHot ? "热点标签" : "情报标签"} key={index}>
-                                                            <Tag
-                                                                color={isHot ? "magenta" : "geekblue"}
-                                                                bordered={false}
-                                                                style={{ margin: 0 }}
-                                                            >
-                                                                {tag}
-                                                            </Tag>
-                                                        </Tooltip>
-                                                    );
-                                                })}
+                                                {selectedLog?.tags?.map((tag: string, index: number) => (
+                                                    <Tag
+                                                        key={index}
+                                                        color="geekblue"
+                                                        bordered={false}
+                                                        style={{ margin: 0 }}
+                                                    >
+                                                        {tag}
+                                                    </Tag>
+                                                ))}
                                                 {(!selectedLog?.tags || selectedLog.tags.length === 0) && (
                                                     <span style={{ color: 'rgba(0, 0, 0, 0.25)' }}>暂无情报标签</span>
                                                 )}
@@ -1334,9 +1330,6 @@ const AttackLogs: React.FC = () => {
                                                     <Descriptions.Item label="协议类型">{selectedLog.localVerification.protocolType}</Descriptions.Item>
                                                     <Descriptions.Item label="攻击类型">{selectedLog.localVerification.attackType}</Descriptions.Item>
                                                     <Descriptions.Item label="攻击特征">{selectedLog.localVerification.attackFeatures}</Descriptions.Item>
-                                                    <Descriptions.Item label="攻击结果">
-                                                        {selectedLog.attackStatus || '未知'}
-                                                    </Descriptions.Item>
                                                 </Descriptions>
                                             </div>
                                         </Card>

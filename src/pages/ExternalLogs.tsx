@@ -1730,7 +1730,8 @@ const ExternalLogs: React.FC = () => {
                                                 ip: selectedLog?.controlledHost || '',
                                                 ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
                                                 tags: selectedLog?.tags,
-                                                intelTime: selectedLog?.time
+                                                intelTime: selectedLog?.time,
+                                                threatLevel: selectedLog?.threatLevel
                                             }}
                                             victimInfo={{
                                                 ip: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',

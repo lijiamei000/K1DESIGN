@@ -1,6 +1,5 @@
 import React from 'react';
 import { Space, Typography, Tag, Descriptions } from 'antd';
-import { StopOutlined, CheckCircleOutlined, EyeOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 
@@ -72,24 +71,10 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
             <div className={styles.pathContainer}>
                 {/* 连线层 */}
                 <div className={styles.lineLayer}>
-                    {/* 第一段连线（蓝色） */}
+                    {/* 第一段连线 */}
                     <div className={styles.blueLine} />
-                    {/* 威胁等级标签 */}
-                    <div className={styles.threatLabel}>
-                        <Tag color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
-                    </div>
-
-                    {/* 第二段连线（红色） */}
+                    {/* 第二段连线 */}
                     <div className={styles.redLine} />
-                    {/* 阻断标签 */}
-                    <div className={styles.actionLabel}>
-                        <Tag color={action.includes('监控') ? 'gold' : 'cyan'}>
-                            <Space>
-                                {action.includes('监控') ? <EyeOutlined /> : <StopOutlined />}
-                                {action}
-                            </Space>
-                        </Tag>
-                    </div>
                 </div>
 
                 {/* 攻击者信息 */}
@@ -116,6 +101,9 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     </Typography.Link>
                                 </Space>
                             </Descriptions.Item>
+                            <Descriptions.Item label="威胁等级">
+                                <Tag color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
+                            </Descriptions.Item>
                             <Descriptions.Item label="时间">{attackerInfo.time}</Descriptions.Item>
                             <Descriptions.Item label="归属地">
                                 <Space>
@@ -135,9 +123,10 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     <div className={styles.iconWrapper}>
                         <img src={iconMapping.device} alt="设备" className={styles.icon} />
                     </div>
-                    <div className={styles.infoWrapper}>
+                    <div className={styles.infoWrapper} style={{ marginLeft: 20 }}>
                         <Descriptions column={1} size="small">
                             <Descriptions.Item label="威胁类型">{deviceInfo.intelType}</Descriptions.Item>
+                            <Descriptions.Item label="处理动作">{action}</Descriptions.Item>
                             <Descriptions.Item label="命中规则">{deviceInfo.rule}</Descriptions.Item>
                             <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
                             {deviceInfo.localCalibration && (
@@ -163,26 +152,15 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
 
                 {/* 被攻击者信息 */}
                 <div className={styles.nodeSection}>
-                    <div className={styles.victimIconContainer}>
-                        <div className={styles.iconWrapper}>
-                            <img src={iconMapping.victim} alt="被攻击者" className={styles.icon} />
-                        </div>
-                        {attackStatus === '攻击成功' && (
-                            <div className={styles.attackStatusTag}>
-                                <Tag
-                                    icon={<CheckCircleOutlined />}
-                                    color="purple"
-                                >
-                                    {attackStatus}
-                                </Tag>
-                            </div>
-                        )}
+                    <div className={styles.iconWrapper}>
+                        <img src={iconMapping.victim} alt="被攻击者" className={styles.icon} />
                     </div>
-                    <div className={styles.infoWrapper}>
+                    <div className={styles.infoWrapper} style={{ marginLeft: 20 }}>
                         <Descriptions column={1} size="small">
                             <Descriptions.Item label="被攻击IP">
                                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
                             </Descriptions.Item>
+                            <Descriptions.Item label="攻击结果">{attackStatus || '未知'}</Descriptions.Item>
                             <Descriptions.Item label="被攻击端口">{victimInfo.port}</Descriptions.Item>
                             <Descriptions.Item label="所属资产组">{victimInfo.assetGroup}</Descriptions.Item>
                         </Descriptions>

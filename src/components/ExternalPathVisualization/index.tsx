@@ -1,6 +1,5 @@
 import React from 'react';
-import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
-import { StopOutlined, EyeOutlined } from '@ant-design/icons';
+import { Typography, Tag, Descriptions } from 'antd';
 import styles from './style.module.less';
 
 interface ExternalConnectionPathVisualProps {
@@ -9,6 +8,7 @@ interface ExternalConnectionPathVisualProps {
     dataExfiltration?: string;
     tags?: string[];
     intelTime?: string;
+    threatLevel?: '高危' | '中危' | '低危';
   };
   victimInfo: {
     ip: string;
@@ -30,28 +30,18 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
     victim: '/images/victim.png'
   };
 
-  const getActionConfig = (act?: string) => {
-    if (act === '阻断') {
-      return { icon: <StopOutlined />, color: 'cyan' };
-    }
-    return { icon: <EyeOutlined />, color: 'gold' };
+  const getThreatLevelColor = (level?: string) => {
+    if (level === '高危') return 'red';
+    if (level === '中危') return 'orange';
+    if (level === '低危') return 'green';
+    return 'blue';
   };
-
-  const { icon, color } = getActionConfig(action);
 
   return (
     <div className={styles.pathWrapper}>
       <div className={styles.pathContainer}>
         <div className={styles.lineLayer}>
           <div className={styles.redLine} />
-          <div className={styles.protocolInfo}>
-            <Tag color={color}>
-              <Space>
-                {icon}
-                {action || '监控'}
-              </Space>
-            </Tag>
-          </div>
         </div>
 
         {/* 受控主机信息 */}
@@ -63,6 +53,11 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
             <Descriptions column={1} size="small">
               <Descriptions.Item label="受控主机">
                 <Typography.Text copyable>{attackerInfo.ip}</Typography.Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="威胁等级">
+                <Tag color={getThreatLevelColor(attackerInfo.threatLevel)}>
+                  {attackerInfo.threatLevel || '中危'}
+                </Tag>
               </Descriptions.Item>
               {attackerInfo.dataExfiltration && (
                 <Descriptions.Item label="数据外联流量">
@@ -84,11 +79,11 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
             <img src={iconMapping.attacker} alt="目的IP" className={styles.icon} />
           </div>
           <div className={styles.infoWrapper} style={{ width: '100%', paddingLeft: '120px' }}>
-            {/* 使用 textAlign: left 覆盖可能的继承样式，并通过 flex 布局调整 Descriptions 内部对齐 */}
             <Descriptions column={1} size="small" style={{ textAlign: 'left' }}>
               <Descriptions.Item label="目的IP">
                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
               </Descriptions.Item>
+              <Descriptions.Item label="处理动作">{action || '监控'}</Descriptions.Item>
               {victimInfo.aptGroup && (
                 <Descriptions.Item label="APT组织">
                   {victimInfo.aptGroup}
@@ -118,20 +113,16 @@ const ExternalConnectionPathVisual: React.FC<ExternalConnectionPathVisualProps> 
             flexWrap: 'wrap',
             gap: '8px'
           }}>
-            {attackerInfo.tags.map((tag, index) => {
-              const isHot = index < 3;
-              return (
-                <Tooltip title={isHot ? "热点标签" : "情报标签"} key={index}>
-                  <Tag
-                    color={isHot ? "magenta" : "geekblue"}
-                    bordered={false}
-                    style={{ margin: 0 }}
-                  >
-                    {tag}
-                  </Tag>
-                </Tooltip>
-              );
-            })}
+            {attackerInfo.tags.map((tag, index) => (
+              <Tag
+                key={index}
+                color="geekblue"
+                bordered={false}
+                style={{ margin: 0 }}
+              >
+                {tag}
+              </Tag>
+            ))}
           </div>
         </div>
       )}

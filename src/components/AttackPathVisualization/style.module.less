@@ -22,39 +22,23 @@
 
 .blueLine {
   position: absolute;
-  left: calc(16.5% + 32px - 60px);
-  width: calc(35% - 64px);
+  left: calc(16.67% + 32px);
+  width: calc(33.33% - 64px);
   height: 0;
   border-top: 2px dashed #f0f2f5;
 }
 
 .redLine {
   position: absolute;
-  left: calc(50% + 32px - 60px);
-  width: calc(35% - 64px);
+  left: calc(50% + 32px);
+  width: calc(33.33% - 64px);
   height: 0;
   border-top: 2px dashed #f0f2f5;
 }
 
-.threatLabel {
-  position: absolute;
-  left: calc(33% - 60px);
-  top: -12px;
-  transform: translateX(-50%);
-  z-index: 3;
-}
-
-.actionLabel {
-  position: absolute;
-  left: calc(66.5% - 60px);
-  top: -12px;
-  transform: translateX(-50%);
-  z-index: 3;
-}
-
 .nodeSection {
   flex: 1;
-  max-width: 33%;
+  max-width: 33.33%;
   text-align: center;
 }
 
@@ -67,7 +51,6 @@
   align-items: center;
   justify-content: center;
   margin: 0 auto 20px;
-  margin-left: calc(50% - 32px - 60px);
   position: relative;
   z-index: 2;
 }
@@ -75,22 +58,6 @@
 .icon {
   width: 32px;
   height: 32px;
-}
-
-.victimIconContainer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.attackStatusTag {
-  margin-left: 12px;
-  position: absolute;
-  left: calc(50% - 16px);
-  top: 32px;
-  transform: translateY(-50%);
-  white-space: nowrap;
 }
 
 .infoWrapper {
