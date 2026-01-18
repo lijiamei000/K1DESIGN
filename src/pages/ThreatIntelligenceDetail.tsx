@@ -1662,7 +1662,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#E0F4FB',
                 borderColor: '#0D75D6',
                 color: '#333333',
-                label: '攻击目标TOP3',
+                label: '攻击目标TOP10',
                 data: attackPortraitMockData.target
             },
             {
@@ -1671,7 +1671,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#DFF6E6',
                 borderColor: '#2DA172',
                 color: '#333333',
-                label: '攻击手法TOP3',
+                label: '攻击手法TOP10',
                 data: attackPortraitMockData.method
             },
             {
@@ -1680,7 +1680,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#FBF0DE',
                 borderColor: '#F08422',
                 color: '#333333',
-                label: '攻击行业TOP3',
+                label: '攻击行业TOP10',
                 data: attackPortraitMockData.industry
             },
             {
@@ -1689,7 +1689,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 bgColor: '#FCDEDC',
                 borderColor: '#C54041',
                 color: '#333333',
-                label: '攻击端口TOP3',
+                label: '攻击端口TOP10',
                 data: attackPortraitMockData.port
             }
         ];
@@ -2373,6 +2373,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             { label: '本地白名单', active: Math.random() > 0.5 },
                                             { label: '私有情报', active: Math.random() > 0.5 }
                                         ];
+                                        const hasJudged = Math.random() > 0.5; // 是否已研判
                                         return (
                                             <Space size={8}>
                                                 {tags.map((tag, index) => (
@@ -2387,6 +2388,9 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         {tag.label}
                                                     </Tag>
                                                 ))}
+                                                {hasJudged && (
+                                                    <Tag color="blue">已研判</Tag>
+                                                )}
                                             </Space>
                                         );
                                     })()}
@@ -2587,11 +2591,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                     backgroundColor:
                                                                         vendorPulseStatus === 'alive' ? '#e6f7ff' :
                                                                             vendorPulseStatus === 'inactive' ? '#f5f5f5' :
-                                                                                '#fff7e6',
+                                                                                '#f6ffed',
                                                                     color:
                                                                         vendorPulseStatus === 'alive' ? '#1890ff' :
                                                                             vendorPulseStatus === 'inactive' ? '#999' :
-                                                                                '#fa8c16',
+                                                                                '#52c41a',
                                                                     display: 'flex',
                                                                     alignItems: 'center',
                                                                     justifyContent: 'center',
@@ -2600,21 +2604,23 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                     <RiPulseAiLine size={12} />
                                                                 </div>
                                                             </Tooltip>
-                                                            <Tooltip title={vendorMicroscopeStatus ? '已研判' : '未研判'}>
-                                                                <div style={{
-                                                                    width: 20,
-                                                                    height: 20,
-                                                                    borderRadius: '50%',
-                                                                    backgroundColor: vendorMicroscopeStatus ? '#e6f7ff' : '#f5f5f5',
-                                                                    color: vendorMicroscopeStatus ? '#1890ff' : '#999',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    cursor: 'pointer'
-                                                                }}>
-                                                                    <RiMicroscopeLine size={12} />
-                                                                </div>
-                                                            </Tooltip>
+                                                            {vendorMicroscopeStatus && (
+                                                                <Tooltip title="已研判">
+                                                                    <div style={{
+                                                                        width: 20,
+                                                                        height: 20,
+                                                                        borderRadius: '50%',
+                                                                        backgroundColor: '#e6f7ff',
+                                                                        color: '#1890ff',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        cursor: 'pointer'
+                                                                    }}>
+                                                                        <RiMicroscopeLine size={12} />
+                                                                    </div>
+                                                                </Tooltip>
+                                                            )}
                                                         </div>
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                             {/* 攻击类型tag */}
@@ -2842,18 +2848,14 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                         return (
                                                                             <>
                                                                                 {visibleTags.map((tag, index) => (
-                                                                                    <Tooltip key={index} title="热点标签">
-                                                                                        <Tag color="magenta" bordered={false}>
-                                                                                            {tag}
-                                                                                        </Tag>
-                                                                                    </Tooltip>
+                                                                                    <Tag key={index} color="geekblue" bordered={false}>
+                                                                                        {tag}
+                                                                                    </Tag>
                                                                                 ))}
                                                                                 {hiddenCount > 0 && (
-                                                                                    <Tooltip title="热点标签">
-                                                                                        <Tag color="magenta" bordered={false}>
-                                                                                            +{hiddenCount}
-                                                                                        </Tag>
-                                                                                    </Tooltip>
+                                                                                    <Tag color="geekblue" bordered={false}>
+                                                                                        +{hiddenCount}
+                                                                                    </Tag>
                                                                                 )}
                                                                             </>
                                                                         );
@@ -2896,9 +2898,9 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         threatType: vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击',
                                         virusFamily: vendor.virusFamily === '--' ? '-' : vendor.virusFamily,
                                         intelTags: vendor.threatLevel === 'unknown' ? [] : [
-                                            { label: 'APT组织', type: 'magenta' },
-                                            { label: 'C2服务器', type: 'magenta' },
-                                            { label: '僵尸网络', type: 'magenta' },
+                                            { label: 'APT组织', type: 'geekblue' },
+                                            { label: 'C2服务器', type: 'geekblue' },
+                                            { label: '僵尸网络', type: 'geekblue' },
                                             { label: '钓鱼网站', type: 'geekblue' },
                                             { label: '恶意域名', type: 'geekblue' },
                                             { label: '远控木马', type: 'geekblue' }
@@ -3029,9 +3031,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             return (
                                                 <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap' }}>
                                                     {tags.map((tag, index) => (
-                                                        <Tooltip key={index} title={tag.type === 'magenta' ? '热点标签' : '情报标签'}>
-                                                            <Tag color={tag.type} bordered={false} style={{ marginRight: 0 }}>{tag.label}</Tag>
-                                                        </Tooltip>
+                                                        <Tag key={index} color="geekblue" bordered={false} style={{ marginRight: 0 }}>{tag.label}</Tag>
                                                     ))}
                                                 </div>
                                             );

@@ -404,7 +404,7 @@ const AttackClues: React.FC = () => {
                 bgColor: '#E0F4FB',
                 borderColor: '#0D75D6',
                 color: '#333333',
-                label: '攻击目标TOP3',
+                label: '攻击目标TOP10',
                 data: attackPortraitMockData.target
             },
             {
@@ -413,7 +413,7 @@ const AttackClues: React.FC = () => {
                 bgColor: '#DFF6E6',
                 borderColor: '#2DA172',
                 color: '#333333',
-                label: '攻击手法TOP3',
+                label: '攻击手法TOP10',
                 data: attackPortraitMockData.method
             },
             {
@@ -422,7 +422,7 @@ const AttackClues: React.FC = () => {
                 bgColor: '#FBF0DE',
                 borderColor: '#F08422',
                 color: '#333333',
-                label: '攻击行业TOP3',
+                label: '攻击行业TOP10',
                 data: attackPortraitMockData.industry
             },
             {
@@ -431,7 +431,7 @@ const AttackClues: React.FC = () => {
                 bgColor: '#FCDEDC',
                 borderColor: '#C54041',
                 color: '#333333',
-                label: '攻击端口TOP3',
+                label: '攻击端口TOP10',
                 data: attackPortraitMockData.port
             }
         ];
