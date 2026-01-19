@@ -1,4 +1,4 @@
-import { Layout, Menu, theme, Dropdown, Space, Breadcrumb, Switch, Tooltip, Badge, Button,Divider } from 'antd';
+import { Layout, Menu, theme, Dropdown, Space, Breadcrumb, Switch, Tooltip, Badge, Button, Divider } from 'antd';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -380,10 +380,10 @@ const MainLayout = () => {
                         key: 'private-intelligence',
                         label: '私有情报源管理',
                     },
-                    {
-                        key: 'cloud-intelligence-config',
-                        label: '云端情报订阅',
-                    },
+                    // {
+                    //     key: 'cloud-intelligence-config',
+                    //     label: '云端情报订阅',
+                    // },
                     {
                         key: 'false-positive',
                         label: '误报反馈',

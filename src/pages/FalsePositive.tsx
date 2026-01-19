@@ -111,8 +111,8 @@ const FalsePositive: React.FC = () => {
             dataIndex: 'result',
             key: 'result',
             render: (result: string | null) => {
-                if (result === 'approved') return <Tag color="success">通过</Tag>;
-                if (result === 'rejected') return <Tag color="error">拒绝</Tag>;
+                if (result === 'approved') return <Tag color="success">误报</Tag>;
+                if (result === 'rejected') return <Tag color="error">非误报</Tag>;
                 return <Tag>未反馈</Tag>;
             },
         },
@@ -223,8 +223,8 @@ const FalsePositive: React.FC = () => {
                                 placeholder="请选择"
                             >
                                 <Option value="all">全部</Option>
-                                <Option value="approved">通过</Option>
-                                <Option value="rejected">拒绝</Option>
+                                <Option value="approved">误报</Option>
+                                <Option value="rejected">非误报</Option>
                                 <Option value="null">未反馈</Option>
                             </LabelSelect>
                         </Form.Item>
@@ -322,7 +322,7 @@ const FalsePositive: React.FC = () => {
                                         <div style={{ color: '#666666', marginBottom: 16, display: 'flex', alignItems: 'flex-start' }}>
                                             <span style={{ marginRight: 16 }}>附件：</span>
                                             <Space direction="vertical">
-                                                <a href="#">误报证明.pdf</a>
+                                                <a href="#">误报证明.png</a>
                                             </Space>
                                         </div>
                                     </>

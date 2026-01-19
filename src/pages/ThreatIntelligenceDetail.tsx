@@ -3496,6 +3496,22 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         <LabelInput label="情报内容" required placeholder="请输入情报内容" disabled />
                     </Form.Item>
                     <Form.Item
+                        name="feedbackReason"
+                        rules={[{ required: true, message: '请选择误报类型' }]}
+                    >
+                        <LabelSelect
+                            label="误报类型"
+                            required
+                            placeholder="请选择误报类型"
+                            options={[
+                                { label: '其他情报平台标记白/未知', value: '其他情报平台标记白/未知' },
+                                { label: '当前情报为正常服务/应用', value: '当前情报为正常服务/应用' },
+                                { label: '威胁类型标签标记不准确', value: '威胁类型标签标记不准确' },
+                                { label: '其他', value: '其他' }
+                            ]}
+                        />
+                    </Form.Item>
+                    <Form.Item
                         name="feedbackContent"
                         rules={[{ required: true, message: '请输入反馈内容' }]}
                     >
