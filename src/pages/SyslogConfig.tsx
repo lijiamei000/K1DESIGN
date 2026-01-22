@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Form, Switch, Divider, Space, Button, Radio, Input, Collapse, Checkbox, Row, Col, Tooltip } from 'antd';
+import { Card, Form, Switch, Divider, Space, Button, Radio, Input, Collapse, Checkbox, Row, Col, Tooltip, Tag } from 'antd';
 import { QuestionCircleOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import LabelInput from '@/components/LabelInput';
 import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
@@ -227,8 +227,13 @@ const SyslogConfig: React.FC = () => {
                                     wrapperCol={{ style: { marginLeft: 16 } }}
                                 >
                                     <Radio.Group>
+                                        <Radio value="JSON">
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <span>JSON格式</span>
+                                                <Tag color="gold">推荐</Tag>
+                                            </div>
+                                        </Radio>
                                         <Radio value="UDP">字符串格式</Radio>
-                                        <Radio value="JSON">JSON格式</Radio>
                                     </Radio.Group>
                                 </Form.Item>
                                 <Form.Item noStyle shouldUpdate={(prevValues, currentValues) =>

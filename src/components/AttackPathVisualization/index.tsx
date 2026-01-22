@@ -6,12 +6,10 @@ import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 interface AttackPathVisualProps {
     attackerInfo: {
         ip: string;
-        time: string;
         location: string;
     };
     deviceInfo: {
         intelType: string;
-        rule: string;
         intelSource: string;
         localCalibration?: {
             status: string;
@@ -21,10 +19,8 @@ interface AttackPathVisualProps {
     };
     victimInfo: {
         ip: string;
-        port: string;
         assetGroup: string;
     };
-    attackStatus?: '攻击成功' | '攻击失败';
     threatLevel: string;
     action: string;
     onAddToBlacklist?: (ip: string) => void;
@@ -35,7 +31,6 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     attackerInfo,
     deviceInfo,
     victimInfo,
-    attackStatus,
     threatLevel,
     action,
     onAddToBlacklist,
@@ -102,9 +97,8 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                 </Space>
                             </Descriptions.Item>
                             <Descriptions.Item label="威胁等级">
-                                <Tag color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
+                                <Tag bordered={false} color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
                             </Descriptions.Item>
-                            <Descriptions.Item label="时间">{attackerInfo.time}</Descriptions.Item>
                             <Descriptions.Item label="归属地">
                                 <Space>
                                     {(() => {
@@ -127,7 +121,6 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                         <Descriptions column={1} size="small">
                             <Descriptions.Item label="威胁类型">{deviceInfo.intelType}</Descriptions.Item>
                             <Descriptions.Item label="处理动作">{action}</Descriptions.Item>
-                            <Descriptions.Item label="命中规则">{deviceInfo.rule}</Descriptions.Item>
                             <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
                             {deviceInfo.localCalibration && (
                                 <>
@@ -160,8 +153,6 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                             <Descriptions.Item label="被攻击IP">
                                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
                             </Descriptions.Item>
-                            <Descriptions.Item label="攻击结果">{attackStatus || '未知'}</Descriptions.Item>
-                            <Descriptions.Item label="被攻击端口">{victimInfo.port}</Descriptions.Item>
                             <Descriptions.Item label="所属资产组">{victimInfo.assetGroup}</Descriptions.Item>
                         </Descriptions>
                     </div>

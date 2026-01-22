@@ -12,12 +12,13 @@ interface PolicyData {
     key: string;
     policyName: string;
     assetGroup: string;
-    intelligenceSource: string[];
+    publicIntelEnabled: boolean; // 公有情报源开关
     intelligenceVendor: string[]; // 情报厂商
     intelligenceTypeSettings: string[]; // 情报类型设置
     assetTypeSettings: string[]; // 情报资产类型
     threatLevel: string[]; // 威胁等级
     confidenceLevel: string[]; // 置信度
+    customSource: string[]; // 自定义源
     action: string;
     description: string;
     status: boolean;
@@ -46,12 +47,6 @@ const tabList = [
     { key: 'policy', tab: '策略列表' },
     { key: 'customUrl', tab: '自定义外联URL' },
     { key: 'customIp', tab: '自定义外联IP' },
-];
-
-const intelSourceOptions = [
-    { label: '公有情报源', value: 'public' },
-    { label: '自定义外联URL', value: 'custom_url' },
-    { label: '自定义外联IP', value: 'custom_ip' },
 ];
 
 // 情报类型设置选项
@@ -111,12 +106,13 @@ const ExternalPolicy: React.FC = () => {
             key: '1',
             policyName: '默认外联检测策略',
             assetGroup: '所有资产',
-            intelligenceSource: ['public'],
+            publicIntelEnabled: true,
             intelligenceVendor: intelligenceVendorOptions.map(opt => opt.value),
             intelligenceTypeSettings: intelligenceTypeOptions.map(opt => opt.value),
             assetTypeSettings: assetTypeOptions.map(opt => opt.value),
             threatLevel: ['高危', '中危', '低危'],
-            confidenceLevel: ['高', '低'],
+            confidenceLevel: ['高', '中', '低'],
+            customSource: ['custom_url', 'custom_ip'],
             action: '阻断',
             description: '系统默认的外联检测策略',
             status: true,
@@ -190,6 +186,9 @@ const ExternalPolicy: React.FC = () => {
     const [ipForm] = Form.useForm();
     const [isIpImportModalVisible, setIsIpImportModalVisible] = useState(false);
 
+    // 公有情报源开关状态
+    const [publicIntelEnabled, setPublicIntelEnabled] = useState(true);
+
     const handleStatusChange = (checked: boolean, record: PolicyData) => {
         const newData = policyData.map(item => {
             if (item.key === record.key) {
@@ -208,20 +207,23 @@ const ExternalPolicy: React.FC = () => {
     const showModal = () => {
         setEditingPolicy(null);
         form.resetFields();
+        setPublicIntelEnabled(true);
         setIsModalVisible(true);
     };
 
     const showEditModal = (record: PolicyData) => {
         setEditingPolicy(record);
+        setPublicIntelEnabled(record.publicIntelEnabled);
         form.setFieldsValue({
             policyName: record.policyName,
             assetGroup: assetGroupOptions.find(option => option.label === record.assetGroup)?.value,
-            intelligenceSource: record.intelligenceSource,
+            publicIntelEnabled: record.publicIntelEnabled,
             intelligenceVendor: record.intelligenceVendor,
             intelligenceTypeSettings: record.intelligenceTypeSettings,
             assetTypeSettings: record.assetTypeSettings,
             threatLevel: record.threatLevel,
             confidenceLevel: record.confidenceLevel,
+            customSource: record.customSource,
             action: record.action,
             description: record.description,
         });
@@ -259,12 +261,13 @@ const ExternalPolicy: React.FC = () => {
                         ...item,
                         policyName: values.policyName,
                         assetGroup: assetGroupLabel,
-                        intelligenceSource: values.intelligenceSource,
+                        publicIntelEnabled: publicIntelEnabled,
                         intelligenceVendor: values.intelligenceVendor || [],
                         intelligenceTypeSettings: values.intelligenceTypeSettings || [],
                         assetTypeSettings: values.assetTypeSettings || [],
                         threatLevel: values.threatLevel || [],
                         confidenceLevel: values.confidenceLevel || [],
+                        customSource: values.customSource || [],
                         action: values.action,
                         description: values.description || '',
                     };
@@ -277,12 +280,13 @@ const ExternalPolicy: React.FC = () => {
             const newPolicy: Omit<PolicyData, 'key' | 'status'> & { key?: string; status?: boolean } = {
                 policyName: values.policyName,
                 assetGroup: assetGroupLabel,
-                intelligenceSource: values.intelligenceSource,
+                publicIntelEnabled: publicIntelEnabled,
                 intelligenceVendor: values.intelligenceVendor || [],
                 intelligenceTypeSettings: values.intelligenceTypeSettings || [],
                 assetTypeSettings: values.assetTypeSettings || [],
                 threatLevel: values.threatLevel || [],
                 confidenceLevel: values.confidenceLevel || [],
+                customSource: values.customSource || [],
                 action: values.action,
                 description: values.description || '',
             };
@@ -312,14 +316,19 @@ const ExternalPolicy: React.FC = () => {
         },
         {
             title: '情报源',
-            dataIndex: 'intelligenceSource',
             key: 'intelligenceSource',
-            render: (sources: string[]) => {
-                if (!Array.isArray(sources)) return '';
-                return sources.map(sourceValue => {
-                    const option = intelSourceOptions.find(opt => opt.value === sourceValue);
-                    return option ? option.label : sourceValue;
-                }).join(', ');
+            render: (_: any, record: PolicyData) => {
+                const sources: string[] = [];
+                if (record.publicIntelEnabled) {
+                    sources.push('公有情报源');
+                }
+                if (record.customSource?.includes('custom_url')) {
+                    sources.push('自定义外联URL');
+                }
+                if (record.customSource?.includes('custom_ip')) {
+                    sources.push('自定义外联IP');
+                }
+                return sources.join(', ') || '-';
             }
         },
         { title: '处理动作', dataIndex: 'action', key: 'action' },
@@ -958,71 +967,73 @@ const ExternalPolicy: React.FC = () => {
                     <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>情报匹配</Typography.Title>
 
                     <Form.Item
-                        name="intelligenceSource"
-                        rules={[{ required: true, message: '请选择情报源' }]}
+                        name="publicIntelEnabled"
+                        initialValue={true}
                     >
-                        <LabelSelect
-                            label="情报源"
-                            labelWidth={100}
-                            mode="multiple"
-                            required
-                            placeholder="请选择情报源"
-                            options={intelSourceOptions}
-                        />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                            <span style={{ minWidth: '100px' }}>公有情报源</span>
+                            <Switch
+                                checked={publicIntelEnabled}
+                                onChange={(checked) => setPublicIntelEnabled(checked)}
+                            />
+                        </div>
                     </Form.Item>
 
                     <Form.Item
                         name="intelligenceVendor"
-                        rules={[{ required: true, message: '请选择情报厂商' }]}
+                        rules={[{ required: publicIntelEnabled, message: '请选择情报厂商' }]}
                         initialValue={intelligenceVendorOptions.map(opt => opt.value)}
                     >
                         <LabelSelect
                             label="情报厂商"
                             labelWidth={100}
                             mode="multiple"
-                            required
+                            required={publicIntelEnabled}
                             placeholder="请选择情报厂商"
                             options={intelligenceVendorOptions}
+                            disabled={!publicIntelEnabled}
                         />
                     </Form.Item>
 
                     <Form.Item
                         name="intelligenceTypeSettings"
-                        rules={[{ required: true, message: '请选择威胁类型' }]}
+                        rules={[{ required: publicIntelEnabled, message: '请选择威胁类型' }]}
                         initialValue={intelligenceTypeOptions.map(opt => opt.value)}
                     >
                         <LabelSelect
                             label="威胁类型"
                             labelWidth={100}
                             mode="multiple"
-                            required
+                            required={publicIntelEnabled}
                             placeholder="请选择威胁类型"
                             options={intelligenceTypeOptions}
+                            disabled={!publicIntelEnabled}
                         />
                     </Form.Item>
 
                     <Form.Item
                         name="assetTypeSettings"
-                        rules={[{ required: true, message: '请选择情报资产类型' }]}
+                        rules={[{ required: publicIntelEnabled, message: '请选择情报资产类型' }]}
                         initialValue={assetTypeOptions.map(opt => opt.value)}
                     >
                         <LabelSelect
                             label="情报资产类型"
                             labelWidth={100}
                             mode="multiple"
-                            required
+                            required={publicIntelEnabled}
                             placeholder="请选择情报资产类型"
                             options={assetTypeOptions}
+                            disabled={!publicIntelEnabled}
                         />
                     </Form.Item>
 
-                    <Form.Item name="threatLevel" rules={[{ required: true, message: '请选择情报威胁等级' }]}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <Form.Item name="threatLevel" rules={[{ required: publicIntelEnabled, message: '请选择情报威胁等级' }]}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', opacity: publicIntelEnabled ? 1 : 0.5 }}>
                             <span style={{ minWidth: '100px' }}>
-                                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                                {publicIntelEnabled && <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>}
                                 情报威胁等级
                             </span>
-                            <Checkbox.Group style={{ flex: 1 }}>
+                            <Checkbox.Group style={{ flex: 1 }} disabled={!publicIntelEnabled}>
                                 <Checkbox value="高危">高危</Checkbox>
                                 <Checkbox value="中危">中危</Checkbox>
                                 <Checkbox value="低危">低危</Checkbox>
@@ -1030,17 +1041,39 @@ const ExternalPolicy: React.FC = () => {
                         </div>
                     </Form.Item>
 
-                    <Form.Item name="confidenceLevel" rules={[{ required: true, message: '请选择置信度' }]}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <Form.Item name="confidenceLevel" rules={[{ required: publicIntelEnabled, message: '请选择置信度' }]}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', opacity: publicIntelEnabled ? 1 : 0.5 }}>
                             <span style={{ minWidth: '100px' }}>
-                                <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
+                                {publicIntelEnabled && <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>}
                                 置信度
                             </span>
-                            <Checkbox.Group style={{ flex: 1 }}>
+                            <Checkbox.Group style={{ flex: 1 }} disabled={!publicIntelEnabled}>
                                 <Checkbox value="高">高</Checkbox>
+                                <Checkbox value="中">中</Checkbox>
                                 <Checkbox value="低">低</Checkbox>
                             </Checkbox.Group>
                         </div>
+                    </Form.Item>
+
+                    <Divider style={{ margin: '24px 0' }} />
+
+                    {/* 第三组：自定义源 */}
+                    <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 16 }}>自定义源</Typography.Title>
+
+                    <Form.Item
+                        name="customSource"
+                        initialValue={['custom_url', 'custom_ip']}
+                    >
+                        <LabelSelect
+                            label="自定义源"
+                            labelWidth={100}
+                            mode="multiple"
+                            placeholder="请选择自定义源"
+                            options={[
+                                { label: '自定义外联URL', value: 'custom_url' },
+                                { label: '自定义外联IP', value: 'custom_ip' },
+                            ]}
+                        />
                     </Form.Item>
 
                     <Divider style={{ margin: '24px 0' }} />

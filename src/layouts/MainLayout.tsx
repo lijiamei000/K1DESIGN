@@ -267,7 +267,7 @@ const MainLayout = () => {
                         },
                         {
                             key: 'v01-config',
-                            label: 'V01联动配置',
+                            label: '联动配置',
                         },
                         {
                             key: 'license',
@@ -501,10 +501,10 @@ const MainLayout = () => {
                         key: 'network-config',
                         label: '网络配置',
                     },
-                    // V01联动配置 - 根据权限控制
+                    // 联动配置 - 根据权限控制
                     ...(selectedPermissions.includes('kv_linkage') ? [{
                         key: 'v01-config',
-                        label: 'V01联动配置',
+                        label: '联动配置',
                     }] : []),
                     {
                         key: 'license',

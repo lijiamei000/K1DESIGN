@@ -87,7 +87,7 @@ const CollapsedTrendDisplay: React.FC<{
     <span style={{ fontSize: '14px', color: '#666', marginRight: '8px' }}>{date}</span>
     {['high', 'medium', 'low'].map(level => (
       <Tag key={level}
-        color={level === 'high' ? 'error' : level === 'medium' ? 'warning' : 'success'}>
+        color={level === 'high' ? 'error' : level === 'medium' ? 'warning' : 'success'} bordered={false}>
         {`${level === 'high' ? '高危' : level === 'medium' ? '中危' : '低危'}：${data[level as keyof Pick<AttackTrendData, 'high' | 'medium' | 'low'>]}`}
       </Tag>
     ))}
@@ -121,12 +121,10 @@ const CollapsedIntelDisplay: React.FC<{
           {startIndex + index + 1}
         </div>
         <Typography.Text className={styles['type-text']}>{item.type}</Typography.Text>
-        <Tag style={{
+        <Tag bordered={false} style={{
           marginLeft: '8px',
-          border: '1px solid',
           background: 'rgba(24, 144, 255, 0.1)',
           color: CHART_COLORS.blue,
-          borderColor: 'rgba(24, 144, 255, 0.2)',
           flexShrink: 0
         }}>{item.percentage}%</Tag>
       </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown, Segmented, Radio, Tabs, Tooltip } from 'antd';
+import { Card, Row, Col, Table, Tag, Space, Button, Input, message, Modal, Form, Upload, Empty, Dropdown, Segmented, Radio, Tabs, Tooltip, Drawer, Timeline } from 'antd';
 import { useNavigate, useSearchParams, } from 'react-router-dom';
 import { SearchOutlined, ReloadOutlined, UpOutlined, DownOutlined, InboxOutlined, DeleteOutlined, ArrowUpOutlined, AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
@@ -201,6 +201,7 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const [iocPageSize, setIocPageSize] = useState(10);
     const [selectedIocKey, setSelectedIocKey] = useState<string>('1');
     const [evidenceChainModalVisible, setEvidenceChainModalVisible] = useState(false);
+    const [historyDrawerVisible, setHistoryDrawerVisible] = useState(false);
     const [searchHistory, setSearchHistory] = useState<string[]>([
         '192.168.1.100',
         'malware.example.com',
@@ -1739,8 +1740,8 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         </div>
                         <div style={{ display: 'flex', gap: '20px', color: '#999' }}>
                             <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>首次攻击时间：2025-01-23</div>
-                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>最近攻击时间：2026-01-03</div>
+                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>首次攻击时间：2025-01-23 23:00</div>
+                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>最近攻击时间：2026-01-03 21:33</div>
                                 <div style={{ fontSize: '12px', textAlign: 'left' }}>关联APT组织：海莲花</div>
                             </div>
                             <div style={{ flex: 1 }}>
@@ -2341,6 +2342,21 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             {query}
                                         </div>
                                     </Tooltip>
+                                    <Tooltip title="研判">
+                                        <div style={{
+                                            width: 32,
+                                            height: 32,
+                                            borderRadius: '50%',
+                                            backgroundColor: '#e6f7ff',
+                                            color: '#1890ff',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            cursor: 'pointer'
+                                        }}>
+                                            <RiMicroscopeLine size={16} />
+                                        </div>
+                                    </Tooltip>
                                     <Button
                                         type="primary"
                                         icon={<RiFileTextLine size={16} />}
@@ -2528,15 +2544,22 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         <Radio value="正面攻击">正面攻击</Radio>
                                     </Radio.Group>
                                 </div>
-                                <Segmented
-                                    options={[
-                                        { label: <AppstoreOutlined />, value: 'grid' },
-                                        { label: <UnorderedListOutlined />, value: 'list' }
-                                    ]}
-                                    value={viewMode}
-                                    onChange={(value) => setViewMode(value as string)}
-                                    size="middle"
-                                />
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <Button
+                                        onClick={() => setHistoryDrawerVisible(true)}
+                                    >
+                                        情报变更历史
+                                    </Button>
+                                    <Segmented
+                                        options={[
+                                            { label: <AppstoreOutlined />, value: 'grid' },
+                                            { label: <UnorderedListOutlined />, value: 'list' }
+                                        ]}
+                                        value={viewMode}
+                                        onChange={(value) => setViewMode(value as string)}
+                                        size="middle"
+                                    />
+                                </div>
                             </div>
                         }
                         style={{ borderRadius: 8, overflow: 'visible' }}
@@ -3570,6 +3593,127 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                     ))}
                 </div>
             </Modal>
+
+            {/* 情报变更历史抽屉 */}
+            <Drawer
+                title="情报变更历史"
+                placement="right"
+                width={480}
+                open={historyDrawerVisible}
+                onClose={() => setHistoryDrawerVisible(false)}
+            >
+                <Timeline
+                    items={[
+                        {
+                            color: 'blue',
+                            children: (
+                                <div style={{ paddingBottom: 16 }}>
+                                    <div style={{ fontSize: 14, color: '#999', marginBottom: 8 }}>2026-01-21 14:30:22</div>
+                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>奇安信</div>
+                                    <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+                                        <div style={{ marginBottom: 8 }}>
+                                            <span style={{ color: '#999' }}>威胁等级：</span>
+                                            <Tag color="orange" style={{ marginRight: 4 }}>中危</Tag>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="red">高危</Tag>
+                                        </div>
+                                        <div>
+                                            <span style={{ color: '#999' }}>威胁类型：</span>
+                                            <Tag style={{ marginRight: 4 }}>可疑IP</Tag>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="red">恶意IP</Tag>
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        },
+                        {
+                            color: 'blue',
+                            children: (
+                                <div style={{ paddingBottom: 16 }}>
+                                    <div style={{ fontSize: 14, color: '#999', marginBottom: 8 }}>2026-01-20 09:15:43</div>
+                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>360</div>
+                                    <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+                                        <div style={{ marginBottom: 8 }}>
+                                            <span style={{ color: '#999' }}>情报状态：</span>
+                                            <Tag color="green" style={{ marginRight: 4 }}>安全</Tag>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="orange">可疑</Tag>
+                                        </div>
+                                        <div>
+                                            <span style={{ color: '#999' }}>关联家族：</span>
+                                            <span style={{ marginRight: 4 }}>-</span>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="volcano">Cobalt Strike</Tag>
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        },
+                        {
+                            color: 'blue',
+                            children: (
+                                <div style={{ paddingBottom: 16 }}>
+                                    <div style={{ fontSize: 14, color: '#999', marginBottom: 8 }}>2026-01-18 16:42:11</div>
+                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>腾讯</div>
+                                    <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+                                        <div style={{ marginBottom: 8 }}>
+                                            <span style={{ color: '#999' }}>威胁等级：</span>
+                                            <Tag style={{ marginRight: 4 }}>未知</Tag>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="orange">中危</Tag>
+                                        </div>
+                                        <div>
+                                            <span style={{ color: '#999' }}>攻击类型：</span>
+                                            <span style={{ marginRight: 4 }}>-</span>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="blue">扫描探测</Tag>
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        },
+                        {
+                            color: 'blue',
+                            children: (
+                                <div style={{ paddingBottom: 16 }}>
+                                    <div style={{ fontSize: 14, color: '#999', marginBottom: 8 }}>2026-01-15 11:28:36</div>
+                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>绿盟</div>
+                                    <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+                                        <div style={{ marginBottom: 8 }}>
+                                            <span style={{ color: '#999' }}>置信度：</span>
+                                            <span style={{ marginRight: 4 }}>60%</span>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <span style={{ color: '#f5222d', fontWeight: 500 }}>85%</span>
+                                        </div>
+                                        <div>
+                                            <span style={{ color: '#999' }}>情报来源：</span>
+                                            <Tag style={{ marginRight: 4 }}>蜜罐捕获</Tag>
+                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
+                                            <Tag color="blue">蜜罐捕获</Tag>
+                                            <Tag color="blue">主动探测</Tag>
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        },
+                        {
+                            color: 'gray',
+                            children: (
+                                <div style={{ paddingBottom: 16 }}>
+                                    <div style={{ fontSize: 14, color: '#999', marginBottom: 8 }}>2026-01-10 08:00:00</div>
+                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>公安一所</div>
+                                    <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+                                        <div>
+                                            <span style={{ color: '#999' }}>首次录入情报库</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        }
+                    ]}
+                />
+            </Drawer>
         </div >
     );
 };
