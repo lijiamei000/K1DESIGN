@@ -2,15 +2,18 @@ import React from 'react';
 import { Space, Typography, Tag, Descriptions } from 'antd';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
+import { RiAedFill } from '@remixicon/react';
 
 interface AttackPathVisualProps {
     attackerInfo: {
         ip: string;
         location: string;
+        firstAttackTime?: string;
     };
     deviceInfo: {
         intelType: string;
         intelSource: string;
+        lastAttackTime?: string;
         localCalibration?: {
             status: string;
             result: string;
@@ -23,6 +26,7 @@ interface AttackPathVisualProps {
     };
     threatLevel: string;
     action: string;
+    alertLevel?: string;
     onAddToBlacklist?: (ip: string) => void;
     onAddToWhitelist?: (ip: string) => void;
 }
@@ -33,6 +37,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     victimInfo,
     threatLevel,
     action,
+    alertLevel,
     onAddToBlacklist,
     onAddToWhitelist
 }) => {
@@ -59,6 +64,12 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
             '德国': DE,
         };
         return componentMap[country];
+    };
+
+    const levelConfig = {
+        '高危': { color: '#f5222d', label: '高' },
+        '中危': { color: '#faad14', label: '中' },
+        '低危': { color: '#52c41a', label: '低' },
     };
 
     return (
@@ -108,6 +119,11 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     {attackerInfo.location}
                                 </Space>
                             </Descriptions.Item>
+                            {attackerInfo.firstAttackTime && (
+                                <Descriptions.Item label="首次攻击时间">
+                                    {attackerInfo.firstAttackTime}
+                                </Descriptions.Item>
+                            )}
                         </Descriptions>
                     </div>
                 </div>
@@ -122,6 +138,11 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                             <Descriptions.Item label="威胁类型">{deviceInfo.intelType}</Descriptions.Item>
                             <Descriptions.Item label="处理动作">{action}</Descriptions.Item>
                             <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
+                            {deviceInfo.lastAttackTime && (
+                                <Descriptions.Item label="最近攻击时间">
+                                    {deviceInfo.lastAttackTime}
+                                </Descriptions.Item>
+                            )}
                             {deviceInfo.localCalibration && (
                                 <>
                                     <Descriptions.Item label="二次本地校准状态">
@@ -154,6 +175,20 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
                             </Descriptions.Item>
                             <Descriptions.Item label="所属资产组">{victimInfo.assetGroup}</Descriptions.Item>
+                            <Descriptions.Item label="告警分类">
+                                <Tag color="geekblue" bordered={false}>{alertLevel || '未知'}</Tag>
+                            </Descriptions.Item>
+                            <Descriptions.Item label="告警分级">
+                                {(() => {
+                                    const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
+                                    return (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                            <RiAedFill size={20} color={config.color} />
+                                            <span style={{ color: config.color }}>{config.label}</span>
+                                        </div>
+                                    );
+                                })()}
+                            </Descriptions.Item>
                         </Descriptions>
                     </div>
                 </div>

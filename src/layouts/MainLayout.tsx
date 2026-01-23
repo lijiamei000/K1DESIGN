@@ -334,10 +334,10 @@ const MainLayout = () => {
                         key: 'attacked-ip-analysis',
                         label: '被攻击IP分析',
                     },
-                    {
-                        key: 'attack-clues',
-                        label: '线索事件',
-                    },
+                    // {
+                    //     key: 'attack-clues',
+                    //     label: '线索事件',
+                    // },
                 ],
             },
             {
