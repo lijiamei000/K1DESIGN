@@ -5,6 +5,9 @@ import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined,
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
+import LabelCascader from '@/components/LabelCascader';
+import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
+import { RiAedFill } from '@remixicon/react';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
@@ -15,35 +18,36 @@ import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 // 定义筛选条件的类型
 interface FilterValues {
     quickSearch?: string;    // 快捷搜索
-    hitType?: string;        // 命中类型
-    action?: string;         // 处理动作
-    targetType?: string;     // 目标类型
+    threatLevel?: string;    // 告警分级
+    targetType?: string;     // 威胁类型
     controlledHost?: string; // 受控主机
-    externalDomain?: string; // 外联域名/URL
-    destinationIp?: string;  // 目的IP
-    intelHitSource?: string; // 情报命中来源
-    threatLevel?: string;    // 威胁等级
-    protectionAssetGroup?: string; // 防护资产组
+    externalTarget?: string; // 外联目标
+    location?: string[];     // 归属地
+    externalCountMin?: number; // 外联次数最小值
+    externalCountMax?: number; // 外联次数最大值
+    action?: string;         // 处理动作
+    alertLevel?: string;     // 告警分类
+    hitType?: string;        // 命中类型
 }
 
 // 定义攻击日志数据的接口
 interface AttackLog {
     key: string;
-    time: string;
-    controlledHost: string;
-    sourcePort: string;
-    externalDomain: string;
-    nextHopDns: string;
-    destinationIp: string;
-    destinationPort: string;
-    intelHitSource: string; // 情报命中来源：本地命中 或 云端命中
-    targetType: string;
-    hitType: string;
-    threatLevel: string;
-    action: string;
+    lastExternalTime: string;  // 最近外联时间
+    threatLevel: string;       // 告警分级
+    targetType: string;        // 威胁类型
+    controlledHost: string;    // 受控主机
+    externalTarget: string;    // 外联目标（混合：域名/URL/IP）
+    location: string;          // 归属地
+    externalCount: number;     // 外联次数
+    action: string;            // 处理动作
+    alertLevel: '线索' | '事件'; // 告警分类
+    hitType: string;           // 命中类型
+    intelHitSource: string;    // 情报命中来源：本地命中 或 云端命中
     intelSource: string;
     lastAttackUnit: string;
-    hitConfig?: string; // 命中配置
+    hitConfig?: string;        // 命中配置
+    tag?: string;              // 取证标记（KV联动）
     tags?: string[];
     requestInfo: {
         protocol: string;
@@ -120,14 +124,16 @@ interface TimeUnit {
 // 定义云端命中日志数据的接口
 interface CloudHitLog {
     key: string;
-    time: string;
-    controlledHost: string;
-    externalDomain: string;
-    destinationIp: string;
-    externalPort: string;
-    targetType: string;
-    protocol: string;
-    alertCount: number;
+    lastExternalTime: string;  // 最近外联时间
+    threatLevel: string;       // 告警分级
+    targetType: string;        // 威胁类型
+    controlledHost: string;    // 受控主机
+    externalTarget: string;    // 外联目标
+    location: string;          // 归属地
+    externalCount: number;     // 外联次数
+    action: string;            // 处理动作
+    alertLevel: '线索' | '事件'; // 告警分类
+    hitType: string;           // 命中类型
 }
 
 // 4. Mock数据和常量
@@ -199,6 +205,17 @@ const generateMockData = (): AttackLog[] => {
     const targetTypes = TARGET_TYPES;
     const hitTypes = ['IP情报', 'URL情报', '域名情报'];
 
+    // 生成外联目标（混合：域名/URL/IP）
+    const getExternalTarget = (hitType: string) => {
+        if (hitType === 'IP情报') {
+            return getRandomIp();
+        } else if (hitType === 'URL情报') {
+            return `https://${getRandomDomain()}/api/v1/${getRandomItem(['users', 'orders', 'products', 'login', 'callback'])}`;
+        } else {
+            return getRandomDomain();
+        }
+    };
+
     const getRandomUserAgent = () => {
         const userAgents = [
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -238,37 +255,30 @@ const generateMockData = (): AttackLog[] => {
             hitType = '域名情报';
         }
 
-        let destinationIpValue = '';
-        let nextHopDnsValue = '';
-
-        if (Math.random() > 0.5) {
-            destinationIpValue = getRandomIp();
-        } else {
-            nextHopDnsValue = getRandomIp();
-        }
+        const externalTarget = getExternalTarget(hitType);
 
         return {
             key: String(index + 1),
-            time: dayjs().subtract(getRandomNumber(0, 24), 'hour').format('YYYY-MM-DD HH:mm:ss'),
-            controlledHost: getRandomIp(),
-            sourcePort: String(getRandomNumber(1024, 65535)),
-            externalDomain: getRandomDomain(),
-            nextHopDns: nextHopDnsValue,
-            destinationIp: destinationIpValue,
-            destinationPort: String(getRandomNumber(1, 65535)),
-            intelHitSource: intelHitSource,
-            targetType: getRandomItem(targetTypes),
-            hitType: hitType,
+            lastExternalTime: dayjs().subtract(getRandomNumber(0, 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
             threatLevel: getRandomItem(MOCK_DATA_CONFIG.threatLevels),
+            targetType: getRandomItem(targetTypes),
+            controlledHost: getRandomIp(),
+            externalTarget: externalTarget,
+            location: getRandomItem(MOCK_DATA_CONFIG.locations),
+            externalCount: getRandomNumber(1, 500),
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
+            alertLevel: getRandomItem(['线索', '事件']) as '线索' | '事件',
+            hitType: hitType,
+            intelHitSource: intelHitSource,
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
             lastAttackUnit: getRandomNumber(0, 1) ? `${getRandomNumber(1, 24)}小时前` : `${getRandomNumber(1, 60)}分钟前`,
             hitConfig: getRandomItem(['默认配置（全规则取证）', '高风险威胁监控', '忽略可信业务流量']),
+            tag: Math.random() > 0.7 ? 'KV联动' : undefined,
             tags: Array.from({ length: Math.floor(Math.random() * 10) + 5 }, () => getRandomItem(['摩诃草组织', '印度背景', '疑似APT37', '蔓灵花组织', '中转节点', '恶意域名', 'C2服务器', '高危漏洞利用', '数据窃取', '持续性监控', '鱼叉式钓鱼', '水坑攻击', '供应链投毒', '免杀木马', '横向移动', '权限维持'])),
             requestInfo: {
                 protocol,
-                url: `https://${getRandomDomain()}/api/v1/${getRandomItem(['users', 'orders', 'products'])}`,
-                dnsName: getRandomDomain(),
+                url: hitType === 'URL情报' ? externalTarget : `https://${getRandomDomain()}/api/v1/${getRandomItem(['users', 'orders', 'products'])}`,
+                dnsName: hitType === '域名情报' ? externalTarget : getRandomDomain(),
                 method: ['GET', 'POST', 'PUT', 'DELETE'][Math.floor(Math.random() * 4)],
                 headers: {
                     'User-Agent': getRandomUserAgent(),
@@ -384,28 +394,55 @@ const generateCloudHitMockData = (): CloudHitLog[] => {
     const getRandomIp = () => Array.from({ length: 4 }, () => getRandomNumber(0, 255)).join('.');
     const getRandomDomain = () => `${Math.random().toString(36).substring(7)}.example.com`;
 
-    const protocols = ['TCP', 'UDP', 'HTTP', 'TLS', 'DNS'];
+    const hitTypes = ['IP情报', 'URL情报', '域名情报'];
 
-    return Array.from({ length: 50 }, (_, index) => ({
-        key: String(index + 1),
-        time: dayjs().subtract(getRandomNumber(0, 24), 'hour').format('YYYY-MM-DD HH:mm:ss'),
-        controlledHost: getRandomIp(),
-        externalDomain: getRandomDomain(),
-        destinationIp: getRandomIp(),
-        externalPort: String(getRandomNumber(1, 65535)),
-        targetType: getRandomItem(TARGET_TYPES),
-        protocol: getRandomItem(protocols),
-        alertCount: getRandomNumber(1, 100),
-    }));
+    // 生成外联目标（混合：域名/URL/IP）
+    const getExternalTarget = (hitType: string) => {
+        if (hitType === 'IP情报') {
+            return getRandomIp();
+        } else if (hitType === 'URL情报') {
+            return `https://${getRandomDomain()}/api/v1/${getRandomItem(['users', 'orders', 'products', 'login', 'callback'])}`;
+        } else {
+            return getRandomDomain();
+        }
+    };
+
+    return Array.from({ length: 50 }, (_, index) => {
+        const hitType = getRandomItem(hitTypes);
+        return {
+            key: String(index + 1),
+            lastExternalTime: dayjs().subtract(getRandomNumber(0, 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
+            threatLevel: getRandomItem(MOCK_DATA_CONFIG.threatLevels),
+            targetType: getRandomItem(TARGET_TYPES),
+            controlledHost: getRandomIp(),
+            externalTarget: getExternalTarget(hitType),
+            location: getRandomItem(MOCK_DATA_CONFIG.locations),
+            externalCount: getRandomNumber(1, 100),
+            action: getRandomItem(MOCK_DATA_CONFIG.actions),
+            alertLevel: getRandomItem(['线索', '事件']) as '线索' | '事件',
+            hitType: hitType,
+        };
+    });
 };
 
 const FILTER_OPTIONS = {
-    hitType: ['IP情报', 'URL情报', '域名情报'],
-    action: MOCK_DATA_CONFIG.actions,
-    targetType: TARGET_TYPES,
     threatLevel: MOCK_DATA_CONFIG.threatLevels,
-    intelHitSource: ['本地命中', '云端命中'],
-    protectionAssetGroup: ['核心业务资产组', '办公网资产组', '测试环境资产组', '生产环境资产组', 'DMZ区资产组'],
+    targetType: TARGET_TYPES,
+    action: MOCK_DATA_CONFIG.actions,
+    alertLevel: ['全部', '线索', '事件'],
+    hitType: ['IP情报', 'URL情报', '域名情报'],
+};
+
+// 添加获取国旗组件的辅助函数
+const getFlagComponent = (country: string) => {
+    const componentMap: { [key: string]: any } = {
+        '美国': US,
+        '中国': CN,
+        '英国': GB,
+        '法国': FR,
+        '德国': DE,
+    };
+    return componentMap[country];
 };
 
 const getProtocolColor = (protocol: string) => {
@@ -446,6 +483,9 @@ const ExternalLogs: React.FC = () => {
     // 添加IP溯源相关的状态
     const [activeTraceTab, setActiveTraceTab] = useState('fingerprint');
     const carouselRef = useRef<any>(null);
+
+    // 外联次数范围状态
+    const [externalCountRange, setExternalCountRange] = useState<{ min: number | null; max: number | null }>({ min: null, max: null });
 
     // 添加tabs切换处理函数
     const handleTraceTabChange = (key: string) => {
@@ -490,182 +530,220 @@ const ExternalLogs: React.FC = () => {
     const filterData = useMemo(() => {
         return (data: any[]) => {
             return data.filter(item => {
-                const matchesFilter = (key: keyof FilterValues) =>
-                    !filterValues[key] ||
-                    item[key].toLowerCase().includes((filterValues[key] as string).toLowerCase());
+                // 外联次数范围筛选
+                if (filterValues.externalCountMin !== undefined && item.externalCount < filterValues.externalCountMin) {
+                    return false;
+                }
+                if (filterValues.externalCountMax !== undefined && item.externalCount > filterValues.externalCountMax) {
+                    return false;
+                }
+
+                const matchesFilter = (key: keyof FilterValues) => {
+                    if (key === 'externalCountMin' || key === 'externalCountMax') return true; // 已单独处理
+                    if (!filterValues[key]) return true;
+                    // 告警分类的"全部"选项不过滤
+                    if (key === 'alertLevel' && filterValues[key] === '全部') return true;
+                    if (Array.isArray(filterValues[key])) {
+                        return (filterValues[key] as string[]).includes(item[key]);
+                    }
+                    return item[key]?.toLowerCase().includes((filterValues[key] as string).toLowerCase());
+                };
 
                 return Object.keys(filterValues).every(key =>
-                    matchesFilter(key as keyof FilterValues)
+                    key === 'location'
+                        ? !filterValues.location?.length || matchesLocation(item.location, filterValues.location)
+                        : matchesFilter(key as keyof FilterValues)
                 );
             });
         };
     }, [filterValues]);
 
+    const matchesLocation = (location: string, filterLocation: string[]) => {
+        const [category, specific] = filterLocation;
+        if (category === 'world') {
+            return true;
+        } else if (category === 'china') {
+            return location.includes('中国') && (!specific || location.includes(specific));
+        } else if (category === 'foreign') {
+            return !location.includes('中国');
+        }
+        return false;
+    };
+
+    const locationOptions = [
+        {
+            value: 'world',
+            label: '世界',
+            children: [
+                { value: 'usa', label: '美国' },
+                { value: 'uk', label: '英国' },
+                { value: 'france', label: '法国' },
+                { value: 'germany', label: '德国' },
+            ]
+        },
+        {
+            value: 'china',
+            label: '中国',
+            children: [
+                { value: '北京', label: '北京' },
+                { value: '上海', label: '上海' },
+                { value: '广州', label: '广州' },
+                { value: '深圳', label: '深圳' },
+                { value: '杭州', label: '杭州' },
+            ]
+        },
+        {
+            value: 'foreign',
+            label: '国外',
+            children: [
+                { value: 'usa', label: '美国' },
+                { value: 'uk', label: '英国' },
+                { value: 'france', label: '法国' },
+                { value: 'germany', label: '德国' },
+            ]
+        }
+    ];
+
     const getTableColumns = (
         addToFavorites: (ip: string, type: 'attack' | 'target') => void,
         setSelectedLog: (log: any) => void
     ) => {
-        const renderIpColumn = (ip: string, type: 'attack' | 'target', showStar = true, showAssetTag = false) => {
-            if (!ip) return '-';
-            return (
-                <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                    {showStar && (
-                        <Button
-                            type="link"
-                            style={{ padding: 0, minWidth: 32, marginRight: 8 }}
-                            icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                addToFavorites(ip, type);
-                            }}
-                        />
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                        <Typography.Text copyable style={{ margin: 0 }}>
-                            {ip}
-                        </Typography.Text>
-                        {showAssetTag && <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>}
-                    </div>
-                </div>
-            );
-        }
+        const levelConfig = {
+            '高危': { color: '#f5222d', label: '高' },
+            '中危': { color: '#faad14', label: '中' },
+            '低危': { color: '#52c41a', label: '低' },
+        };
 
         return [
             {
-                title: '时间',
-                dataIndex: 'time',
+                title: '最近外联时间',
+                dataIndex: 'lastExternalTime',
                 width: 180,
-                ellipsis: true
+                sorter: (a: AttackLog, b: AttackLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
+            },
+            {
+                title: '告警分级',
+                dataIndex: 'threatLevel',
+                width: 120,
+                sorter: (a: AttackLog, b: AttackLog) => {
+                    const levelOrder: { [key: string]: number } = { '高危': 3, '中危': 2, '低危': 1 };
+                    return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
+                },
+                render: (text: string) => {
+                    const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['低危'];
+                    return (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <RiAedFill size={24} color={config.color} />
+                            <span style={{ color: config.color }}>{config.label}</span>
+                        </div>
+                    );
+                },
+            },
+            {
+                title: '威胁类型',
+                dataIndex: 'targetType',
+                width: 200,
             },
             {
                 title: '受控主机',
                 dataIndex: 'controlledHost',
                 width: 280,
                 render: (ip: string) => {
-                    const renderIpWithLink = (ip: string, type: 'attack' | 'target', showStar = true, showAssetTag = false) => {
-                        if (!ip) return '-';
-                        return (
-                            <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                                {showStar && (
-                                    <Button
-                                        type="link"
-                                        style={{ padding: 0, minWidth: 32, marginRight: 8 }}
-                                        icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            addToFavorites(ip, type);
-                                        }}
-                                    />
-                                )}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                                    <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
-                                        {ip}
-                                    </Typography.Link>
-                                    {showAssetTag && <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>}
-                                </div>
-                            </div>
-                        );
-                    }
-                    return renderIpWithLink(ip, 'attack', true, true);
-                },
-            },
-            {
-                title: '源端口',
-                dataIndex: 'sourcePort',
-                width: 100,
-                ellipsis: true
-            },
-            {
-                title: '外联域名/URL',
-                dataIndex: 'externalDomain',
-                width: 220,
-                ellipsis: true,
-                render: (text: string) => (
-                    <Typography.Text copyable style={{ width: 200 }} ellipsis>
-                        {text}
-                    </Typography.Text>
-                )
-            },
-            {
-                title: '下一跳DNS',
-                dataIndex: 'nextHopDns',
-                width: 180,
-                ellipsis: true,
-                render: (ip: string) => renderIpColumn(ip, 'target', false),
-            },
-            {
-                title: '目的IP',
-                dataIndex: 'destinationIp',
-                width: 180,
-                ellipsis: true,
-                render: (ip: string) => {
                     if (!ip) return '-';
                     return (
                         <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                            <Button
+                                type="link"
+                                style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                                icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    addToFavorites(ip, 'attack');
+                                }}
+                            />
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                                <Typography.Text copyable style={{ margin: 0 }}>
+                                <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
                                     {ip}
-                                </Typography.Text>
+                                </Typography.Link>
+                                <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
                             </div>
                         </div>
                     );
                 },
             },
             {
-                title: '目的端口',
-                dataIndex: 'destinationPort',
-                width: 100,
-                ellipsis: true
+                title: '外联目标',
+                dataIndex: 'externalTarget',
+                width: 250,
+                ellipsis: true,
+                render: (text: string) => (
+                    <Typography.Link
+                        copyable
+                        style={{ width: 230 }}
+                        ellipsis
+                        onClick={() => navigate(`/external-target-analysis?target=${encodeURIComponent(text)}`)}
+                    >
+                        {text}
+                    </Typography.Link>
+                )
             },
             {
-                title: '威胁类型',
-                dataIndex: 'targetType',
-                width: 200,
-                ellipsis: true
+                title: '归属地',
+                dataIndex: 'location',
+                width: 160,
+                render: (text: string) => {
+                    const country = text.split('|')[0].trim();
+                    const FlagComponent = getFlagComponent(country);
+                    return (
+                        <Space>
+                            {FlagComponent && <FlagComponent style={{ width: 16 }} />}
+                            {text}
+                        </Space>
+                    );
+                }
+            },
+            {
+                title: '外联次数',
+                dataIndex: 'externalCount',
+                width: 100,
+                sorter: (a: AttackLog, b: AttackLog) => a.externalCount - b.externalCount,
+            },
+            {
+                title: '处理动作',
+                dataIndex: 'action',
+                width: 100,
+                render: (text: string) => (
+                    <Tag color={text === '阻断' ? 'red' : 'blue'} bordered={false}>{text}</Tag>
+                )
+            },
+            {
+                title: '告警分类',
+                dataIndex: 'alertLevel',
+                width: 100,
+                render: (text: string) => (
+                    <Tag color="geekblue" bordered={false}>{text}</Tag>
+                )
             },
             {
                 title: '命中类型',
                 dataIndex: 'hitType',
                 width: 120,
-                ellipsis: true
-            },
-            {
-                title: '威胁等级',
-                dataIndex: 'threatLevel',
-                width: 120,
-                ellipsis: true,
-                render: (text: string) => {
-                    const colors = {
-                        '高危': 'red',
-                        '中危': 'orange',
-                        '低危': 'green',
-                    };
-                    return <Tag color={colors[text as keyof typeof colors]}>{text}</Tag>;
-                },
-            },
-            {
-                title: '处理动作',
-                dataIndex: 'action',
-                width: 120,
-                ellipsis: true,
             },
             {
                 title: '操作',
                 key: 'operation',
                 fixed: 'right' as const,
-                width: 90,
+                width: 80,
                 render: (_: any, record: any) => (
-                    <Space size="middle" style={{ paddingRight: 8 }}>
-                        <Button
-                            type="link"
-                            onClick={() => {
-                                setSelectedLog(record);
-                            }}
-                            style={{ padding: '4px 8px' }}
-                        >
-                            详情
-                        </Button>
-                    </Space>
+                    <Button
+                        type="link"
+                        onClick={() => {
+                            setSelectedLog(record);
+                        }}
+                        style={{ padding: '4px 8px' }}
+                    >
+                        详情
+                    </Button>
                 ),
             }
         ];
@@ -676,6 +754,7 @@ const ExternalLogs: React.FC = () => {
     const handleReset = () => {
         form.resetFields();
         setFilterValues({});
+        setExternalCountRange({ min: null, max: null });
     };
 
     useEffect(() => {
@@ -683,10 +762,17 @@ const ExternalLogs: React.FC = () => {
         setFavoriteIps(savedIps.map((item: any) => item.ip));
     }, []);
 
-    // 在组件加载时生成一次数据并保存
+    // 在组件加载时生成一次数据并保存，默认按告警分级从高到低排序
     useEffect(() => {
-        setMockData(generateMockData());
-        setCloudHitData(generateCloudHitMockData());
+        const levelOrder = { '高危': 3, '中危': 2, '低危': 1 };
+
+        const localData = generateMockData();
+        localData.sort((a, b) => (levelOrder[b.threatLevel as keyof typeof levelOrder] || 0) - (levelOrder[a.threatLevel as keyof typeof levelOrder] || 0));
+        setMockData(localData);
+
+        const cloudData = generateCloudHitMockData();
+        cloudData.sort((a, b) => (levelOrder[b.threatLevel as keyof typeof levelOrder] || 0) - (levelOrder[a.threatLevel as keyof typeof levelOrder] || 0));
+        setCloudHitData(cloudData);
     }, []);
 
     // 获取数据
@@ -699,16 +785,22 @@ const ExternalLogs: React.FC = () => {
     // 云端命中筛选后的数据
     const filteredCloudData = useMemo(() => {
         return cloudHitData.filter(item => {
+            const matchThreatLevel = !cloudFilterValues.threatLevel ||
+                item.threatLevel === cloudFilterValues.threatLevel;
             const matchControlledHost = !cloudFilterValues.controlledHost ||
                 item.controlledHost.includes(cloudFilterValues.controlledHost);
-            const matchExternalDomain = !cloudFilterValues.externalDomain ||
-                item.externalDomain.toLowerCase().includes(cloudFilterValues.externalDomain.toLowerCase());
-            const matchDestinationIp = !cloudFilterValues.destinationIp ||
-                item.destinationIp.includes(cloudFilterValues.destinationIp);
+            const matchExternalTarget = !cloudFilterValues.externalTarget ||
+                item.externalTarget.toLowerCase().includes(cloudFilterValues.externalTarget.toLowerCase());
             const matchTargetType = !cloudFilterValues.targetType ||
                 item.targetType === cloudFilterValues.targetType;
+            const matchAction = !cloudFilterValues.action ||
+                item.action === cloudFilterValues.action;
+            const matchAlertLevel = !cloudFilterValues.alertLevel || cloudFilterValues.alertLevel === '全部' ||
+                item.alertLevel === cloudFilterValues.alertLevel;
+            const matchHitType = !cloudFilterValues.hitType ||
+                item.hitType === cloudFilterValues.hitType;
 
-            return matchControlledHost && matchExternalDomain && matchDestinationIp && matchTargetType;
+            return matchThreatLevel && matchControlledHost && matchExternalTarget && matchTargetType && matchAction && matchAlertLevel && matchHitType;
         });
     }, [cloudHitData, cloudFilterValues]);
 
@@ -828,22 +920,21 @@ const ExternalLogs: React.FC = () => {
 
     const getCoreConclusion = (log: AttackLog): React.ReactNode => {
         if (!log) return '';
-        const { targetType, controlledHost, destinationIp, externalDomain, requestInfo } = log;
-        const destination = destinationIp || externalDomain;
+        const { targetType, controlledHost, externalTarget, requestInfo } = log;
         const protocol = requestInfo?.protocol?.toUpperCase();
 
         const highlightStyle = { color: '#0E7CFD', fontWeight: 500 };
 
         return (
             <>
-                {'发现类型为“'}
+                {'发现类型为"'}
                 <Typography.Text style={highlightStyle}>{targetType}</Typography.Text>
-                {'”的威胁。受控主机 '}
+                {'"的威胁。受控主机 '}
                 <Typography.Text style={highlightStyle}>{controlledHost}</Typography.Text>
                 {' 通过 '}
                 <Typography.Text style={highlightStyle}>{protocol}</Typography.Text>
                 {' 协议访问了目标 '}
-                <Typography.Text style={highlightStyle}>{destination}</Typography.Text>
+                <Typography.Text style={highlightStyle}>{externalTarget}</Typography.Text>
                 {'。'}
             </>
         );
@@ -1151,6 +1242,176 @@ const ExternalLogs: React.FC = () => {
         cSegment: renderCSegment()
     };
 
+    // 外联次数范围输入组件
+    const ExternalCountRangeInput: React.FC<{
+        value?: { min: number | null; max: number | null };
+        onChange?: (val: { min: number | null; max: number | null }) => void;
+    }> = ({ value, onChange }) => {
+        const [inputRef, setInputRef] = useState<HTMLDivElement | null>(null);
+        const [popupPosition, setPopupPosition] = useState<'left' | 'right'>('left');
+        const [isVisible, setIsVisible] = useState(false);
+        const [localRange, setLocalRange] = useState<{ min: number; max: number }>({
+            min: 0,
+            max: 0
+        });
+
+        useEffect(() => {
+            if (isVisible) {
+                setLocalRange({
+                    min: value?.min || 0,
+                    max: value?.max || 0
+                });
+                calculatePosition();
+                document.addEventListener('mousedown', handleClickOutside);
+                return () => {
+                    document.removeEventListener('mousedown', handleClickOutside);
+                };
+            }
+        }, [isVisible, inputRef]);
+
+        const handleClickOutside = (e: MouseEvent) => {
+            if (inputRef && e.target instanceof Node && !inputRef.contains(e.target)) {
+                setIsVisible(false);
+            }
+        };
+
+        const calculatePosition = () => {
+            if (inputRef) {
+                const rect = inputRef.getBoundingClientRect();
+                const windowWidth = window.innerWidth;
+                const popupWidth = 300;
+                if (rect.left + popupWidth > windowWidth - 20) {
+                    setPopupPosition('right');
+                } else {
+                    setPopupPosition('left');
+                }
+            }
+        };
+
+        const handleConfirm = () => {
+            onChange?.({
+                min: localRange.min || null,
+                max: localRange.max || null
+            });
+            form.setFieldsValue({
+                externalCountMin: localRange.min || undefined,
+                externalCountMax: localRange.max || undefined
+            });
+            setIsVisible(false);
+        };
+
+        const handleRangeReset = () => {
+            setLocalRange({ min: 0, max: 0 });
+            onChange?.({ min: null, max: null });
+            form.setFieldsValue({
+                externalCountMin: undefined,
+                externalCountMax: undefined
+            });
+        };
+
+        const getDisplayText = () => {
+            if (!value?.min && !value?.max) return '';
+            const parts = [];
+            if (value?.min) parts.push(`≥${value.min}`);
+            if (value?.max) parts.push(`≤${value.max}`);
+            return parts.join(' 且 ');
+        };
+
+        return (
+            <div style={{ position: 'relative' }} ref={setInputRef}>
+                <Input
+                    placeholder="点击设置范围"
+                    value={getDisplayText()}
+                    readOnly
+                    style={{ width: '100%' }}
+                    prefix={
+                        <span style={{ color: 'rgba(0, 0, 0, 0.45)', marginRight: 9 }}>
+                            外联次数
+                        </span>
+                    }
+                    allowClear
+                    onClear={() => {
+                        onChange?.({ min: null, max: null });
+                        form.setFieldsValue({
+                            externalCountMin: undefined,
+                            externalCountMax: undefined
+                        });
+                    }}
+                    onClick={() => setIsVisible(!isVisible)}
+                />
+                {isVisible && (
+                    <div
+                        style={{
+                            position: 'absolute',
+                            top: '100%',
+                            [popupPosition === 'left' ? 'left' : 'right']: 0,
+                            zIndex: 1000,
+                            backgroundColor: 'white',
+                            border: '1px solid #d9d9d9',
+                            borderRadius: '6px',
+                            boxShadow: '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
+                            padding: '12px',
+                            minWidth: '300px',
+                            marginTop: '4px'
+                        }}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div style={{ marginBottom: '16px' }}>
+                            <div style={{ marginBottom: '12px', fontSize: '14px', fontWeight: 500 }}>设置外联次数范围</div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <InputNumber
+                                    min={0}
+                                    value={localRange.min}
+                                    onChange={(val) => setLocalRange(prev => ({ ...prev, min: val || 0 }))}
+                                    style={{ width: '120px' }}
+                                    placeholder="最小值"
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => e.stopPropagation()}
+                                />
+                                <span style={{ margin: '0 8px', color: '#999' }}>-</span>
+                                <InputNumber
+                                    min={0}
+                                    value={localRange.max}
+                                    onChange={(val) => setLocalRange(prev => ({ ...prev, max: val || 0 }))}
+                                    style={{ width: '120px' }}
+                                    placeholder="最大值"
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => e.stopPropagation()}
+                                />
+                            </div>
+                        </div>
+                        <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
+                            <Space>
+                                <Button
+                                    size="small"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleRangeReset();
+                                    }}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                >
+                                    重置
+                                </Button>
+                                <Button
+                                    size="small"
+                                    type="primary"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleConfirm();
+                                    }}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                >
+                                    确定
+                                </Button>
+                            </Space>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     // 渲染函数
     const renderFilterForm = () => (
         <Form form={form} onFinish={handleFilter} style={{ marginBottom: 24 }}>
@@ -1164,47 +1425,12 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
-                        <LabelInput
-                            label="受控主机"
-                            placeholder="请输入受控主机"
+                    <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="告警分级"
                             allowClear
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="sourcePort" style={{ marginBottom: 0 }}>
-                        <LabelInput
-                            label="源端口"
-                            placeholder="请输入源端口"
-                            allowClear
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="externalDomain" style={{ marginBottom: 0 }}>
-                        <LabelInput
-                            label="外联域名/URL"
-                            placeholder="请输入外联域名/URL"
-                            allowClear
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
-                        <LabelInput
-                            label="目的IP"
-                            placeholder="请输入目的IP"
-                            allowClear
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="destinationPort" style={{ marginBottom: 0 }}>
-                        <LabelInput
-                            label="目的端口"
-                            placeholder="请输入目的端口"
-                            allowClear
+                            placeholder="请选择告警分级"
+                            options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
@@ -1219,22 +1445,44 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="hitType" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="命中类型"
+                    <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
+                        <LabelInput
+                            label="受控主机"
+                            placeholder="请输入受控主机"
                             allowClear
-                            placeholder="请选择命中类型"
-                            options={FILTER_OPTIONS.hitType.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="威胁等级"
+                    <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
+                        <LabelInput
+                            label="外联目标"
+                            placeholder="请输入外联目标"
                             allowClear
-                            placeholder="请选择威胁等级"
-                            options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
+                    <Form.Item name="location" style={{ marginBottom: 0 }}>
+                        <LabelCascader
+                            label="归属地"
+                            options={locationOptions}
+                            placeholder="请选择"
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
+                    <Form.Item style={{ marginBottom: 0 }}>
+                        <ExternalCountRangeInput
+                            value={externalCountRange}
+                            onChange={(val) => {
+                                setExternalCountRange(val);
+                                setFilterValues(prev => ({
+                                    ...prev,
+                                    externalCountMin: val.min ?? undefined,
+                                    externalCountMax: val.max ?? undefined
+                                }));
+                            }}
                         />
                     </Form.Item>
                 </Col>
@@ -1249,18 +1497,26 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="protectionAssetGroup" style={{ marginBottom: 0 }}>
+                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
                         <LabelSelect
-                            label="防护资产组"
+                            label="告警分类"
                             allowClear
-                            placeholder="请输入或选择防护资产组"
-                            options={FILTER_OPTIONS.protectionAssetGroup.map(item => ({ label: item, value: item }))}
-                            showSearch
-                            mode="multiple"
+                            placeholder="请选择告警分类"
+                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col span={4}>
+                    <Form.Item name="hitType" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="命中类型"
+                            allowClear
+                            placeholder="请选择命中类型"
+                            options={FILTER_OPTIONS.hitType.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={8}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
@@ -1406,7 +1662,7 @@ const ExternalLogs: React.FC = () => {
                                         </div>
                                     )
                                 }}
-                                scroll={{ x: 1700 }}
+                                scroll={{ x: 1800 }}
                                 pagination={{
                                     total: filteredData.length,
                                     pageSize: 10,
@@ -1431,29 +1687,12 @@ const ExternalLogs: React.FC = () => {
                                     </Form.Item>
                                 </Col>
                                 <Col span={4}>
-                                    <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
-                                        <LabelInput
-                                            label="受控主机"
-                                            placeholder="请输入受控主机"
+                                    <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="告警分级"
                                             allowClear
-                                        />
-                                    </Form.Item>
-                                </Col>
-                                <Col span={4}>
-                                    <Form.Item name="externalDomain" style={{ marginBottom: 0 }}>
-                                        <LabelInput
-                                            label="外联域名/URL"
-                                            placeholder="请输入外联域名/URL"
-                                            allowClear
-                                        />
-                                    </Form.Item>
-                                </Col>
-                                <Col span={4}>
-                                    <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
-                                        <LabelInput
-                                            label="目的IP"
-                                            placeholder="请输入目的IP"
-                                            allowClear
+                                            placeholder="请选择告警分级"
+                                            options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                                         />
                                     </Form.Item>
                                 </Col>
@@ -1468,18 +1707,54 @@ const ExternalLogs: React.FC = () => {
                                     </Form.Item>
                                 </Col>
                                 <Col span={4}>
-                                    <Form.Item name="protectionAssetGroup" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
-                                            label="防护资产组"
+                                    <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="受控主机"
+                                            placeholder="请输入受控主机"
                                             allowClear
-                                            placeholder="请输入或选择防护资产组"
-                                            options={FILTER_OPTIONS.protectionAssetGroup.map(item => ({ label: item, value: item }))}
-                                            showSearch
-                                            mode="multiple"
                                         />
                                     </Form.Item>
                                 </Col>
-                                <Col span={12}>
+                                <Col span={4}>
+                                    <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="外联目标"
+                                            placeholder="请输入外联目标"
+                                            allowClear
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="action" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="处理动作"
+                                            allowClear
+                                            placeholder="请选择处理动作"
+                                            options={FILTER_OPTIONS.action.map(item => ({ label: item, value: item }))}
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="告警分类"
+                                            allowClear
+                                            placeholder="请选择告警分类"
+                                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                    <Form.Item name="hitType" style={{ marginBottom: 0 }}>
+                                        <LabelSelect
+                                            label="命中类型"
+                                            allowClear
+                                            placeholder="请选择命中类型"
+                                            options={FILTER_OPTIONS.hitType.map(item => ({ label: item, value: item }))}
+                                        />
+                                    </Form.Item>
+                                </Col>
+                                <Col span={8}>
                                     <Form.Item style={{ marginBottom: 0 }}>
                                         <Space>
                                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
@@ -1517,10 +1792,38 @@ const ExternalLogs: React.FC = () => {
                         <Table
                             columns={[
                                 {
-                                    title: '时间',
-                                    dataIndex: 'time',
+                                    title: '最近外联时间',
+                                    dataIndex: 'lastExternalTime',
                                     width: 180,
-                                    ellipsis: true
+                                    sorter: (a: CloudHitLog, b: CloudHitLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
+                                },
+                                {
+                                    title: '告警分级',
+                                    dataIndex: 'threatLevel',
+                                    width: 120,
+                                    sorter: (a: CloudHitLog, b: CloudHitLog) => {
+                                        const levelOrder: { [key: string]: number } = { '高危': 3, '中危': 2, '低危': 1 };
+                                        return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
+                                    },
+                                    render: (text: string) => {
+                                        const levelConfig = {
+                                            '高危': { color: '#f5222d', label: '高' },
+                                            '中危': { color: '#faad14', label: '中' },
+                                            '低危': { color: '#52c41a', label: '低' },
+                                        };
+                                        const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['低危'];
+                                        return (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                <RiAedFill size={24} color={config.color} />
+                                                <span style={{ color: config.color }}>{config.label}</span>
+                                            </div>
+                                        );
+                                    },
+                                },
+                                {
+                                    title: '威胁类型',
+                                    dataIndex: 'targetType',
+                                    width: 200,
                                 },
                                 {
                                     title: '受控主机',
@@ -1541,63 +1844,74 @@ const ExternalLogs: React.FC = () => {
                                                 <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
                                                     {ip}
                                                 </Typography.Link>
-                                                <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>全局资产</Tag>
+                                                <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
                                             </div>
                                         </div>
                                     ),
                                 },
                                 {
-                                    title: '外联域名/URL',
-                                    dataIndex: 'externalDomain',
-                                    width: 200,
+                                    title: '外联目标',
+                                    dataIndex: 'externalTarget',
+                                    width: 250,
                                     ellipsis: true,
                                     render: (text: string) => (
-                                        <Typography.Text copyable style={{ width: 180 }} ellipsis>
+                                        <Typography.Link
+                                            copyable
+                                            style={{ width: 230 }}
+                                            ellipsis
+                                            onClick={() => navigate(`/external-target-analysis?target=${encodeURIComponent(text)}`)}
+                                        >
                                             {text}
-                                        </Typography.Text>
+                                        </Typography.Link>
                                     )
                                 },
                                 {
-                                    title: '目的IP',
-                                    dataIndex: 'destinationIp',
-                                    width: 150,
-                                    ellipsis: true,
-                                    render: (ip: string) => (
-                                        <Typography.Text copyable>
-                                            {ip}
-                                        </Typography.Text>
-                                    ),
+                                    title: '归属地',
+                                    dataIndex: 'location',
+                                    width: 160,
+                                    render: (text: string) => {
+                                        const country = text.split('|')[0].trim();
+                                        const FlagComponent = getFlagComponent(country);
+                                        return (
+                                            <Space>
+                                                {FlagComponent && <FlagComponent style={{ width: 16 }} />}
+                                                {text}
+                                            </Space>
+                                        );
+                                    }
                                 },
                                 {
-                                    title: '外联端口',
-                                    dataIndex: 'externalPort',
+                                    title: '外联次数',
+                                    dataIndex: 'externalCount',
                                     width: 100,
-                                    ellipsis: true
+                                    sorter: (a: CloudHitLog, b: CloudHitLog) => a.externalCount - b.externalCount,
                                 },
                                 {
-                                    title: '威胁类型',
-                                    dataIndex: 'targetType',
-                                    width: 200,
-                                    ellipsis: true
-                                },
-                                {
-                                    title: '协议',
-                                    dataIndex: 'protocol',
-                                    width: 80,
-                                    ellipsis: true
-                                },
-                                {
-                                    title: '告警次数',
-                                    dataIndex: 'alertCount',
+                                    title: '处理动作',
+                                    dataIndex: 'action',
                                     width: 100,
-                                    ellipsis: true,
-                                    sorter: (a: CloudHitLog, b: CloudHitLog) => a.alertCount - b.alertCount,
+                                    render: (text: string) => (
+                                        <Tag color={text === '阻断' ? 'red' : 'blue'} bordered={false}>{text}</Tag>
+                                    )
+                                },
+                                {
+                                    title: '告警分类',
+                                    dataIndex: 'alertLevel',
+                                    width: 100,
+                                    render: (text: string) => (
+                                        <Tag color="geekblue" bordered={false}>{text}</Tag>
+                                    )
+                                },
+                                {
+                                    title: '命中类型',
+                                    dataIndex: 'hitType',
+                                    width: 120,
                                 },
                                 {
                                     title: '操作',
                                     key: 'operation',
                                     fixed: 'right' as const,
-                                    width: 90,
+                                    width: 80,
                                     render: (_: any, record: any) => (
                                         <Button
                                             type="link"
@@ -1605,7 +1919,6 @@ const ExternalLogs: React.FC = () => {
                                                 setSelectedLog({
                                                     ...record,
                                                     intelHitSource: '云端命中',
-                                                    requestInfo: { protocol: record.protocol.toLowerCase() }
                                                 });
                                             }}
                                             style={{ padding: '4px 8px' }}
@@ -1621,7 +1934,7 @@ const ExternalLogs: React.FC = () => {
                                 onChange: (_, rows) => setCloudSelectedRows(rows),
                                 columnWidth: 50,
                             }}
-                            scroll={{ x: 1300 }}
+                            scroll={{ x: 1800 }}
                             pagination={{
                                 total: filteredCloudData.length,
                                 pageSize: 10,

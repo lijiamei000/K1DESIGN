@@ -357,10 +357,10 @@ const MainLayout = () => {
                         key: 'external-target',
                         label: '外联目标分析',
                     },
-                    {
-                        key: 'external-clues',
-                        label: '线索事件',
-                    },
+                    // {
+                    //     key: 'external-clues',
+                    //     label: '线索事件',
+                    // },
                 ],
             },
             {

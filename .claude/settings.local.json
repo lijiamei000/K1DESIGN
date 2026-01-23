@@ -6,7 +6,8 @@
       "mcp__ide__getDiagnostics",
       "Bash(cat:*)",
       "Bash(find:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(lsof:*)"
     ],
     "deny": [],
     "ask": []
