@@ -2459,7 +2459,7 @@ const AttackLogs: React.FC = () => {
                                             <div style={{ padding: '16px' }}>
                                                 <Space direction="vertical" style={{ width: '100%' }} size="large">
                                                     <Card title="请求地址">
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 20px' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px'}}>
                                                             <Tag
                                                                 color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}
                                                                 bordered={false}
@@ -2482,7 +2482,7 @@ const AttackLogs: React.FC = () => {
 
                                                     {selectedLog?.requestInfo && (
                                                         <Card title="请求信息">
-                                                            <div style={{ padding: '0 20px' }}>
+                                                            <div>
                                                                 <Tabs
                                                                     items={[
                                                                         {
@@ -2526,7 +2526,7 @@ const AttackLogs: React.FC = () => {
 
                                                     {selectedLog?.responseInfo && (
                                                         <Card title="响应信息">
-                                                            <div style={{ padding: '0 20px' }}>
+                                                            <div>
                                                                 <Tabs
                                                                     items={[
                                                                         {
@@ -2565,7 +2565,7 @@ const AttackLogs: React.FC = () => {
 
                                                     {selectedLog?.localVerification && (
                                                         <Card title="二次本地校准">
-                                                            <div style={{ padding: '0 20px' }}>
+                                                            <div>
                                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                                         <Typography.Text strong style={{ width: '80px' }}>威胁等级：</Typography.Text>

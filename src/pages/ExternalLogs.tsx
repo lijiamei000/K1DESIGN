@@ -2022,41 +2022,278 @@ const ExternalLogs: React.FC = () => {
             <Drawer
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>外联日志详情</Typography.Title>
+                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>外联告警</Typography.Title>
                     </div>
                 }
                 placement="right"
-                width="clamp(900px, 50%, 100%)"
+                width="clamp(1000px, 50%, 100%)"
                 onClose={() => setSelectedLog(null)}
                 open={!!selectedLog}
             >
+                {/* 告警概览卡片 - 移到Tabs外面 */}
+                <Card title="告警概览" style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px'  } }}>
+                    <ExternalPathVisualization
+                        controlledHostInfo={{
+                            ip: selectedLog?.controlledHost || '',
+                            assetGroup: '核心业务组',
+                            ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
+                            lastExternalTime: selectedLog?.lastExternalTime,
+                            firstExternalTime: selectedLog?.lastExternalTime,
+                        }}
+                        threatInfo={{
+                            threatType: selectedLog?.targetType || '',
+                            alertLevel: selectedLog?.alertLevel,
+                            alertGrade: selectedLog?.threatLevel,
+                            hitType: selectedLog?.hitType,
+                        }}
+                        externalTargetInfo={{
+                            target: selectedLog?.externalTarget || '',
+                            ...(selectedLog?.intelHitSource !== '云端命中' && {
+                                survivalStatus: '存活',
+                                aptGroup: '摩诃草',
+                            }),
+                            location: selectedLog?.location,
+                            action: selectedLog?.action,
+                        }}
+                        tags={selectedLog?.tags}
+                    />
+                </Card>
+
                 <Tabs
                     items={[
+                        {
+                            key: 'evidenceChain',
+                            label: '外联证据链',
+                            children: (
+                                <Empty description="暂无数据" />
+                            ),
+                        },
+                        {
+                            key: 'logDetail',
+                            label: '日志详情',
+                            children: (
+                                <Table
+                                    columns={[
+                                        {
+                                            title: '告警时间',
+                                            dataIndex: 'alertTime',
+                                            key: 'alertTime',
+                                            width: 180,
+                                            sorter: (a: any, b: any) => dayjs(a.alertTime).unix() - dayjs(b.alertTime).unix(),
+                                        },
+                                        {
+                                            title: '源端口',
+                                            dataIndex: 'sourcePort',
+                                            key: 'sourcePort',
+                                            width: 120,
+                                        },
+                                        {
+                                            title: '目的端口',
+                                            dataIndex: 'destPort',
+                                            key: 'destPort',
+                                            width: 120,
+                                        },
+                                        {
+                                            title: '告警分类',
+                                            dataIndex: 'alertLevel',
+                                            key: 'alertLevel',
+                                            width: 120,
+                                            render: (text: string) => (
+                                                <Tag color="geekblue" bordered={false}>{text}</Tag>
+                                            ),
+                                        },
+                                        ...(selectedPermissions.includes('pacp_retention') ? [{
+                                            title: '操作',
+                                            key: 'operation',
+                                            width: 120,
+                                            render: () => (
+                                                <Button type="link">
+                                                    下载PCAP
+                                                </Button>
+                                            ),
+                                        }] : []),
+                                    ]}
+                                    dataSource={Array.from({ length: 20 }, (_, index) => ({
+                                        key: String(index + 1),
+                                        alertTime: dayjs().subtract(Math.floor(Math.random() * 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
+                                        sourcePort: String(Math.floor(Math.random() * 65535)),
+                                        destPort: String(Math.floor(Math.random() * 65535)),
+                                        alertLevel: ['线索', '事件'][Math.floor(Math.random() * 2)],
+                                        protocol: ['http', 'https', 'dns', 'tls', 'tcp', 'udp'][Math.floor(Math.random() * 6)],
+                                    }))}
+                                    expandable={{
+                                        expandedRowRender: (record) => (
+                                            <Space direction="vertical" style={{ width: '100%' }} size="large">
+                                                {selectedLog?.intelHitSource !== '云端命中' && (
+                                                    <Card title="外联地址">
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                            <Tag
+                                                                color={getProtocolColor(record.protocol || '')}
+                                                                bordered={false}
+                                                            >
+                                                                {record.protocol?.toUpperCase() || 'UNKNOWN'}
+                                                            </Tag>
+                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
+                                                                <Tag color="green" bordered={false}>
+                                                                    GET
+                                                                </Tag>
+                                                            )}
+                                                            <Typography.Text copyable>
+                                                                {selectedLog?.requestInfo?.url || selectedLog?.externalTarget || ''}
+                                                            </Typography.Text>
+                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
+                                                                <Tag color="gold" bordered={false}>
+                                                                    200
+                                                                </Tag>
+                                                            )}
+                                                        </div>
+                                                    </Card>
+                                                )}
+
+                                                {selectedLog?.intelHitSource !== '云端命中' && record.protocol === 'dns' && (
+                                                    <Card title="DNS响应">
+                                                        <Tabs
+                                                            items={[
+                                                                {
+                                                                    key: 'header',
+                                                                    label: '报文头',
+                                                                    children: (
+                                                                        <Descriptions bordered column={2} size="small">
+                                                                            <Descriptions.Item label="报文标识">12345678</Descriptions.Item>
+                                                                            <Descriptions.Item label="响应标志">响应</Descriptions.Item>
+                                                                            <Descriptions.Item label="操作码">QUERY</Descriptions.Item>
+                                                                            <Descriptions.Item label="权威应答">是</Descriptions.Item>
+                                                                            <Descriptions.Item label="截断标志">否</Descriptions.Item>
+                                                                            <Descriptions.Item label="期望递归">是</Descriptions.Item>
+                                                                        </Descriptions>
+                                                                    ),
+                                                                },
+                                                                {
+                                                                    key: 'answers',
+                                                                    label: '应答记录',
+                                                                    children: (
+                                                                        <Table
+                                                                            dataSource={[
+                                                                                { key: 1, name: 'example.com', type: 'A', ttl: 300, data: '192.168.1.1' },
+                                                                                { key: 2, name: 'example.com', type: 'AAAA', ttl: 300, data: '2001:db8::1' }
+                                                                            ]}
+                                                                            columns={[
+                                                                                { title: '域名', dataIndex: 'name', key: 'name' },
+                                                                                { title: '记录类型', dataIndex: 'type', key: 'type' },
+                                                                                { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
+                                                                                { title: '记录值', dataIndex: 'data', key: 'data' },
+                                                                            ]}
+                                                                            pagination={false}
+                                                                            size="small"
+                                                                        />
+                                                                    ),
+                                                                },
+                                                            ]}
+                                                        />
+                                                    </Card>
+                                                )}
+
+                                                {selectedLog?.intelHitSource !== '云端命中' && record.protocol === 'tls' && (
+                                                    <Card title="SNI扩展信息">
+                                                        <Descriptions bordered column={1} size="small">
+                                                            <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
+                                                            <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
+                                                            <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
+                                                            <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
+                                                        </Descriptions>
+                                                    </Card>
+                                                )}
+
+                                                {selectedLog?.intelHitSource !== '云端命中' && ['http', 'https'].includes(record.protocol || '') && (
+                                                    <>
+                                                        <Card title="请求信息">
+                                                            <Tabs
+                                                                items={[
+                                                                    {
+                                                                        key: 'headers',
+                                                                        label: '请求头',
+                                                                        children: (
+                                                                            <Table
+                                                                                columns={[
+                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
+                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
+                                                                                ]}
+                                                                                dataSource={[
+                                                                                    { key: 1, name: 'User-Agent', value: 'Mozilla/5.0' },
+                                                                                    { key: 2, name: 'Accept', value: 'application/json' },
+                                                                                    { key: 3, name: 'Content-Type', value: 'application/json' },
+                                                                                ]}
+                                                                                pagination={false}
+                                                                                size="small"
+                                                                            />
+                                                                        ),
+                                                                    },
+                                                                    {
+                                                                        key: 'body',
+                                                                        label: '请求体',
+                                                                        children: (
+                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                                {JSON.stringify({ action: 'getData', params: { id: 123 } }, null, 2)}
+                                                                            </pre>
+                                                                        ),
+                                                                    },
+                                                                ]}
+                                                            />
+                                                        </Card>
+
+                                                        <Card title="响应信息">
+                                                            <Tabs
+                                                                items={[
+                                                                    {
+                                                                        key: 'headers',
+                                                                        label: '响应头',
+                                                                        children: (
+                                                                            <Table
+                                                                                columns={[
+                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
+                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
+                                                                                ]}
+                                                                                dataSource={[
+                                                                                    { key: 1, name: 'Content-Type', value: 'application/json' },
+                                                                                    { key: 2, name: 'Server', value: 'nginx/1.20.1' },
+                                                                                ]}
+                                                                                pagination={false}
+                                                                                size="small"
+                                                                            />
+                                                                        ),
+                                                                    },
+                                                                    {
+                                                                        key: 'body',
+                                                                        label: '响应体',
+                                                                        children: (
+                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                                {JSON.stringify({ status: 200, message: 'Success', data: {} }, null, 2)}
+                                                                            </pre>
+                                                                        ),
+                                                                    },
+                                                                ]}
+                                                            />
+                                                        </Card>
+                                                    </>
+                                                )}
+                                            </Space>
+                                        ),
+                                    }}
+                                    pagination={{
+                                        total: 20,
+                                        pageSize: 10,
+                                        showSizeChanger: true,
+                                        showQuickJumper: true,
+                                        showTotal: (total) => `共 ${total} 条记录`,
+                                    }}
+                                />
+                            ),
+                        },
                         {
                             key: 'logInfo',
                             label: '日志信息',
                             children: (
                                 <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                    <Card title="告警信息详情">
-                                        <ExternalPathVisualization
-                                            attackerInfo={{
-                                                ip: selectedLog?.controlledHost || '',
-                                                ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
-                                                tags: selectedLog?.tags,
-                                                intelTime: selectedLog?.time,
-                                                threatLevel: selectedLog?.threatLevel
-                                            }}
-                                            victimInfo={{
-                                                ip: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
-                                                isForeign: true,
-                                                ...(selectedLog?.intelHitSource !== '云端命中' && {
-                                                    aptGroup: '摩诃草',
-                                                    survivalStatus: '活跃',
-                                                }),
-                                            }}
-                                            action={selectedLog?.action}
-                                        />
-                                    </Card>
 
                                     {selectedLog?.intelHitSource !== '云端命中' && (
                                     <Card title="外联地址">
@@ -2346,361 +2583,7 @@ const ExternalLogs: React.FC = () => {
                             key: 'ipTrace',
                             label: '外联溯源',
                             children: (
-                                <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                    {/* 威胁情报详情卡片 */}
-                                    <Card styles={{ body: { padding: '24px' } }}>
-                                        <Row gutter={[24, 24]} align="middle">
-                                            <Col span={4}>
-                                                <img
-                                                    src="/images/ThreatOut.png"
-                                                    alt="威胁分数"
-                                                    style={{ width: '100%' }}
-                                                />
-                                            </Col>
-                                            <Col span={20}>
-                                                <Row gutter={[0, 16]}>
-                                                    <Col span={24}>
-                                                        <div style={{ marginBottom: 8 }}>
-                                                            <Row justify="space-between" align="middle">
-                                                                <Col>
-                                                                    <Space size={36} align="center">
-                                                                        <Space align="center">
-                                                                            <span style={{ fontSize: 24, fontWeight: 500, display: 'flex', alignItems: 'center' }}>
-                                                                                {selectedLog?.destinationIp || '192.168.1.100'}
-                                                                                <CopyOutlined
-                                                                                    style={{ cursor: 'pointer', color: '#1890ff', fontSize: 14, marginLeft: 8 }}
-                                                                                    onClick={() => {
-                                                                                        navigator.clipboard.writeText(selectedLog?.destinationIp || '192.168.1.100');
-                                                                                        message.success('IP已复制到剪贴板');
-                                                                                    }}
-                                                                                />
-                                                                            </span>
-                                                                        </Space>
-                                                                    </Space>
-                                                                </Col>
-                                                                <Col>
-                                                                    <Button>
-                                                                        误报反馈
-                                                                    </Button>
-                                                                </Col>
-                                                            </Row>
-                                                        </div>
-                                                        <Space size={8} wrap>
-                                                            <Tag color="blue">SQL注入</Tag>
-                                                            <Tag color="blue">XSS攻击</Tag>
-                                                            <Tag color="blue">DDoS攻击</Tag>
-                                                            <Tag color="blue">暴力破解</Tag>
-                                                        </Space>
-                                                    </Col>
-                                                    <Col span={24}>
-                                                        <Row gutter={0}>
-                                                            <Col span={8}>
-                                                                <div style={{
-                                                                    width: '100%',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'flex-start'
-                                                                }}>
-                                                                    <div style={{
-                                                                        width: 32,
-                                                                        height: 32,
-                                                                        borderRadius: '50%',
-                                                                        backgroundColor: '#1890ff',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        marginRight: 8
-                                                                    }}>
-                                                                        <GlobalOutlined style={{ color: '#fff', fontSize: 16 }} />
-                                                                    </div>
-                                                                    <span style={{ color: '#999', marginRight: 8 }}>端口信息</span>
-                                                                    <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>10</span>
-                                                                </div>
-                                                            </Col>
-                                                            <Col span={8}>
-                                                                <div style={{
-                                                                    width: '100%',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'flex-start'
-                                                                }}>
-                                                                    <div style={{
-                                                                        width: 32,
-                                                                        height: 32,
-                                                                        borderRadius: '50%',
-                                                                        backgroundColor: '#1890ff',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        marginRight: 8
-                                                                    }}>
-                                                                        <LinkOutlined style={{ color: '#fff', fontSize: 16 }} />
-                                                                    </div>
-                                                                    <span style={{ color: '#999', marginRight: 8 }}>同C段信息</span>
-                                                                    <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>4</span>
-                                                                </div>
-                                                            </Col>
-                                                            <Col span={8}>
-                                                                <div style={{
-                                                                    width: '100%',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'flex-start'
-                                                                }}>
-                                                                    <div style={{
-                                                                        width: 32,
-                                                                        height: 32,
-                                                                        borderRadius: '50%',
-                                                                        backgroundColor: '#1890ff',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        justifyContent: 'center',
-                                                                        marginRight: 8
-                                                                    }}>
-                                                                        <ApiOutlined style={{ color: '#fff', fontSize: 16 }} />
-                                                                    </div>
-                                                                    <span style={{ color: '#999', marginRight: 8 }}>情报厂商</span>
-                                                                    <span style={{ color: '#1890ff', fontSize: 20, fontWeight: 500 }}>8</span>
-                                                                </div>
-                                                            </Col>
-                                                        </Row>
-                                                    </Col>
-                                                </Row>
-                                            </Col>
-                                        </Row>
-                                        <div style={{
-                                            height: '1px',
-                                            background: '#f0f0f0',
-                                            margin: '16px 0 8px 0'
-                                        }} />
-                                        <Row>
-                                            <Col flex="1">
-                                                <Row gutter={[0, 16]}>
-                                                    <Col span={24}>
-                                                        <div style={{ position: 'relative' }}>
-                                                            {/* 左侧切换按钮 */}
-                                                            <div
-                                                                style={{
-                                                                    position: 'absolute',
-                                                                    left: -40,
-                                                                    top: '50%',
-                                                                    transform: 'translateY(-50%)',
-                                                                    width: 32,
-                                                                    height: 32,
-                                                                    borderRadius: '50%',
-                                                                    backgroundColor: '#fff',
-                                                                    border: '1px solid #d9d9d9',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    cursor: 'pointer',
-                                                                    zIndex: 10,
-                                                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                                                    transition: 'all 0.3s'
-                                                                }}
-                                                                onMouseEnter={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#f0f9ff';
-                                                                    e.currentTarget.style.borderColor = '#1890ff';
-                                                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
-                                                                }}
-                                                                onMouseLeave={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#fff';
-                                                                    e.currentTarget.style.borderColor = '#d9d9d9';
-                                                                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
-                                                                }}
-                                                                onClick={() => {
-                                                                    if (carouselRef.current) {
-                                                                        carouselRef.current.prev();
-                                                                    }
-                                                                }}
-                                                            >
-                                                                <LeftOutlined style={{ fontSize: 14, color: '#666' }} />
-                                                            </div>
-
-                                                            {/* 右侧切换按钮 */}
-                                                            <div
-                                                                style={{
-                                                                    position: 'absolute',
-                                                                    right: -40,
-                                                                    top: '50%',
-                                                                    transform: 'translateY(-50%)',
-                                                                    width: 32,
-                                                                    height: 32,
-                                                                    borderRadius: '50%',
-                                                                    backgroundColor: '#fff',
-                                                                    border: '1px solid #d9d9d9',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    cursor: 'pointer',
-                                                                    zIndex: 10,
-                                                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                                                    transition: 'all 0.3s'
-                                                                }}
-                                                                onMouseEnter={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#f0f9ff';
-                                                                    e.currentTarget.style.borderColor = '#1890ff';
-                                                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(24, 144, 255, 0.15)';
-                                                                }}
-                                                                onMouseLeave={(e) => {
-                                                                    e.currentTarget.style.backgroundColor = '#fff';
-                                                                    e.currentTarget.style.borderColor = '#d9d9d9';
-                                                                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
-                                                                }}
-                                                                onClick={() => {
-                                                                    if (carouselRef.current) {
-                                                                        carouselRef.current.next();
-                                                                    }
-                                                                }}
-                                                            >
-                                                                <RightOutlined style={{ fontSize: 14, color: '#666' }} />
-                                                            </div>
-
-                                                            {/* 厂商数据展示 */}
-                                                            <div style={{ padding: '0 0px' }}>
-                                                                <Carousel
-                                                                    key={`vendor-carousel-${activeTraceTab}`}
-                                                                    ref={carouselRef}
-                                                                    dots={false}
-                                                                    arrows={false}
-                                                                    autoplay={false}
-                                                                    style={{
-                                                                        padding: '0 40px',
-                                                                        willChange: 'transform',
-                                                                        transform: 'translate3d(0, 0, 0)'
-                                                                    }}
-                                                                    slidesToShow={3}
-                                                                    slidesToScroll={1}
-                                                                    infinite={true}
-                                                                    responsive={[
-                                                                        {
-                                                                            breakpoint: 1200,
-                                                                            settings: {
-                                                                                slidesToShow: 3,
-                                                                                slidesToScroll: 1
-                                                                            }
-                                                                        },
-                                                                        {
-                                                                            breakpoint: 768,
-                                                                            settings: {
-                                                                                slidesToShow: 2,
-                                                                                slidesToScroll: 1
-                                                                            }
-                                                                        }
-                                                                    ]}
-                                                                >
-                                                                    {[
-                                                                        { logo: '/images/华为.png', name: '华为威胁情报' },
-                                                                        { logo: '/images/奇安信.png', name: '奇安信威胁情报' },
-                                                                        { logo: '/images/腾讯.png', name: '腾讯威胁情报' },
-                                                                        { logo: '/images/360.png', name: '360威胁情报' },
-                                                                        { logo: '/images/阿里.png', name: '阿里云威胁情报' },
-                                                                        { logo: '/images/绿盟.png', name: '绿盟威胁情报' },
-                                                                        { logo: '/images/长亭.png', name: '长亭威胁情报' },
-                                                                        { logo: '/images/知道创宇.png', name: '知道创宇威胁情报' }
-                                                                    ].map((vendor, index) => (
-                                                                        <div key={index} style={{ padding: '0 8px' }}>
-                                                                            <div style={{
-                                                                                padding: '8px 0',
-                                                                                marginBottom: '8px',
-                                                                                height: '40px',
-                                                                                position: 'relative',
-                                                                                overflow: 'hidden'
-                                                                            }}>
-                                                                                <div style={{
-                                                                                    position: 'relative',
-                                                                                    width: 'fit-content',
-                                                                                    margin: '0 auto',
-                                                                                    height: '40px',
-                                                                                    lineHeight: '40px',
-                                                                                    whiteSpace: 'nowrap'
-                                                                                }}>
-                                                                                    <div style={{
-                                                                                        position: 'absolute',
-                                                                                        right: '100%',
-                                                                                        top: '47%',
-                                                                                        transform: 'translateY(-50%)',
-                                                                                        marginRight: '12px'
-                                                                                    }}>
-                                                                                        <img
-                                                                                            src={vendor.logo}
-                                                                                            alt={vendor.name}
-                                                                                            style={{
-                                                                                                width: 32,
-                                                                                                height: 32
-                                                                                            }}
-                                                                                        />
-                                                                                    </div>
-                                                                                    <span style={{
-                                                                                        fontSize: 16,
-                                                                                        fontWeight: 500,
-                                                                                        whiteSpace: 'nowrap',
-                                                                                        display: 'inline-block'
-                                                                                    }}>
-                                                                                        {vendor.name}
-                                                                                    </span>
-                                                                                </div>
-                                                                            </div>
-                                                                            <div>
-                                                                                {[
-                                                                                    {
-                                                                                        label: '威胁等级', value: index === 0 ? <Tag color="red">高危</Tag> :
-                                                                                            index === 1 ? <Tag color="green">低危</Tag> : <Tag color="orange">中危</Tag>
-                                                                                    },
-                                                                                    { label: '置信度', value: '高' },
-                                                                                    { label: '威胁类型', value: '恶意代码下载' },
-                                                                                    { label: '情报归属', value: '公有情报源' },
-                                                                                    { label: '经纬度信息', value: '30.34324,343.3434' },
-                                                                                    { label: '情报相关组织', value: index === 1 ? 'APT32' : 'Lazarus' },
-                                                                                    { label: '关联病毒家族', value: 'Lockbit勒索病毒' },
-                                                                                    { label: '入库时间', value: '2024-12-11 12:03:44' },
-                                                                                    { label: '过期时间', value: '2024-12-31 11:22:31' }
-                                                                                ].map((item, idx) => (
-                                                                                    <div
-                                                                                        key={idx}
-                                                                                        style={{
-                                                                                            padding: '12px 0',
-                                                                                            borderBottom: idx !== 8 ? '1px solid #f0f0f0' : 'none',
-                                                                                            textAlign: 'center'
-                                                                                        }}
-                                                                                    >
-                                                                                        <div style={{
-                                                                                            color: '#666',
-                                                                                            marginBottom: '8px',
-                                                                                            textAlign: 'center'
-                                                                                        }}>{item.label}</div>
-                                                                                        <div style={{
-                                                                                            textAlign: 'center'
-                                                                                        }}>{item.value}</div>
-                                                                                    </div>
-                                                                                ))}
-                                                                            </div>
-                                                                        </div>
-                                                                    ))}
-                                                                </Carousel>
-                                                            </div>
-                                                        </div>
-                                                    </Col>
-                                                </Row>
-                                            </Col>
-                                        </Row>
-                                    </Card>
-
-                                    {/* 带tabs的卡片 */}
-                                    <Card
-                                        tabList={[
-                                            { key: 'fingerprint', tab: '指纹信息' },
-                                            { key: 'ports', tab: '端口信息' },
-                                            { key: 'cSegment', tab: '同C段信息' }
-                                        ]}
-                                        activeTabKey={activeTraceTab}
-                                        onTabChange={handleTraceTabChange}
-                                    >
-                                        <div>
-                                            {tabContents[activeTraceTab as keyof typeof tabContents]}
-                                        </div>
-                                    </Card>
-                                </Space>
+                                <Empty description="暂无数据" />
                             ),
                         },
                         // 云端命中时不显示取证详情tab，需要KV联动权限

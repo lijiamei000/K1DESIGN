@@ -1,61 +1,75 @@
-.pathWrapper {
-    padding-top: 10px;
-    position: relative;
-    min-height: 100px;
+.externalPathWrapper {
+  padding-top: 10px;
+  position: relative;
+  min-height: 100px;
 }
 
 .pathContainer {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    position: relative;
-    padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
 }
 
 .lineLayer {
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    top: 32px;
-    height: 2px;
-    z-index: 1;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 32px;
+  height: 2px;
+  z-index: 1;
+}
+
+.blueLine {
+  position: absolute;
+  left: calc(16.67% + 32px);
+  width: calc(33.33% - 64px);
+  height: 0;
+  border-top: 2px dashed #f0f2f5;
 }
 
 .redLine {
-    position: absolute;
-    left: 32px;
-    right: 32px;
-    height: 0;
-    border-top: 2px dashed #f0f2f5;
+  position: absolute;
+  left: calc(50% + 32px);
+  width: calc(33.33% - 64px);
+  height: 0;
+  border-top: 2px dashed #f0f2f5;
 }
 
 .nodeSection {
-    flex: 0 0 40%;
-    text-align: left;
-
-    &.rightAlign {
-        text-align: right;
-    }
+  flex: 1;
+  max-width: 33.33%;
+  text-align: center;
 }
 
 .iconWrapper {
-    width: 64px;
-    height: 64px;
-    background: #f0f2f5;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 20px;
-    position: relative;
-    z-index: 2;
-
-    &.rightAlign {
-        margin-left: auto;
-    }
+  width: 64px;
+  height: 64px;
+  background: #f0f2f5;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  position: relative;
+  z-index: 2;
 }
 
 .icon {
-    width: 32px;
-    height: 32px;
+  width: 32px;
+  height: 32px;
+}
+
+.infoWrapper {
+  padding: 0 20px;
+
+  :global {
+    .ant-descriptions-item {
+      padding: 4px 0;
+    }
+
+    .ant-descriptions-item-label {
+      text-align: left;
+    }
+  }
 }
