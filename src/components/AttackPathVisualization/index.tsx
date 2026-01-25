@@ -1,5 +1,6 @@
 import React from 'react';
-import { Space, Typography, Tag, Descriptions } from 'antd';
+import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 import { RiAedFill } from '@remixicon/react';
@@ -105,6 +106,9 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     >
                                         加白
                                     </Typography.Link>
+                                    <Tooltip title="对攻击IP进行溯源">
+                                        <SearchOutlined style={{ color: '#1890ff', fontSize: '14px', cursor: 'pointer' }} />
+                                    </Tooltip>
                                 </Space>
                             </Descriptions.Item>
                             <Descriptions.Item label="威胁等级">

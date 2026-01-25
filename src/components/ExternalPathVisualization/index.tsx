@@ -1,5 +1,6 @@
 import React from 'react';
-import { Space, Typography, Tag, Descriptions } from 'antd';
+import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 import { RiAedFill } from '@remixicon/react';
@@ -163,7 +164,12 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                     <div className={styles.infoWrapper}>
                         <Descriptions column={1} size="small">
                             <Descriptions.Item label="外联目标">
-                                <Typography.Text copyable>{externalTargetInfo.target}</Typography.Text>
+                                <Space>
+                                    <Typography.Text copyable>{externalTargetInfo.target}</Typography.Text>
+                                    <Tooltip title="对外联目标进行溯源">
+                                        <SearchOutlined style={{ color: '#1890ff', fontSize: '14px', cursor: 'pointer' }} />
+                                    </Tooltip>
+                                </Space>
                             </Descriptions.Item>
                             {externalTargetInfo.survivalStatus && (
                                 <Descriptions.Item label="存活状态">
@@ -223,6 +229,25 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                     </div>
                 </div>
             )}
+
+            {/* 告警分析 */}
+            <div style={{ marginTop: 14, padding: '0 20px' }}>
+                <div style={{ marginBottom: 8 }}>
+                    <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>告警分析：</span>
+                </div>
+                <div style={{
+                    padding: '12px 16px',
+                    background: '#fafafa',
+                    borderRadius: '4px'
+                }}>
+                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                        <Typography.Text strong>{externalTargetInfo.target}</Typography.Text> 根据情报显示，近期有多家如<Typography.Text strong> 中***团、华***司 </Typography.Text>等单位组织对该目标发生过外联行为，常见的外联类型包括但不限于<Typography.Text strong> 远控木马、勒索软件 </Typography.Text>等，此外联目标偏好的行业包括<Typography.Text strong> 金融、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> {externalTargetInfo.aptGroup || '摩诃草'} </Typography.Text>组织。
+                    </Typography.Paragraph>
+                    <Typography.Paragraph style={{ marginBottom: 0 }}>
+                        最近我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等。均被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供相关的证据链信息。
+                    </Typography.Paragraph>
+                </div>
+            </div>
         </div>
     );
 };

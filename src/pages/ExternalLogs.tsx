@@ -1,7 +1,7 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Carousel } from 'antd';
-import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, CopyOutlined, GlobalOutlined, ApiOutlined, LeftOutlined, RightOutlined, UpOutlined, DownOutlined, CalendarOutlined, LinkOutlined, DownloadOutlined } from '@ant-design/icons';
+import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions } from 'antd';
+import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, DownloadOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
@@ -13,6 +13,8 @@ import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
 import { useNavigate } from 'react-router-dom';
 import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
+import { ReactFlow, Background, Controls, ControlButton, Handle, Position, Node as FlowNode, Edge } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 
 // 2. 类型定义
 // 定义筛选条件的类型
@@ -120,6 +122,63 @@ interface TimeUnit {
     value: string;
     multiplier: number;
 }
+
+// 自定义可展开节点组件
+const ExpandableNode = ({ data }: { data: any }) => {
+    const isExpanded = data.isExpanded;
+    const hasChildren = data.children && data.children.length > 0;
+
+    return (
+        <div
+            style={{
+                padding: '12px 16px',
+                borderRadius: '6px',
+                border: '1px solid #d9d9d9',
+                background: data.bgColor || '#fff',
+                color: '#000',
+                minWidth: '120px',
+                position: 'relative',
+            }}
+        >
+            <Handle
+                type="target"
+                position={Position.Left}
+                style={{ opacity: 0, pointerEvents: 'none' }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <Typography.Text
+                    strong={data.level === 0}
+                    style={{ color: '#000', fontSize: data.level === 0 ? '14px' : '13px' }}
+                >
+                    {data.label}
+                </Typography.Text>
+                {hasChildren && (
+                    <Button
+                        type="text"
+                        size="small"
+                        icon={isExpanded ? <MinusOutlined /> : <PlusOutlined />}
+                        onClick={data.onToggle}
+                        style={{
+                            padding: '0 4px',
+                            height: '20px',
+                            minWidth: '20px',
+                            color: '#bfbfbf',
+                        }}
+                    />
+                )}
+            </div>
+            <Handle
+                type="source"
+                position={Position.Right}
+                style={{ opacity: 0, pointerEvents: 'none' }}
+            />
+        </div>
+    );
+};
+
+const nodeTypes = {
+    expandable: ExpandableNode,
+};
 
 // 定义云端命中日志数据的接口
 interface CloudHitLog {
@@ -480,28 +539,29 @@ const ExternalLogs: React.FC = () => {
     const [cloudForm] = Form.useForm();
     const [cloudSelectedRows, setCloudSelectedRows] = useState<any[]>([]);
 
-    // 添加IP溯源相关的状态
-    const [activeTraceTab, setActiveTraceTab] = useState('fingerprint');
-    const carouselRef = useRef<any>(null);
-
     // 外联次数范围状态
     const [externalCountRange, setExternalCountRange] = useState<{ min: number | null; max: number | null }>({ min: null, max: null });
 
-    // 添加tabs切换处理函数
-    const handleTraceTabChange = (key: string) => {
-        setActiveTraceTab(key);
-        // 重置Carousel到第一页
-        if (carouselRef.current) {
-            carouselRef.current.goTo(0);
-        }
-    };
+    // 外联证据链展开状态
+    const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['current-external', 'other-externals']));
 
-    // 添加useEffect来确保在tabs切换时正确重置Carousel
-    useEffect(() => {
-        if (carouselRef.current) {
-            carouselRef.current.goTo(0);
-        }
-    }, [activeTraceTab]);
+    // 全屏状态
+    const [fullscreenModal, setFullscreenModal] = useState<{ open: boolean }>({
+        open: false
+    });
+
+    // 切换节点展开/折叠状态
+    const toggleNode = useCallback((nodeId: string) => {
+        setExpandedNodes(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(nodeId)) {
+                newSet.delete(nodeId);
+            } else {
+                newSet.add(nodeId);
+            }
+            return newSet;
+        });
+    }, []);
 
     // 工具函数
     const toggleModal = (key: keyof typeof modalState) => {
@@ -526,6 +586,547 @@ const ExternalLogs: React.FC = () => {
             : [...savedIps, { ip, type, key: ip }];
         localStorage.setItem('favoriteIps', JSON.stringify(newSavedIps));
     };
+
+    // 生成外联证据链 ReactFlow 节点和边
+    const getFlowData = useCallback(() => {
+        const nodes: FlowNode[] = [];
+        const edges: Edge[] = [];
+
+        const nodeSpacing = 100;
+        const infoNodeSpacing = 150;
+        const vendorNodeSpacing = 120; // 厂商节点间距更大
+
+        // 第一层：受控主机IP
+        const controlledHost = selectedLog?.controlledHost || '未知主机';
+
+        // 外联情报厂商数据
+        const intelVendors = [
+            { name: '奇安信', hit: true, reviewed: true },
+            { name: '腾讯', hit: true, reviewed: false },
+            { name: '360', hit: false, reviewed: false },
+            { name: '华为', hit: true, reviewed: true },
+            { name: '阿里云', hit: false, reviewed: false },
+            { name: '绿盟', hit: true, reviewed: false },
+            { name: '知道创宇', hit: true, reviewed: true },
+        ];
+
+        // 其他外联的目标数据
+        const otherTargets = [
+            { target: 'suspicious.io', count: 3 },
+            { target: '103.21.45.67', count: 2 },
+            { target: 'tracker.xyz/api', count: 4 },
+        ];
+
+        // 计算本次外联分支的高度
+        let currentExternalHeight = 0;
+        if (expandedNodes.has('current-external')) {
+            if (expandedNodes.has('current-target')) {
+                if (expandedNodes.has('current-threat-type')) {
+                    // 第五层有2个节点
+                    let layer5Height = infoNodeSpacing;
+
+                    // 如果情报命中情况展开，需要额外的空间容纳7个厂商
+                    if (expandedNodes.has('current-intel-hit')) {
+                        layer5Height = Math.max(layer5Height, 6 * vendorNodeSpacing);
+                    }
+
+                    // 如果外联行为展开，需要额外的空间容纳3个节点
+                    if (expandedNodes.has('current-external-behavior')) {
+                        layer5Height = Math.max(layer5Height, 2 * nodeSpacing);
+                    }
+
+                    currentExternalHeight = layer5Height;
+                } else {
+                    currentExternalHeight = 0;
+                }
+            } else {
+                currentExternalHeight = 0;
+            }
+        }
+
+        // 第二层位置计算
+        const currentExternalY = 100;
+        const otherExternalsY = currentExternalY + Math.max(currentExternalHeight, 100) + 150;
+        const controlledHostY = (currentExternalY + otherExternalsY) / 2;
+
+        // 第一层：受控主机
+        nodes.push({
+            id: 'controlled-host',
+            type: 'expandable',
+            position: { x: 50, y: controlledHostY },
+            data: {
+                label: controlledHost,
+                level: 0,
+                isExpanded: false,
+                children: [],
+            },
+        });
+
+        // ===== 本次外联分支 =====
+        nodes.push({
+            id: 'current-external',
+            type: 'expandable',
+            position: { x: 300, y: currentExternalY },
+            data: {
+                label: '本次外联',
+                level: 1,
+                isExpanded: expandedNodes.has('current-external'),
+                children: [{ id: 'current' }],
+                onToggle: () => toggleNode('current-external'),
+            },
+        });
+
+        edges.push({
+            id: 'e-host-current',
+            source: 'controlled-host',
+            target: 'current-external',
+            type: 'smoothstep',
+            animated: true,
+        });
+
+        // 本次外联展开：外联目标
+        if (expandedNodes.has('current-external')) {
+            const externalTarget = selectedLog?.externalTarget || '未知目标';
+            const threatType = selectedLog?.targetType || '未知威胁类型';
+
+            nodes.push({
+                id: 'current-target',
+                type: 'expandable',
+                position: { x: 600, y: currentExternalY },
+                data: {
+                    label: externalTarget,
+                    level: 2,
+                    isExpanded: expandedNodes.has('current-target'),
+                    children: [{ id: 'threat-type' }],
+                    onToggle: () => toggleNode('current-target'),
+                },
+            });
+
+            edges.push({
+                id: 'e-current-target',
+                source: 'current-external',
+                target: 'current-target',
+                type: 'smoothstep',
+                animated: true,
+            });
+
+            // 外联目标展开：威胁类型
+            if (expandedNodes.has('current-target')) {
+                nodes.push({
+                    id: 'current-threat-type',
+                    type: 'expandable',
+                    position: { x: 900, y: currentExternalY },
+                    data: {
+                        label: threatType,
+                        level: 3,
+                        isExpanded: expandedNodes.has('current-threat-type'),
+                        children: [{ id: 'intel' }, { id: 'behavior' }],
+                        onToggle: () => toggleNode('current-threat-type'),
+                    },
+                });
+
+                edges.push({
+                    id: 'e-target-threat',
+                    source: 'current-target',
+                    target: 'current-threat-type',
+                    type: 'smoothstep',
+                    animated: true,
+                });
+
+                // 威胁类型展开：情报命中情况 和 外联行为
+                if (expandedNodes.has('current-threat-type')) {
+                    const intelHitY = currentExternalY - infoNodeSpacing / 2;
+                    const behaviorY = currentExternalY + infoNodeSpacing / 2;
+
+                    // 情报命中情况节点
+                    nodes.push({
+                        id: 'current-intel-hit',
+                        type: 'expandable',
+                        position: { x: 1200, y: intelHitY },
+                        data: {
+                            label: '情报命中情况',
+                            level: 4,
+                            isExpanded: expandedNodes.has('current-intel-hit'),
+                            children: intelVendors.map((_, i) => ({ id: `vendor-${i}` })),
+                            onToggle: () => toggleNode('current-intel-hit'),
+                        },
+                    });
+
+                    edges.push({
+                        id: 'e-threat-intel',
+                        source: 'current-threat-type',
+                        target: 'current-intel-hit',
+                        type: 'smoothstep',
+                        animated: true,
+                    });
+
+                    // 情报命中情况展开：7个厂商
+                    if (expandedNodes.has('current-intel-hit')) {
+                        const vendorsStartY = intelHitY - (intelVendors.length - 1) * vendorNodeSpacing / 2;
+
+                        intelVendors.forEach((vendor, index) => {
+                            const vendorY = vendorsStartY + index * vendorNodeSpacing;
+                            const vendorLabel = (
+                                <div style={{ textAlign: 'left', minWidth: '180px' }}>
+                                    <div style={{ fontWeight: 'bold', marginBottom: '8px', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                                        {vendor.name}
+                                    </div>
+                                    <div style={{ fontSize: '12px', color: '#666' }}>
+                                        <div style={{ marginBottom: '4px' }}>命中：{vendor.hit ? '是' : '否'}</div>
+                                        <div>二次研判：{vendor.reviewed ? '是' : '否'}</div>
+                                    </div>
+                                </div>
+                            );
+
+                            nodes.push({
+                                id: `current-vendor-${index}`,
+                                type: 'expandable',
+                                position: { x: 1500, y: vendorY },
+                                data: {
+                                    label: vendorLabel,
+                                    level: 5,
+                                    isExpanded: false,
+                                    children: [],
+                                },
+                            });
+
+                            edges.push({
+                                id: `e-intel-vendor-${index}`,
+                                source: 'current-intel-hit',
+                                target: `current-vendor-${index}`,
+                                type: 'smoothstep',
+                                animated: true,
+                            });
+                        });
+                    }
+
+                    // 外联行为节点
+                    nodes.push({
+                        id: 'current-external-behavior',
+                        type: 'expandable',
+                        position: { x: 1200, y: behaviorY },
+                        data: {
+                            label: '外联行为',
+                            level: 4,
+                            isExpanded: expandedNodes.has('current-external-behavior'),
+                            children: [{ id: 'count' }, { id: 'traffic' }, { id: 'duration' }],
+                            onToggle: () => toggleNode('current-external-behavior'),
+                        },
+                    });
+
+                    edges.push({
+                        id: 'e-threat-behavior',
+                        source: 'current-threat-type',
+                        target: 'current-external-behavior',
+                        type: 'smoothstep',
+                        animated: true,
+                    });
+
+                    // 外联行为展开：3个固定节点
+                    if (expandedNodes.has('current-external-behavior')) {
+                        const behaviorStartY = behaviorY - nodeSpacing;
+
+                        const behaviorData = [
+                            { label: '外联次数', value: selectedLog?.externalCount || 0 },
+                            { label: '外联流量', value: '32MB' },
+                            { label: '持续时间', value: '2小时30分' },
+                        ];
+
+                        behaviorData.forEach((item, index) => {
+                            const itemY = behaviorStartY + index * nodeSpacing;
+                            const itemLabel = `${item.label}：${item.value}`;
+
+                            nodes.push({
+                                id: `current-behavior-${index}`,
+                                type: 'expandable',
+                                position: { x: 1500, y: itemY },
+                                data: {
+                                    label: itemLabel,
+                                    level: 5,
+                                    isExpanded: false,
+                                    children: [],
+                                },
+                            });
+
+                            edges.push({
+                                id: `e-behavior-${index}`,
+                                source: 'current-external-behavior',
+                                target: `current-behavior-${index}`,
+                                type: 'smoothstep',
+                                animated: true,
+                            });
+                        });
+                    }
+                }
+            }
+        }
+
+        // ===== 其他外联分支 =====
+        nodes.push({
+            id: 'other-externals',
+            type: 'expandable',
+            position: { x: 300, y: otherExternalsY },
+            data: {
+                label: '其他外联',
+                level: 1,
+                isExpanded: expandedNodes.has('other-externals'),
+                children: [{ id: 'other1' }, { id: 'other2' }, { id: 'other3' }],
+                onToggle: () => toggleNode('other-externals'),
+            },
+        });
+
+        edges.push({
+            id: 'e-host-other',
+            source: 'controlled-host',
+            target: 'other-externals',
+            type: 'smoothstep',
+            animated: true,
+        });
+
+        // 其他外联展开：多个目标
+        if (expandedNodes.has('other-externals')) {
+            let currentY = otherExternalsY;
+            const targetStartYPositions: number[] = [];
+
+            // 第一遍：计算每个目标分支需要的空间
+            otherTargets.forEach((targetData, targetIndex) => {
+                const targetNodeId = `other-target-${targetIndex}`;
+                const isTargetExpanded = expandedNodes.has(targetNodeId);
+
+                if (isTargetExpanded) {
+                    const threatCount = targetData.count;
+                    let maxThreatHeight = (threatCount - 1) * nodeSpacing;
+
+                    // 检查每个威胁类型的展开状态
+                    for (let i = 0; i < threatCount; i++) {
+                        const threatNodeId = `${targetNodeId}-threat-${i}`;
+                        if (expandedNodes.has(threatNodeId)) {
+                            let threatHeight = infoNodeSpacing;
+
+                            // 如果情报命中情况展开
+                            if (expandedNodes.has(`${threatNodeId}-intel-hit`)) {
+                                threatHeight = Math.max(threatHeight, 6 * vendorNodeSpacing);
+                            }
+
+                            // 如果外联行为展开
+                            if (expandedNodes.has(`${threatNodeId}-external-behavior`)) {
+                                threatHeight = Math.max(threatHeight, 2 * nodeSpacing);
+                            }
+
+                            maxThreatHeight = Math.max(maxThreatHeight, threatHeight);
+                        }
+                    }
+
+                    targetStartYPositions.push(currentY - maxThreatHeight / 2);
+                    currentY += maxThreatHeight + nodeSpacing;
+                } else {
+                    targetStartYPositions.push(currentY);
+                    currentY += nodeSpacing;
+                }
+            });
+
+            // 计算其他外联节点应该居中的位置
+            const firstTargetY = targetStartYPositions[0];
+            const lastTargetY = targetStartYPositions[targetStartYPositions.length - 1];
+            const otherExternalsCenterY = (firstTargetY + lastTargetY) / 2;
+
+            // 更新其他外联节点的位置
+            const otherExternalsNode = nodes.find(n => n.id === 'other-externals');
+            if (otherExternalsNode) {
+                otherExternalsNode.position.y = otherExternalsCenterY;
+            }
+
+            // 第二遍：创建目标节点和子节点
+            otherTargets.forEach((targetData, targetIndex) => {
+                const targetNodeId = `other-target-${targetIndex}`;
+                const targetY = targetStartYPositions[targetIndex];
+
+                nodes.push({
+                    id: targetNodeId,
+                    type: 'expandable',
+                    position: { x: 600, y: targetY },
+                    data: {
+                        label: `${targetData.target}（${targetData.count}）`,
+                        level: 2,
+                        isExpanded: expandedNodes.has(targetNodeId),
+                        children: Array(targetData.count).fill({ id: 'threat' }),
+                        onToggle: () => toggleNode(targetNodeId),
+                    },
+                });
+
+                edges.push({
+                    id: `e-other-${targetNodeId}`,
+                    source: 'other-externals',
+                    target: targetNodeId,
+                    type: 'smoothstep',
+                    animated: true,
+                });
+
+                // 目标展开：威胁类型
+                if (expandedNodes.has(targetNodeId)) {
+                    const threatCount = targetData.count;
+                    const threatsStartY = targetY - (threatCount - 1) * nodeSpacing / 2;
+
+                    const threatTypes = ['远控木马', '勒索软件', '僵尸网络', '矿池'];
+
+                    for (let i = 0; i < threatCount; i++) {
+                        const threatType = threatTypes[i % threatTypes.length];
+                        const threatY = threatsStartY + i * nodeSpacing;
+                        const threatNodeId = `${targetNodeId}-threat-${i}`;
+
+                        nodes.push({
+                            id: threatNodeId,
+                            type: 'expandable',
+                            position: { x: 900, y: threatY },
+                            data: {
+                                label: threatType,
+                                level: 3,
+                                isExpanded: expandedNodes.has(threatNodeId),
+                                children: [{ id: 'intel' }, { id: 'behavior' }],
+                                onToggle: () => toggleNode(threatNodeId),
+                            },
+                        });
+
+                        edges.push({
+                            id: `e-${targetNodeId}-${threatNodeId}`,
+                            source: targetNodeId,
+                            target: threatNodeId,
+                            type: 'smoothstep',
+                            animated: true,
+                        });
+
+                        // 威胁类型展开：情报命中情况 和 外联行为
+                        if (expandedNodes.has(threatNodeId)) {
+                            const intelHitY = threatY - infoNodeSpacing / 2;
+                            const behaviorY = threatY + infoNodeSpacing / 2;
+
+                            // 情报命中情况节点
+                            nodes.push({
+                                id: `${threatNodeId}-intel-hit`,
+                                type: 'expandable',
+                                position: { x: 1200, y: intelHitY },
+                                data: {
+                                    label: '情报命中情况',
+                                    level: 4,
+                                    isExpanded: expandedNodes.has(`${threatNodeId}-intel-hit`),
+                                    children: intelVendors.map((_, idx) => ({ id: `vendor-${idx}` })),
+                                    onToggle: () => toggleNode(`${threatNodeId}-intel-hit`),
+                                },
+                            });
+
+                            edges.push({
+                                id: `e-${threatNodeId}-intel`,
+                                source: threatNodeId,
+                                target: `${threatNodeId}-intel-hit`,
+                                type: 'smoothstep',
+                                animated: true,
+                            });
+
+                            // 情报命中情况展开：7个厂商
+                            if (expandedNodes.has(`${threatNodeId}-intel-hit`)) {
+                                const vendorsStartY = intelHitY - (intelVendors.length - 1) * vendorNodeSpacing / 2;
+
+                                intelVendors.forEach((vendor, vendorIndex) => {
+                                    const vendorY = vendorsStartY + vendorIndex * vendorNodeSpacing;
+                                    const vendorLabel = (
+                                        <div style={{ textAlign: 'left', minWidth: '180px' }}>
+                                            <div style={{ fontWeight: 'bold', marginBottom: '8px', borderBottom: '1px solid #eee', paddingBottom: '4px' }}>
+                                                {vendor.name}
+                                            </div>
+                                            <div style={{ fontSize: '12px', color: '#666' }}>
+                                                <div style={{ marginBottom: '4px' }}>命中：{vendor.hit ? '是' : '否'}</div>
+                                                <div>二次研判：{vendor.reviewed ? '是' : '否'}</div>
+                                            </div>
+                                        </div>
+                                    );
+
+                                    nodes.push({
+                                        id: `${threatNodeId}-vendor-${vendorIndex}`,
+                                        type: 'expandable',
+                                        position: { x: 1500, y: vendorY },
+                                        data: {
+                                            label: vendorLabel,
+                                            level: 5,
+                                            isExpanded: false,
+                                            children: [],
+                                        },
+                                    });
+
+                                    edges.push({
+                                        id: `e-${threatNodeId}-intel-vendor-${vendorIndex}`,
+                                        source: `${threatNodeId}-intel-hit`,
+                                        target: `${threatNodeId}-vendor-${vendorIndex}`,
+                                        type: 'smoothstep',
+                                        animated: true,
+                                    });
+                                });
+                            }
+
+                            // 外联行为节点
+                            nodes.push({
+                                id: `${threatNodeId}-external-behavior`,
+                                type: 'expandable',
+                                position: { x: 1200, y: behaviorY },
+                                data: {
+                                    label: '外联行为',
+                                    level: 4,
+                                    isExpanded: expandedNodes.has(`${threatNodeId}-external-behavior`),
+                                    children: [{ id: 'count' }, { id: 'traffic' }, { id: 'duration' }],
+                                    onToggle: () => toggleNode(`${threatNodeId}-external-behavior`),
+                                },
+                            });
+
+                            edges.push({
+                                id: `e-${threatNodeId}-behavior`,
+                                source: threatNodeId,
+                                target: `${threatNodeId}-external-behavior`,
+                                type: 'smoothstep',
+                                animated: true,
+                            });
+
+                            // 外联行为展开：3个固定节点
+                            if (expandedNodes.has(`${threatNodeId}-external-behavior`)) {
+                                const behaviorStartY = behaviorY - nodeSpacing;
+
+                                const behaviorData = [
+                                    { label: '外联次数', value: Math.floor(Math.random() * 100) + 1 },
+                                    { label: '外联流量', value: `${Math.floor(Math.random() * 100)}MB` },
+                                    { label: '持续时间', value: `${Math.floor(Math.random() * 5)}小时${Math.floor(Math.random() * 60)}分` },
+                                ];
+
+                                behaviorData.forEach((item, behaviorIndex) => {
+                                    const itemY = behaviorStartY + behaviorIndex * nodeSpacing;
+                                    const itemLabel = `${item.label}：${item.value}`;
+
+                                    nodes.push({
+                                        id: `${threatNodeId}-behavior-${behaviorIndex}`,
+                                        type: 'expandable',
+                                        position: { x: 1500, y: itemY },
+                                        data: {
+                                            label: itemLabel,
+                                            level: 5,
+                                            isExpanded: false,
+                                            children: [],
+                                        },
+                                    });
+
+                                    edges.push({
+                                        id: `e-${threatNodeId}-behavior-${behaviorIndex}`,
+                                        source: `${threatNodeId}-external-behavior`,
+                                        target: `${threatNodeId}-behavior-${behaviorIndex}`,
+                                        type: 'smoothstep',
+                                        animated: true,
+                                    });
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        return { nodes, edges };
+    }, [expandedNodes, toggleNode, selectedLog]);
 
     const filterData = useMemo(() => {
         return (data: any[]) => {
@@ -941,306 +1542,6 @@ const ExternalLogs: React.FC = () => {
     };
 
 
-
-    // 添加TagList组件
-    const TagList: React.FC<{
-        title: string;
-        tags: string[];
-        maxDisplayCount?: number;
-    }> = ({ title, tags, maxDisplayCount = 10 }) => {
-        const [expanded, setExpanded] = useState(false);
-        const shouldShowExpand = tags.length > maxDisplayCount;
-        const displayTags = expanded ? tags : tags.slice(0, maxDisplayCount);
-
-        return (
-            <div style={{ marginBottom: 16 }}>
-                <Row wrap={false} align="middle">
-                    <Col flex="120px">
-                        <span style={{ color: '#666' }}>{title}</span>
-                    </Col>
-                    <Col flex="auto">
-                        <Space size={[8, 8]} wrap style={{ display: 'flex', flexWrap: 'wrap' }}>
-                            {displayTags.map((tag, index) => (
-                                <Tag key={index} color="blue">{tag}</Tag>
-                            ))}
-                            {shouldShowExpand && (
-                                <Button
-                                    type="link"
-                                    size="small"
-                                    onClick={() => setExpanded(!expanded)}
-                                    style={{ padding: '0 4px' }}
-                                >
-                                    {expanded ? '收起' : '展开全部'}
-                                </Button>
-                            )}
-                        </Space>
-                    </Col>
-                </Row>
-            </div>
-        );
-    };
-
-    // 添加PortCard组件
-    const PortCard: React.FC<{
-        port: number;
-        time: string;
-        protocol: string;
-        serviceName: string;
-        version: string;
-    }> = ({ port, time, protocol, serviceName, version }) => {
-        return (
-            <div style={{
-                padding: '16px 0',
-                border: '1px solid #f3f3f3',
-                borderRadius: 6,
-                minWidth: 320,
-            }}>
-                <Row>
-                    <Col style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        position: 'relative',
-                        padding: '0 16px'
-                    }}>
-                        <div style={{ fontSize: 16, fontWeight: 500, color: '#333' }}>端口</div>
-                        <div style={{ fontSize: 30, color: '#0E7CFD', marginTop: 16, fontWeight: 700 }}>{port}</div>
-                        <div style={{
-                            position: 'absolute',
-                            right: 0,
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            width: 1,
-                            height: '100%',
-                            backgroundColor: '#f3f3f3'
-                        }} />
-                    </Col>
-                    <Col style={{ padding: '0 32px 0 16px' }}>
-                        <Space direction="vertical" size={8} style={{ width: '100%' }}>
-                            <div>
-                                <CalendarOutlined style={{ marginRight: 8 }} />
-                                {time}
-                            </div>
-                            <div>服务协议：{protocol}</div>
-                            <div>服务名称：{serviceName || '-'}</div>
-                            <div>版本信息：{version || '-'}</div>
-                        </Space>
-                    </Col>
-                </Row>
-            </div >
-        );
-    };
-
-    // 添加tabs内容渲染函数
-    const renderFingerprint = () => {
-        const fingerprintData = {
-            assetTags: [
-                'Windows Server', 'IIS 8.5', 'Microsoft-HTTPAPI/2.0',
-                'ASP.NET', '.NET Framework 4.0', 'Windows Server 2012',
-                'Microsoft SQL Server 2014', 'Windows防火墙', 'Windows更新服务',
-                'Remote Desktop Services', 'Windows Management Instrumentation',
-                'Windows任务计划程序', 'Windows事件日志'
-            ],
-            components: [
-                'jQuery 1.12.4', 'Bootstrap 3.3.7', 'Vue.js 2.6.11',
-                'Axios 0.19.2', 'Moment.js 2.24.0', 'Lodash 4.17.15',
-                'ECharts 4.7.0', 'React 16.13.1', 'Webpack 4.42.0',
-                'Node.js 12.16.1'
-            ],
-            titles: [
-                '登录页面', '系统管理', '用户管理', '权限管理',
-                '日志查询', '数据统计', '监控中心', '配置中心',
-                '任务管理', '资源管理'
-            ],
-            certificates: [
-                'DigiCert SHA2 Secure Server CA', 'Let\'s Encrypt Authority X3',
-                'Symantec Class 3 EV SSL CA', 'GlobalSign Organization Validation CA',
-                'Comodo RSA Domain Validation Secure Server CA'
-            ]
-        };
-
-        return (
-            <div>
-                <TagList title="资产标签" tags={fingerprintData.assetTags} />
-                <TagList title="组件信息" tags={fingerprintData.components} />
-                <TagList title="网站标题" tags={fingerprintData.titles} />
-                <TagList title="HTTPS证书" tags={fingerprintData.certificates} />
-            </div>
-        );
-    };
-
-    const renderPorts = () => {
-        const [expanded, setExpanded] = useState(false);
-
-        const portsData = [
-            { port: 21, time: '2023-12-01 15:30:00', protocol: 'FTP', serviceName: 'vsftpd', version: '3.0.3' },
-            { port: 22, time: '2023-12-01 15:30:00', protocol: 'SSH', serviceName: 'OpenSSH', version: '8.2p1' },
-            { port: 80, time: '2023-12-01 15:30:00', protocol: 'HTTP', serviceName: 'nginx', version: '1.18.0' },
-            { port: 443, time: '2023-12-01 15:30:00', protocol: 'HTTPS', serviceName: 'nginx', version: '1.18.0' },
-            { port: 3306, time: '2023-12-01 15:30:00', protocol: 'MySQL', serviceName: 'MySQL', version: '8.0.23' },
-            { port: 6379, time: '2023-12-01 15:30:00', protocol: 'Redis', serviceName: 'Redis', version: '6.0.9' },
-            { port: 8080, time: '2023-12-01 15:30:00', protocol: 'HTTP', serviceName: 'Tomcat', version: '9.0.41' },
-            { port: 9000, time: '2023-12-01 15:30:00', protocol: 'HTTP', serviceName: '', version: '' },
-            { port: 9090, time: '2023-12-01 15:30:00', protocol: 'HTTP', serviceName: '', version: '' },
-            { port: 27017, time: '2023-12-01 15:30:00', protocol: 'MongoDB', serviceName: 'MongoDB', version: '4.4.3' }
-        ];
-
-        // 根据展开状态决定显示全部端口数据还是仅显示前5个
-        const displayPorts = expanded ? portsData : portsData.slice(0, 4);
-
-        return (
-            // 外层容器，使用相对定位以便放置展开/收起按钮
-            <div style={{ position: 'relative' }}>
-                <Row gutter={[24, 24]} style={{
-                    marginBottom: portsData.length > 5 ? 16 : 0,
-                }}>
-                    {displayPorts.map((port, index) => (
-                        <Col key={index} span={12} style={{ paddingLeft: 12, paddingRight: 12 }}>
-                            <PortCard {...port} />
-                        </Col>
-                    ))}
-                </Row>
-
-                {/* 当端口数据超过5条时显示展开/收起按钮 */}
-                {portsData.length > 4 && (
-                    <div style={{
-                        // 使用绝对定位将按钮固定在底部中间
-                        position: 'absolute',
-                        bottom: -32,
-                        left: '50%',
-                        transform: 'translateX(-50%)',  // 水平居中对齐
-                        cursor: 'pointer',
-                        color: '#0E7CFD'
-                    }}
-                        onClick={() => setExpanded(!expanded)}
-                    >
-                        {/* 根据展开状态显示向上或向下箭头图标 */}
-                        {expanded ? <UpOutlined /> : <DownOutlined />}
-                    </div>
-                )}
-            </div>
-        );
-    };
-
-    // 添加同C段信息渲染函数
-    const renderCSegment = () => {
-        return (
-            <Table
-                columns={[
-                    {
-                        title: 'IP地址',
-                        dataIndex: 'ip',
-                        key: 'ip',
-                    },
-                    {
-                        title: '威胁等级',
-                        dataIndex: 'threatLevel',
-                        key: 'threatLevel',
-                        render: (level) => {
-                            const colors: Record<string, string> = {
-                                '高危': 'red',
-                                '中危': 'orange',
-                                '低危': 'green'
-                            };
-                            return <Tag color={colors[level]}>{level}</Tag>;
-                        }
-                    },
-                    {
-                        title: '威胁类型',
-                        dataIndex: 'intelType',
-                        key: 'intelType',
-                    },
-                    {
-                        title: '归属地',
-                        dataIndex: 'location',
-                        key: 'location',
-                        render: ({ country, city }) => {
-                            return (
-                                <Space>
-                                    <span>{country} | {city}</span>
-                                </Space>
-                            );
-                        },
-                    },
-                    {
-                        title: '创建时间',
-                        dataIndex: 'firstAttackTime',
-                        key: 'firstAttackTime',
-                    },
-                    {
-                        title: '更新时间',
-                        dataIndex: 'updateTime',
-                        key: 'updateTime',
-                    }
-                ]}
-                dataSource={[
-                    {
-                        key: '1',
-                        ip: '156.254.127.100',
-                        threatLevel: '高危',
-                        intelType: '恶意扫描',
-                        location: {
-                            country: '美国',
-                            city: '纽约'
-                        },
-                        firstAttackTime: '2023-12-01 15:30:00',
-                        updateTime: '2023-12-05 10:20:00'
-                    },
-                    {
-                        key: '2',
-                        ip: '156.254.127.101',
-                        threatLevel: '中危',
-                        intelType: 'DDoS攻击',
-                        location: {
-                            country: '中国',
-                            city: '北京'
-                        },
-                        firstAttackTime: '2023-11-28 09:15:00',
-                        updateTime: '2023-12-04 16:45:00'
-                    },
-                    {
-                        key: '3',
-                        ip: '156.254.127.102',
-                        threatLevel: '高危',
-                        intelType: '漏洞利用',
-                        location: {
-                            country: '俄罗斯',
-                            city: '莫斯科'
-                        },
-                        firstAttackTime: '2023-11-25 14:20:00',
-                        updateTime: '2023-12-03 11:30:00'
-                    },
-                    {
-                        key: '4',
-                        ip: '156.254.127.103',
-                        threatLevel: '低危',
-                        intelType: '可疑流量',
-                        location: {
-                            country: '英国',
-                            city: '伦敦'
-                        },
-                        firstAttackTime: '2023-11-20 08:40:00',
-                        updateTime: '2023-12-02 09:15:00'
-                    }
-                ]}
-                pagination={{
-                    total: 4,
-                    pageSize: 10,
-                    showSizeChanger: true,
-                    showQuickJumper: true,
-                    showTotal: (total) => `共 ${total} 条记录`,
-                }}
-            />
-        );
-    };
-
-    // 更新tabs内容 - 去掉attackPath
-    const tabContents = {
-        fingerprint: renderFingerprint(),
-        ports: renderPorts(),
-        cSegment: renderCSegment()
-    };
 
     // 外联次数范围输入组件
     const ExternalCountRangeInput: React.FC<{
@@ -2065,7 +2366,32 @@ const ExternalLogs: React.FC = () => {
                             key: 'evidenceChain',
                             label: '外联证据链',
                             children: (
-                                <Empty description="暂无数据" />
+                                <div style={{ height: '600px', width: '100%' }}>
+                                    <style>
+                                        {`
+                                            .react-flow__attribution {
+                                                display: none !important;
+                                            }
+                                        `}
+                                    </style>
+                                    <ReactFlow
+                                        nodes={getFlowData().nodes}
+                                        edges={getFlowData().edges}
+                                        nodeTypes={nodeTypes}
+                                        fitView
+                                        minZoom={0.5}
+                                        maxZoom={1.5}
+                                        nodesDraggable={false}
+                                        nodesConnectable={false}
+                                    >
+                                        <Background />
+                                        <Controls showZoom={true} showFitView={true} showInteractive={false}>
+                                            <ControlButton onClick={() => setFullscreenModal({ open: true })}>
+                                                <FullscreenOutlined />
+                                            </ControlButton>
+                                        </Controls>
+                                    </ReactFlow>
+                                </div>
                             ),
                         },
                         {
@@ -2289,303 +2615,6 @@ const ExternalLogs: React.FC = () => {
                                 />
                             ),
                         },
-                        {
-                            key: 'logInfo',
-                            label: '日志信息',
-                            children: (
-                                <Space direction="vertical" style={{ width: '100%' }} size="large">
-
-                                    {selectedLog?.intelHitSource !== '云端命中' && (
-                                    <Card title="外联地址">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                <Tag 
-                                                    color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}
-                                                    bordered={false}
-                                                >
-                                                    {selectedLog?.requestInfo?.protocol?.toUpperCase() || 'UNKNOWN'}
-                                                </Tag>
-                                                {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.requestInfo?.method && (
-                                                    <Tag color="green" bordered={false}>
-                                                        {selectedLog?.requestInfo?.method}
-                                                    </Tag>
-                                                )}
-                                                <Typography.Text copyable>
-                                                    {selectedLog?.requestInfo?.url || selectedLog?.externalDomain || ''}
-                                                </Typography.Text>
-                                                {!['dns', 'tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedLog?.responseInfo?.statusCode && (
-                                                    <Tag color="gold" bordered={false}>
-                                                        {selectedLog.responseInfo.statusCode}
-                                                    </Tag>
-                                                )}
-                                            </div>
-                                            {selectedLog?.intelHitSource !== '云端命中' && !['tcp', 'udp'].includes(selectedLog?.requestInfo?.protocol || '') && selectedPermissions.includes('pacp_retention') && (
-                                                <Button type="link">下载PCAP包</Button>
-                                            )}
-                                        </div>
-                                    </Card>
-                                    )}
-
-                                    {/* 云端命中时显示汇总数据表格 */}
-                                    {selectedLog?.intelHitSource === '云端命中' && (
-                                        <Card title="汇总数据">
-                                            <Table
-                                                dataSource={[
-                                                    {
-                                                        key: '1',
-                                                        alertTime: selectedLog?.time || dayjs().format('YYYY-MM-DD HH:mm:ss'),
-                                                        controlledHost: selectedLog?.controlledHost || '',
-                                                        destinationIp: selectedLog?.destinationIp || selectedLog?.nextHopDns || '',
-                                                        externalDomain: selectedLog?.externalDomain || '-',
-                                                        targetType: selectedLog?.targetType || '-'
-                                                    }
-                                                ]}
-                                                columns={[
-                                                    {
-                                                        title: '告警时间',
-                                                        dataIndex: 'alertTime',
-                                                        key: 'alertTime',
-                                                        width: 180,
-                                                    },
-                                                    {
-                                                        title: '受控主机',
-                                                        dataIndex: 'controlledHost',
-                                                        key: 'controlledHost',
-                                                        width: 150,
-                                                    },
-                                                    {
-                                                        title: '目的IP',
-                                                        dataIndex: 'destinationIp',
-                                                        key: 'destinationIp',
-                                                        width: 150,
-                                                    },
-                                                    {
-                                                        title: '外联域名/URL',
-                                                        dataIndex: 'externalDomain',
-                                                        key: 'externalDomain',
-                                                        ellipsis: true,
-                                                    },
-                                                    {
-                                                        title: '威胁类型',
-                                                        dataIndex: 'targetType',
-                                                        key: 'targetType',
-                                                        width: 120,
-                                                    }
-                                                ]}
-                                                pagination={false}
-                                                size="small"
-                                            />
-                                        </Card>
-                                    )}
-
-                                    {/* 云端命中时只显示告警信息详情，不显示其他卡片 */}
-                                    {selectedLog?.intelHitSource !== '云端命中' && (
-                                        <>
-                                            {selectedLog?.requestInfo?.protocol === 'dns' && (
-                                                <Card title="DNS响应">
-                                                    <Tabs
-                                                        items={[
-                                                            {
-                                                                key: 'header',
-                                                                label: '报文头',
-                                                                children: (
-                                                                    <Descriptions bordered column={2} size="small">
-                                                                        <Descriptions.Item label="报文标识">
-                                                                            {selectedLog?.dnsResponse?.header.id}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="响应标志">
-                                                                            {selectedLog?.dnsResponse?.header.qr ? '响应' : '查询'}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="操作码">
-                                                                            {selectedLog?.dnsResponse?.header.opcode}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="权威应答">
-                                                                            {selectedLog?.dnsResponse?.header.aa ? '是' : '否'}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="截断标志">
-                                                                            {selectedLog?.dnsResponse?.header.tc ? '是' : '否'}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="期望递归">
-                                                                            {selectedLog?.dnsResponse?.header.rd ? '是' : '否'}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="递归可用">
-                                                                            {selectedLog?.dnsResponse?.header.ra ? '是' : '否'}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="返回码">
-                                                                            {selectedLog?.dnsResponse?.header.rcode}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="问题数">
-                                                                            {selectedLog?.dnsResponse?.header.qdcount}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="回答数">
-                                                                            {selectedLog?.dnsResponse?.header.ancount}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="授权数">
-                                                                            {selectedLog?.dnsResponse?.header.nscount}
-                                                                        </Descriptions.Item>
-                                                                        <Descriptions.Item label="附加数">
-                                                                            {selectedLog?.dnsResponse?.header.arcount}
-                                                                        </Descriptions.Item>
-                                                                    </Descriptions>
-                                                                ),
-                                                            },
-                                                            {
-                                                                key: 'answers',
-                                                                label: '应答记录',
-                                                                children: (
-                                                                    <Table
-                                                                        dataSource={selectedLog?.dnsResponse?.answers.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                        columns={[
-                                                                            { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                            { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                            { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                            { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                        ]}
-                                                                        pagination={false}
-                                                                        size="small"
-                                                                    />
-                                                                ),
-                                                            },
-                                                            {
-                                                                key: 'authority',
-                                                                label: '权威记录',
-                                                                children: (
-                                                                    <Table
-                                                                        dataSource={selectedLog?.dnsResponse?.authority.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                        columns={[
-                                                                            { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                            { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                            { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                            { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                        ]}
-                                                                        pagination={false}
-                                                                        size="small"
-                                                                    />
-                                                                ),
-                                                            },
-                                                            {
-                                                                key: 'additional',
-                                                                label: '附加记录',
-                                                                children: (
-                                                                    <Table
-                                                                        dataSource={selectedLog?.dnsResponse?.additional.map((item: { name: string; type: string; ttl: number; data: string }, index: number) => ({ ...item, key: index }))}
-                                                                        columns={[
-                                                                            { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                            { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                            { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                            { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                        ]}
-                                                                        pagination={false}
-                                                                        size="small"
-                                                                    />
-                                                                ),
-                                                            },
-                                                        ]}
-                                                    />
-                                                </Card>
-                                            )}
-
-                                            {selectedLog?.requestInfo?.protocol === 'tls' && (
-                                                <Card title="SNI扩展信息">
-                                                    <Descriptions bordered column={1} size="small">
-                                                        <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
-                                                        <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
-                                                        <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
-                                                        <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
-                                                    </Descriptions>
-                                                </Card>
-                                            )}
-
-                                            {selectedLog?.requestInfo?.protocol === 'http' && selectedLog?.requestInfo && (
-                                                <Card title="请求信息">
-                                                    <Tabs
-                                                        items={[
-                                                            {
-                                                                key: 'headers',
-                                                                label: '请求头',
-                                                                children: (
-                                                                    <Table
-                                                                        columns={[
-                                                                            { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
-                                                                            { title: '值', dataIndex: 'value', key: 'value' },
-                                                                        ]}
-                                                                        dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
-                                                                            key: index,
-                                                                            name: key,
-                                                                            value: value
-                                                                        }))}
-                                                                        pagination={false}
-                                                                        size="small"
-                                                                    />
-                                                                ),
-                                                            },
-                                                            {
-                                                                key: 'body',
-                                                                label: '请求体',
-                                                                children: (
-                                                                    <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                        {selectedLog.requestInfo.body ? JSON.stringify(selectedLog.requestInfo.body, null, 2) : ''}
-                                                                    </pre>
-                                                                ),
-                                                            },
-                                                            {
-                                                                key: 'params',
-                                                                label: '请求参数',
-                                                                children: <Empty description="暂无数据" />,
-                                                            },
-                                                        ]}
-                                                    />
-                                                </Card>
-                                            )}
-
-                                            {selectedLog?.requestInfo?.protocol === 'http' && selectedLog?.responseInfo && (
-                                                <Card title="响应信息">
-                                                    <Tabs
-                                                        items={[
-                                                            {
-                                                                key: 'headers',
-                                                                label: '响应头',
-                                                                children: (
-                                                                    <Table
-                                                                        columns={[
-                                                                            { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
-                                                                            { title: '值', dataIndex: 'value', key: 'value' },
-                                                                        ]}
-                                                                        dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({
-                                                                            key: index,
-                                                                            name: key,
-                                                                            value: value
-                                                                        }))}
-                                                                        pagination={false}
-                                                                        size="small"
-                                                                    />
-                                                                ),
-                                                            },
-                                                            {
-                                                                key: 'body',
-                                                                label: '响应体',
-                                                                children: (
-                                                                    <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                        {selectedLog.responseInfo.body ? JSON.stringify(selectedLog.responseInfo.body, null, 2) : ''}
-                                                                    </pre>
-                                                                ),
-                                                            },
-                                                        ]}
-                                                    />
-                                                </Card>
-                                            )}
-                                        </>
-                                    )}
-                                </Space>
-                            ),
-                        },
-                        {
-                            key: 'ipTrace',
-                            label: '外联溯源',
-                            children: (
-                                <Empty description="暂无数据" />
-                            ),
-                        },
                         // 云端命中时不显示取证详情tab，需要KV联动权限
                         ...(selectedLog?.intelHitSource !== '云端命中' && selectedPermissions.includes('kv_linkage') ? [{
                             key: 'evidenceDetail',
@@ -2690,6 +2719,57 @@ const ExternalLogs: React.FC = () => {
                         </div>
                     </Space>
                 </Space>
+            </Modal>
+
+            {/* 全屏Modal */}
+            <Modal
+                title={
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>
+                            外联证据链
+                        </Typography.Title>
+                        <Button
+                            type="text"
+                            icon={<FullscreenExitOutlined />}
+                            onClick={() => setFullscreenModal({ open: false })}
+                        >
+                            退出全屏
+                        </Button>
+                    </div>
+                }
+                open={fullscreenModal.open}
+                onCancel={() => setFullscreenModal({ open: false })}
+                closable={false}
+                footer={null}
+                width="95vw"
+                centered
+                styles={{
+                    body: {
+                        height: '85vh',
+                        padding: 0
+                    }
+                }}
+            >
+                <style>
+                    {`
+                        .react-flow__attribution {
+                            display: none !important;
+                        }
+                    `}
+                </style>
+                <ReactFlow
+                    nodes={getFlowData().nodes}
+                    edges={getFlowData().edges}
+                    nodeTypes={nodeTypes}
+                    fitView
+                    minZoom={0.5}
+                    maxZoom={1.5}
+                    nodesDraggable={false}
+                    nodesConnectable={false}
+                >
+                    <Background />
+                    <Controls showZoom={true} showFitView={true} showInteractive={false} />
+                </ReactFlow>
             </Modal>
         </div>
     );

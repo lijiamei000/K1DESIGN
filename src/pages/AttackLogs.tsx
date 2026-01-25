@@ -1141,8 +1141,8 @@ const AttackLogs: React.FC = () => {
                     });
 
                     edges.push({
-                        id: 'e-target-payload1',
-                        source: 'current-target-ip',
+                        id: 'e-threat-payload1',
+                        source: 'current-threat-type',
                         target: 'current-payload-1',
                         type: 'smoothstep',
                         animated: true,
@@ -1179,8 +1179,8 @@ const AttackLogs: React.FC = () => {
                     });
 
                     edges.push({
-                        id: 'e-target-payload2',
-                        source: 'current-target-ip',
+                        id: 'e-threat-payload2',
+                        source: 'current-threat-type',
                         target: 'current-payload-2',
                         type: 'smoothstep',
                         animated: true,
@@ -2293,50 +2293,6 @@ const AttackLogs: React.FC = () => {
                     destroyInactiveTabPane
                     items={[
                         {
-                            key: 'attackerPortrait',
-                            label: '攻击者画像',
-                            children: (() => {
-                                const { attackNodes, attackEdges } = getAttackPortraitData();
-                                return (
-                                    <>
-                                        <div style={{ borderRadius: '6px' }}>
-                                            <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />
-                                            <div style={{
-                                                width: '100%',
-                                                height: portraitExpandedSubNodes.size > 0 ? '900px' : (portraitExpandedNodes.size > 0 ? '750px' : '550px'),
-                                                transition: 'height 0.3s ease'
-                                            }} className="attack-portrait-flow">
-                                                <ReactFlow
-                                                    nodes={attackNodes}
-                                                    edges={attackEdges}
-                                                    nodeTypes={nodeTypes}
-                                                    onNodeClick={(_event, node) => {
-                                                        if (['target', 'method', 'industry', 'port'].includes(node.id)) {
-                                                            handlePortraitNodeClick(node.id);
-                                                        } else if (node.id.startsWith('method-') && !node.id.includes('-1-')) {
-                                                            handlePortraitSubNodeClick(node.id);
-                                                        }
-                                                    }}
-                                                    fitView
-                                                    fitViewOptions={{ padding: 0.2 }}
-                                                    zoomOnScroll={false}
-                                                    nodesDraggable={false}
-                                                    nodesConnectable={false}
-                                                >
-                                                    <Controls showZoom={true} showFitView={true} showInteractive={false}>
-                                                        <ControlButton onClick={() => setFullscreenModal({ open: true, type: 'portrait' })}>
-                                                            <FullscreenOutlined />
-                                                        </ControlButton>
-                                                    </Controls>
-                                                    <Background />
-                                                </ReactFlow>
-                                            </div>
-                                        </div>
-                                    </>
-                                );
-                            })(),
-                        },
-                        {
                             key: 'evidenceChain',
                             label: '攻击证据链',
                             children: (() => {
@@ -2620,9 +2576,48 @@ const AttackLogs: React.FC = () => {
                             ),
                         },
                         {
-                            key: 'attackTrace',
-                            label: '攻击溯源',
-                            children: <Empty description="暂无数据" />,
+                            key: 'attackerPortrait',
+                            label: '攻击者画像',
+                            children: (() => {
+                                const { attackNodes, attackEdges } = getAttackPortraitData();
+                                return (
+                                    <>
+                                        <div style={{ borderRadius: '6px' }}>
+                                            <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />
+                                            <div style={{
+                                                width: '100%',
+                                                height: portraitExpandedSubNodes.size > 0 ? '900px' : (portraitExpandedNodes.size > 0 ? '750px' : '550px'),
+                                                transition: 'height 0.3s ease'
+                                            }} className="attack-portrait-flow">
+                                                <ReactFlow
+                                                    nodes={attackNodes}
+                                                    edges={attackEdges}
+                                                    nodeTypes={nodeTypes}
+                                                    onNodeClick={(_event, node) => {
+                                                        if (['target', 'method', 'industry', 'port'].includes(node.id)) {
+                                                            handlePortraitNodeClick(node.id);
+                                                        } else if (node.id.startsWith('method-') && !node.id.includes('-1-')) {
+                                                            handlePortraitSubNodeClick(node.id);
+                                                        }
+                                                    }}
+                                                    fitView
+                                                    fitViewOptions={{ padding: 0.2 }}
+                                                    zoomOnScroll={false}
+                                                    nodesDraggable={false}
+                                                    nodesConnectable={false}
+                                                >
+                                                    <Controls showZoom={true} showFitView={true} showInteractive={false}>
+                                                        <ControlButton onClick={() => setFullscreenModal({ open: true, type: 'portrait' })}>
+                                                            <FullscreenOutlined />
+                                                        </ControlButton>
+                                                    </Controls>
+                                                    <Background />
+                                                </ReactFlow>
+                                            </div>
+                                        </div>
+                                    </>
+                                );
+                            })(),
                         },
                     ]}
                 />

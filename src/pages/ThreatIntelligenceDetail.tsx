@@ -1729,26 +1729,23 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         nodes.push({
             id: 'ip',
             type: 'attackPortraitNode',
-            position: { x: -300, y: IP_Y }, // IP节点宽度约600px，居中
+            position: { x: -480, y: IP_Y },
             data: {
                 isLarge: true,
+                isActivityNode: true,
                 label: (
-                    <div>
+                    <div style={{ width: '100%', padding: '0 20px' }}>
                         <div style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '10px', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <img src="/images/huaxiang.png" alt="" style={{ width: '24px', height: '24px' }} />
                             <span>203.100.32.110</span>
                         </div>
-                        <div style={{ display: 'flex', gap: '20px', color: '#999' }}>
-                            <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>首次攻击时间：2025-01-23 23:00</div>
-                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>最近攻击时间：2026-01-03 21:33</div>
-                                <div style={{ fontSize: '12px', textAlign: 'left' }}>关联APT组织：海莲花</div>
-                            </div>
-                            <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>资产类型：云计算基础设施</div>
-                                <div style={{ fontSize: '12px', marginBottom: '4px', textAlign: 'left' }}>地理位置：中国 福建 福州</div>
-                                <div style={{ fontSize: '12px', textAlign: 'left' }}>运营商：阿里云</div>
-                            </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px 20px', color: '#999' }}>
+                            <div style={{ fontSize: '12px', textAlign: 'left' }}>首次攻击时间：2025-01-23 23:00</div>
+                            <div style={{ fontSize: '12px', textAlign: 'left' }}>最近攻击时间：2026-01-03 21:33</div>
+                            <div style={{ fontSize: '12px', textAlign: 'left' }}>关联APT组织：海莲花</div>
+                            <div style={{ fontSize: '12px', textAlign: 'left' }}>资产类型：云计算基础设施</div>
+                            <div style={{ fontSize: '12px', textAlign: 'left' }}>地理位置：中国 福建 福州</div>
+                            <div style={{ fontSize: '12px', textAlign: 'left' }}>运营商：阿里云</div>
                         </div>
                     </div>
                 )
@@ -3612,16 +3609,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>奇安信</div>
                                     <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
                                         <div style={{ marginBottom: 8 }}>
-                                            <span style={{ color: '#999' }}>威胁等级：</span>
-                                            <Tag color="orange" style={{ marginRight: 4 }}>中危</Tag>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="red">高危</Tag>
+                                            威胁等级：中危 → 高危
                                         </div>
                                         <div>
-                                            <span style={{ color: '#999' }}>威胁类型：</span>
-                                            <Tag style={{ marginRight: 4 }}>可疑IP</Tag>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="red">恶意IP</Tag>
+                                            威胁类型：可疑IP → 恶意IP
                                         </div>
                                     </div>
                                 </div>
@@ -3635,16 +3626,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>360</div>
                                     <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
                                         <div style={{ marginBottom: 8 }}>
-                                            <span style={{ color: '#999' }}>情报状态：</span>
-                                            <Tag color="green" style={{ marginRight: 4 }}>安全</Tag>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="orange">可疑</Tag>
+                                            情报状态：安全 → 可疑
                                         </div>
                                         <div>
-                                            <span style={{ color: '#999' }}>关联家族：</span>
-                                            <span style={{ marginRight: 4 }}>-</span>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="volcano">Cobalt Strike</Tag>
+                                            关联家族：- → Cobalt Strike
                                         </div>
                                     </div>
                                 </div>
@@ -3658,16 +3643,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>腾讯</div>
                                     <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
                                         <div style={{ marginBottom: 8 }}>
-                                            <span style={{ color: '#999' }}>威胁等级：</span>
-                                            <Tag style={{ marginRight: 4 }}>未知</Tag>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="orange">中危</Tag>
+                                            威胁等级：- → 中危
                                         </div>
                                         <div>
-                                            <span style={{ color: '#999' }}>攻击类型：</span>
-                                            <span style={{ marginRight: 4 }}>-</span>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="blue">扫描探测</Tag>
+                                            攻击类型：- → 扫描探测
                                         </div>
                                     </div>
                                 </div>
@@ -3681,31 +3660,24 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>绿盟</div>
                                     <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
                                         <div style={{ marginBottom: 8 }}>
-                                            <span style={{ color: '#999' }}>置信度：</span>
-                                            <span style={{ marginRight: 4 }}>60%</span>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <span style={{ color: '#f5222d', fontWeight: 500 }}>85%</span>
+                                            置信度：高 → 低
                                         </div>
                                         <div>
-                                            <span style={{ color: '#999' }}>情报来源：</span>
-                                            <Tag style={{ marginRight: 4 }}>蜜罐捕获</Tag>
-                                            <span style={{ color: '#999', margin: '0 4px' }}>→</span>
-                                            <Tag color="blue">蜜罐捕获</Tag>
-                                            <Tag color="blue">主动探测</Tag>
+                                            情报来源：蜜罐捕获 → 蜜罐捕获、主动探测
                                         </div>
                                     </div>
                                 </div>
                             )
                         },
                         {
-                            color: 'gray',
+                            color: 'blue',
                             children: (
                                 <div style={{ paddingBottom: 16 }}>
                                     <div style={{ fontSize: 14, color: '#999', marginBottom: 8 }}>2026-01-10 08:00:00</div>
-                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>公安一所</div>
+                                    <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>基础信息</div>
                                     <div style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
                                         <div>
-                                            <span style={{ color: '#999' }}>首次录入情报库</span>
+                                            归属地：- → 美国 | 加利福尼亚州
                                         </div>
                                     </div>
                                 </div>
