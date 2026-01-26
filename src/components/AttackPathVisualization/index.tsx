@@ -111,9 +111,6 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     </Tooltip>
                                 </Space>
                             </Descriptions.Item>
-                            <Descriptions.Item label="威胁等级">
-                                <Tag bordered={false} color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
-                            </Descriptions.Item>
                             <Descriptions.Item label="归属地">
                                 <Space>
                                     {(() => {
@@ -128,6 +125,11 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     {attackerInfo.firstAttackTime}
                                 </Descriptions.Item>
                             )}
+                            {deviceInfo.lastAttackTime && (
+                                <Descriptions.Item label="最近攻击时间">
+                                    {deviceInfo.lastAttackTime}
+                                </Descriptions.Item>
+                            )}
                         </Descriptions>
                     </div>
                 </div>
@@ -140,30 +142,23 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     <div className={styles.infoWrapper} style={{ marginLeft: 20 }}>
                         <Descriptions column={1} size="small">
                             <Descriptions.Item label="威胁类型">{deviceInfo.intelType}</Descriptions.Item>
-                            <Descriptions.Item label="处理动作">{action}</Descriptions.Item>
-                            <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
-                            {deviceInfo.lastAttackTime && (
-                                <Descriptions.Item label="最近攻击时间">
-                                    {deviceInfo.lastAttackTime}
-                                </Descriptions.Item>
-                            )}
-                            {deviceInfo.localCalibration && (
-                                <>
-                                    <Descriptions.Item label="二次本地校准状态">
-                                        <Tag color={deviceInfo.localCalibration.status === '已完成' ? 'success' : 'processing'}>
-                                            {deviceInfo.localCalibration.status}
-                                        </Tag>
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="校准结果">
-                                        <Tag color={deviceInfo.localCalibration.result === '确认为威胁' ? 'error' : 'success'}>
-                                            {deviceInfo.localCalibration.result}
-                                        </Tag>
-                                    </Descriptions.Item>
-                                    <Descriptions.Item label="校准时间">
-                                        {deviceInfo.localCalibration.time}
-                                    </Descriptions.Item>
-                                </>
-                            )}
+                            <Descriptions.Item label="威胁等级">
+                                <Tag bordered={false} color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
+                            </Descriptions.Item>
+                            <Descriptions.Item label="告警分类">
+                                <Tag color={alertLevel === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{alertLevel || '未知'}</Tag>
+                            </Descriptions.Item>
+                            <Descriptions.Item label="告警分级">
+                                {(() => {
+                                    const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
+                                    return (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                            <RiAedFill size={20} color={config.color} />
+                                            <span style={{ color: config.color }}>{config.label}</span>
+                                        </div>
+                                    );
+                                })()}
+                            </Descriptions.Item>
                         </Descriptions>
                     </div>
                 </div>
@@ -179,20 +174,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
                             </Descriptions.Item>
                             <Descriptions.Item label="所属资产组">{victimInfo.assetGroup}</Descriptions.Item>
-                            <Descriptions.Item label="告警分类">
-                                <Tag color="geekblue" bordered={false}>{alertLevel || '未知'}</Tag>
-                            </Descriptions.Item>
-                            <Descriptions.Item label="告警分级">
-                                {(() => {
-                                    const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
-                                    return (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                            <RiAedFill size={20} color={config.color} />
-                                            <span style={{ color: config.color }}>{config.label}</span>
-                                        </div>
-                                    );
-                                })()}
-                            </Descriptions.Item>
+                            <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
                         </Descriptions>
                     </div>
                 </div>

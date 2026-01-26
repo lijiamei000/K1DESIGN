@@ -1530,6 +1530,14 @@ const AttackLogs: React.FC = () => {
                 },
             },
             {
+                title: '告警分类',
+                dataIndex: 'alertLevel',
+                width: 100,
+                render: (text: string) => (
+                    <Tag color={text === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{text}</Tag>
+                )
+            },
+            {
                 title: '威胁类型',
                 dataIndex: 'intelType',
                 width: 200,
@@ -1589,22 +1597,6 @@ const AttackLogs: React.FC = () => {
                 dataIndex: 'attackCount',
                 width: 100,
                 sorter: (a: AttackLog, b: AttackLog) => a.attackCount - b.attackCount,
-            },
-            {
-                title: '处理动作',
-                dataIndex: 'action',
-                width: 100,
-                render: (text: string) => (
-                    <Tag color={text === '阻断' ? 'red' : 'blue'} bordered={false}>{text}</Tag>
-                )
-            },
-            {
-                title: '告警分类',
-                dataIndex: 'alertLevel',
-                width: 100,
-                render: (text: string) => (
-                    <Tag color="geekblue" bordered={false}>{text}</Tag>
-                )
             },
             {
                 title: '命中情报源',
@@ -1926,6 +1918,16 @@ const AttackLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
+                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="告警分类"
+                            allowClear
+                            placeholder="请选择告警分类"
+                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
                     <Form.Item name="intelType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁类型"
@@ -1974,26 +1976,6 @@ const AttackLogs: React.FC = () => {
                                     attackCountMax: val.max ?? undefined
                                 }));
                             }}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="action" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="处理动作"
-                            allowClear
-                            placeholder="请选择处理动作"
-                            options={FILTER_OPTIONS.action.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="告警分类"
-                            allowClear
-                            placeholder="请选择告警分类"
-                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
@@ -2347,6 +2329,7 @@ const AttackLogs: React.FC = () => {
                                             targetPort: selectedLog?.targetPort || '8080',
                                             attackResult: Math.random() > 0.5 ? '攻击成功' : '未知',
                                             alertLevel: selectedLog?.alertLevel || '线索',
+                                            action: Math.random() > 0.5 ? '阻断' : '监控',
                                         },
                                         {
                                             key: '2',
@@ -2354,6 +2337,7 @@ const AttackLogs: React.FC = () => {
                                             targetPort: selectedLog?.targetPort || '8080',
                                             attackResult: Math.random() > 0.5 ? '攻击成功' : '未知',
                                             alertLevel: selectedLog?.alertLevel || '线索',
+                                            action: Math.random() > 0.5 ? '阻断' : '监控',
                                         },
                                         {
                                             key: '3',
@@ -2361,6 +2345,7 @@ const AttackLogs: React.FC = () => {
                                             targetPort: selectedLog?.targetPort || '8080',
                                             attackResult: Math.random() > 0.5 ? '攻击成功' : '未知',
                                             alertLevel: selectedLog?.alertLevel || '线索',
+                                            action: Math.random() > 0.5 ? '阻断' : '监控',
                                         },
                                     ]}
                                     columns={[
@@ -2372,19 +2357,25 @@ const AttackLogs: React.FC = () => {
                                             sorter: (a: any, b: any) => dayjs(a.alertTime).unix() - dayjs(b.alertTime).unix(),
                                         },
                                         {
+                                            title: '告警分类',
+                                            dataIndex: 'alertLevel',
+                                            key: 'alertLevel',
+                                            width: 100,
+                                            render: (text: string) => (
+                                                <Tag color={text === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{text}</Tag>
+                                            )
+                                        },
+                                        {
                                             title: '被攻击端口',
                                             dataIndex: 'targetPort',
                                             key: 'targetPort',
                                             width: 120,
                                         },
                                         {
-                                            title: '告警分类',
-                                            dataIndex: 'alertLevel',
-                                            key: 'alertLevel',
+                                            title: '处理动作',
+                                            dataIndex: 'action',
+                                            key: 'action',
                                             width: 100,
-                                            render: (text: string) => (
-                                                <Tag color="geekblue" bordered={false}>{text}</Tag>
-                                            )
                                         },
                                         {
                                             title: '攻击结果',
@@ -2398,7 +2389,7 @@ const AttackLogs: React.FC = () => {
                                         },
                                         ...(selectedPermissions.includes('pacp_retention') ? [{
                                             title: '操作',
-                                            key: 'action',
+                                            key: 'operation',
                                             width: 120,
                                             render: () => (
                                                 <Button

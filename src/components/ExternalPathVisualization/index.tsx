@@ -136,7 +136,7 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                             )}
                             {threatInfo.alertLevel && (
                                 <Descriptions.Item label="告警分类">
-                                    <Tag color="geekblue" bordered={false}>{threatInfo.alertLevel}</Tag>
+                                    <Tag color={threatInfo.alertLevel === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{threatInfo.alertLevel}</Tag>
                                 </Descriptions.Item>
                             )}
                             {threatInfo.alertGrade && (
@@ -185,11 +185,6 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                         })()}
                                         {externalTargetInfo.location}
                                     </Space>
-                                </Descriptions.Item>
-                            )}
-                            {externalTargetInfo.action && (
-                                <Descriptions.Item label="处理动作">
-                                    {externalTargetInfo.action}
                                 </Descriptions.Item>
                             )}
                             {externalTargetInfo.aptGroup && (

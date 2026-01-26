@@ -1241,6 +1241,14 @@ const ExternalLogs: React.FC = () => {
                 },
             },
             {
+                title: '告警分类',
+                dataIndex: 'alertLevel',
+                width: 100,
+                render: (text: string) => (
+                    <Tag color={text === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{text}</Tag>
+                )
+            },
+            {
                 title: '威胁类型',
                 dataIndex: 'targetType',
                 width: 200,
@@ -1308,22 +1316,6 @@ const ExternalLogs: React.FC = () => {
                 dataIndex: 'externalCount',
                 width: 100,
                 sorter: (a: AttackLog, b: AttackLog) => a.externalCount - b.externalCount,
-            },
-            {
-                title: '处理动作',
-                dataIndex: 'action',
-                width: 100,
-                render: (text: string) => (
-                    <Tag color={text === '阻断' ? 'red' : 'blue'} bordered={false}>{text}</Tag>
-                )
-            },
-            {
-                title: '告警分类',
-                dataIndex: 'alertLevel',
-                width: 100,
-                render: (text: string) => (
-                    <Tag color="geekblue" bordered={false}>{text}</Tag>
-                )
             },
             {
                 title: '命中类型',
@@ -1736,6 +1728,16 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
+                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="告警分类"
+                            allowClear
+                            placeholder="请选择告警分类"
+                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
+                        />
+                    </Form.Item>
+                </Col>
+                <Col span={4}>
                     <Form.Item name="targetType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁类型"
@@ -1784,26 +1786,6 @@ const ExternalLogs: React.FC = () => {
                                     externalCountMax: val.max ?? undefined
                                 }));
                             }}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="action" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="处理动作"
-                            allowClear
-                            placeholder="请选择处理动作"
-                            options={FILTER_OPTIONS.action.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="告警分类"
-                            allowClear
-                            placeholder="请选择告警分类"
-                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
@@ -2408,6 +2390,15 @@ const ExternalLogs: React.FC = () => {
                                             sorter: (a: any, b: any) => dayjs(a.alertTime).unix() - dayjs(b.alertTime).unix(),
                                         },
                                         {
+                                            title: '告警分类',
+                                            dataIndex: 'alertLevel',
+                                            key: 'alertLevel',
+                                            width: 120,
+                                            render: (text: string) => (
+                                                <Tag color={text === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{text}</Tag>
+                                            ),
+                                        },
+                                        {
                                             title: '源端口',
                                             dataIndex: 'sourcePort',
                                             key: 'sourcePort',
@@ -2420,13 +2411,10 @@ const ExternalLogs: React.FC = () => {
                                             width: 120,
                                         },
                                         {
-                                            title: '告警分类',
-                                            dataIndex: 'alertLevel',
-                                            key: 'alertLevel',
-                                            width: 120,
-                                            render: (text: string) => (
-                                                <Tag color="geekblue" bordered={false}>{text}</Tag>
-                                            ),
+                                            title: '处理动作',
+                                            dataIndex: 'action',
+                                            key: 'action',
+                                            width: 100,
                                         },
                                         ...(selectedPermissions.includes('pacp_retention') ? [{
                                             title: '操作',
@@ -2445,6 +2433,7 @@ const ExternalLogs: React.FC = () => {
                                         sourcePort: String(Math.floor(Math.random() * 65535)),
                                         destPort: String(Math.floor(Math.random() * 65535)),
                                         alertLevel: ['线索', '事件'][Math.floor(Math.random() * 2)],
+                                        action: ['监控', '阻断'][Math.floor(Math.random() * 2)],
                                         protocol: ['http', 'https', 'dns', 'tls', 'tcp', 'udp'][Math.floor(Math.random() * 6)],
                                     }))}
                                     expandable={{
