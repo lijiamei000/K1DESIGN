@@ -3,7 +3,7 @@ import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
 
 interface ExternalPathVisualizationProps {
     controlledHostInfo: {
@@ -16,8 +16,10 @@ interface ExternalPathVisualizationProps {
     threatInfo: {
         threatType: string;
         alertLevel?: '线索' | '事件';
-        alertGrade?: '高危' | '中危' | '低危';
+        alertGrade?: '高' | '中' | '低';
         hitType?: string;
+        successCount?: number;
+        attemptCount?: number;
     };
     externalTargetInfo: {
         target: string;
@@ -35,13 +37,6 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
     externalTargetInfo,
     tags
 }) => {
-    const getThreatLevelColor = (level?: string) => {
-        if (level?.includes('高')) return 'red';
-        if (level?.includes('中')) return 'orange';
-        if (level?.includes('低')) return 'green';
-        return 'blue';
-    };
-
     const iconMapping = {
         attacker: '/images/attack.png',
         device: '/images/device.png',
@@ -62,9 +57,9 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
     };
 
     const levelConfig = {
-        '高危': { color: '#f5222d', label: '高' },
-        '中危': { color: '#faad14', label: '中' },
-        '低危': { color: '#52c41a', label: '低' },
+        '高': { color: '#f5222d', label: '高' },
+        '中': { color: '#faad14', label: '中' },
+        '低': { color: '#52c41a', label: '低' },
     };
 
     return (
@@ -98,11 +93,6 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                     {controlledHostInfo.dataExfiltration}
                                 </Descriptions.Item>
                             )}
-                            {controlledHostInfo.lastExternalTime && (
-                                <Descriptions.Item label="最近外联时间">
-                                    {controlledHostInfo.lastExternalTime}
-                                </Descriptions.Item>
-                            )}
                             {controlledHostInfo.firstExternalTime && (
                                 <Descriptions.Item label="首次外联时间">
                                     {controlledHostInfo.firstExternalTime}
@@ -117,32 +107,12 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                     <div className={styles.iconWrapper}>
                         <img src={iconMapping.device} alt="威胁信息" className={styles.icon} />
                     </div>
-                    <div className={styles.infoWrapper} style={{ marginLeft: '40px' }}>
+                    <div className={styles.infoWrapper} style={{ marginLeft: '10px' }}>
                         <Descriptions column={1} size="small">
-                            <Descriptions.Item label="威胁类型">
-                                {threatInfo.threatType}
-                            </Descriptions.Item>
                             {threatInfo.alertGrade && (
-                                <Descriptions.Item label="威胁等级">
-                                    <Tag color={getThreatLevelColor(threatInfo.alertGrade)} bordered={false}>
-                                        {threatInfo.alertGrade}
-                                    </Tag>
-                                </Descriptions.Item>
-                            )}
-                            {threatInfo.hitType && (
-                                <Descriptions.Item label="命中类型">
-                                    {threatInfo.hitType}
-                                </Descriptions.Item>
-                            )}
-                            {threatInfo.alertLevel && (
-                                <Descriptions.Item label="告警分类">
-                                    <Tag color={threatInfo.alertLevel === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{threatInfo.alertLevel}</Tag>
-                                </Descriptions.Item>
-                            )}
-                            {threatInfo.alertGrade && (
-                                <Descriptions.Item label="告警分级">
+                                <Descriptions.Item label="风险评级">
                                     {(() => {
-                                        const config = levelConfig[threatInfo.alertGrade as keyof typeof levelConfig] || levelConfig['低危'];
+                                        const config = levelConfig[threatInfo.alertGrade as keyof typeof levelConfig] || levelConfig['低'];
                                         return (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                 <RiAedFill size={20} color={config.color} />
@@ -150,6 +120,26 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                             </div>
                                         );
                                     })()}
+                                </Descriptions.Item>
+                            )}
+                            <Descriptions.Item label="外联结果">
+                                <Space size={8}>
+                                    <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
+                                        成功 {threatInfo.successCount ?? 10}次
+                                    </Tag>
+                                    <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={13} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
+                                        尝试 {threatInfo.attemptCount ?? 4}次
+                                    </Tag>
+                                </Space>
+                            </Descriptions.Item>
+                            {threatInfo.hitType && (
+                                <Descriptions.Item label="命中类型">
+                                    {threatInfo.hitType}
+                                </Descriptions.Item>
+                            )}
+                            {controlledHostInfo.lastExternalTime && (
+                                <Descriptions.Item label="最近外联时间">
+                                    {controlledHostInfo.lastExternalTime}
                                 </Descriptions.Item>
                             )}
                         </Descriptions>

@@ -389,8 +389,8 @@ const SyslogConfig: React.FC = () => {
                                     wrapperCol={{ style: { marginLeft: 16 } }}
                                 >
                                     <Radio.Group>
-                                        <Radio value="UDP">字符串格式</Radio>
                                         <Radio value="JSON">JSON格式</Radio>
+                                        <Radio value="UDP">字符串格式</Radio>
                                     </Radio.Group>
                                 </Form.Item>
 

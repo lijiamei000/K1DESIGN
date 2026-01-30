@@ -3,7 +3,7 @@ import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
 
 interface AttackPathVisualProps {
     attackerInfo: {
@@ -12,7 +12,6 @@ interface AttackPathVisualProps {
         firstAttackTime?: string;
     };
     deviceInfo: {
-        intelType: string;
         intelSource: string;
         lastAttackTime?: string;
         localCalibration?: {
@@ -28,6 +27,8 @@ interface AttackPathVisualProps {
     threatLevel: string;
     action: string;
     alertLevel?: string;
+    successCount?: number;
+    attemptCount?: number;
     onAddToBlacklist?: (ip: string) => void;
     onAddToWhitelist?: (ip: string) => void;
 }
@@ -37,17 +38,11 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     deviceInfo,
     victimInfo,
     threatLevel,
-    alertLevel,
+    successCount = 0,
+    attemptCount = 0,
     onAddToBlacklist,
     onAddToWhitelist
 }) => {
-    const getThreatLevelColor = (level: string) => {
-        if (level.includes('高')) return 'red';
-        if (level.includes('中')) return 'orange';
-        if (level.includes('低')) return 'green';
-        return 'blue';
-    };
-
     const iconMapping = {
         attacker: '/images/attack.png',
         device: '/images/device.png',
@@ -124,11 +119,6 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     {attackerInfo.firstAttackTime}
                                 </Descriptions.Item>
                             )}
-                            {deviceInfo.lastAttackTime && (
-                                <Descriptions.Item label="最近攻击时间">
-                                    {deviceInfo.lastAttackTime}
-                                </Descriptions.Item>
-                            )}
                         </Descriptions>
                     </div>
                 </div>
@@ -140,14 +130,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     </div>
                     <div className={styles.infoWrapper} style={{ marginLeft: 20 }}>
                         <Descriptions column={1} size="small">
-                            <Descriptions.Item label="威胁类型">{deviceInfo.intelType}</Descriptions.Item>
-                            <Descriptions.Item label="威胁等级">
-                                <Tag bordered={false} color={getThreatLevelColor(threatLevel)}>{threatLevel}</Tag>
-                            </Descriptions.Item>
-                            <Descriptions.Item label="告警分类">
-                                <Tag color={alertLevel === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{alertLevel || '未知'}</Tag>
-                            </Descriptions.Item>
-                            <Descriptions.Item label="告警分级">
+                            <Descriptions.Item label="风险评级">
                                 {(() => {
                                     const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
                                     return (
@@ -158,6 +141,21 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                     );
                                 })()}
                             </Descriptions.Item>
+                            <Descriptions.Item label="攻击结果">
+                                <Space size={8}>
+                                    <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
+                                        成功 {successCount}次
+                                    </Tag>
+                                    <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={13} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
+                                        尝试 {attemptCount}次
+                                    </Tag>
+                                </Space>
+                            </Descriptions.Item>
+                            {deviceInfo.lastAttackTime && (
+                                <Descriptions.Item label="最近攻击时间">
+                                    {deviceInfo.lastAttackTime}
+                                </Descriptions.Item>
+                            )}
                         </Descriptions>
                     </div>
                 </div>

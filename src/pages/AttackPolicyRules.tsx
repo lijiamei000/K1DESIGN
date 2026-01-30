@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Row, Col, Tooltip } from 'antd';
+import { Card, Table, Button, Space, Form, Drawer, Popconfirm, message, Typography, Tag, Divider, Switch, Radio, Checkbox, TimePicker, Row, Col, Tooltip, Select } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import LabelInput from '@/components/LabelInput';
@@ -134,9 +134,14 @@ const AttackPolicyRules: React.FC = () => {
   ]);
 
   const showDrawer = (rule?: PolicyRule) => {
-    setEditingRule(rule || null);
     if (rule) {
-      form.setFieldsValue(rule);
+      // 从 dataSource 中获取最新的数据
+      const latestRule = dataSource.find(item => item.key === rule.key);
+      setEditingRule(latestRule || rule);
+      form.setFieldsValue(latestRule || rule);
+    } else {
+      setEditingRule(null);
+      form.resetFields();
     }
     setIsDrawerVisible(true);
   };
@@ -362,6 +367,37 @@ const AttackPolicyRules: React.FC = () => {
       dataIndex: 'action',
       key: 'action',
       width: 120,
+      render: (action: string, record: PolicyRule) => {
+        const handleActionChange = (value: string) => {
+          setDataSource(prevData =>
+            prevData.map(item =>
+              item.key === record.key ? { ...item, action: value } : item
+            )
+          );
+          message.success('处理动作已更新');
+        };
+
+        // 根据权限决定可选项
+        const options = selectedPermissions.includes('policy_control')
+          ? [
+              { label: '阻断', value: '阻断' },
+              { label: '监控', value: '监控' },
+            ]
+          : [
+              { label: '监控', value: '监控' },
+            ];
+
+        return (
+          <Select
+            value={action}
+            onChange={handleActionChange}
+            options={options}
+            size="small"
+            style={{ width: 90 }}
+            onClick={(e) => e.stopPropagation()}
+          />
+        );
+      },
     },
     {
       title: '描述',

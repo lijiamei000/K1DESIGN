@@ -1,13 +1,13 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions } from 'antd';
+import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Tooltip } from 'antd';
 import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, DownloadOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import LabelCascader from '@/components/LabelCascader';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
@@ -20,7 +20,7 @@ import '@xyflow/react/dist/style.css';
 // 定义筛选条件的类型
 interface FilterValues {
     quickSearch?: string;    // 快捷搜索
-    threatLevel?: string;    // 告警分级
+    threatLevel?: string;    // 风险评级
     targetType?: string;     // 威胁类型
     controlledHost?: string; // 受控主机
     externalTarget?: string; // 外联目标
@@ -36,12 +36,15 @@ interface FilterValues {
 interface AttackLog {
     key: string;
     lastExternalTime: string;  // 最近外联时间
-    threatLevel: string;       // 告警分级
-    targetType: string;        // 威胁类型
+    threatLevel: string;       // 风险评级
+    targetType: string;        // 威胁类型（显示用，取第一个）
+    targetTypes: string[];     // 威胁类型数组（支持多个）
     controlledHost: string;    // 受控主机
     externalTarget: string;    // 外联目标（混合：域名/URL/IP）
     location: string;          // 归属地
     externalCount: number;     // 外联次数
+    successCount: number;      // 成功次数
+    attemptCount: number;      // 尝试次数
     action: string;            // 处理动作
     alertLevel: '线索' | '事件'; // 告警分类
     hitType: string;           // 命中类型
@@ -184,38 +187,171 @@ const nodeTypes = {
 interface CloudHitLog {
     key: string;
     lastExternalTime: string;  // 最近外联时间
-    threatLevel: string;       // 告警分级
+    threatLevel: string;       // 风险评级
     targetType: string;        // 威胁类型
     controlledHost: string;    // 受控主机
     externalTarget: string;    // 外联目标
     location: string;          // 归属地
     externalCount: number;     // 外联次数
+    successCount: number;      // 成功次数
+    attemptCount: number;      // 尝试次数
     action: string;            // 处理动作
     alertLevel: '线索' | '事件'; // 告警分类
     hitType: string;           // 命中类型
 }
 
 // 4. Mock数据和常量
-const TARGET_TYPES = [
-    '扫描探测',
-    '漏洞利用-通用漏洞',
-    '漏洞利用-产品漏洞',
-    '暴力破解',
-    '带外交互回显地址',
-    '社工钓鱼-木马投递类',
-    '社工钓鱼-凭据窃取类',
-    '社工钓鱼-网络探针类',
-    '远控木马',
-    '勒索软件',
-    '僵尸网络',
-    '矿池',
-    '网络蠕虫',
-    '远程控制软件',
-    '内网穿透/远程接入软件',
-    '翻墙代理地址',
-    '潜在有害应用程序',
-    '潜在有害程序站点'
-];
+// 威胁类型配置：包含攻击阶段和定义描述
+interface ThreatTypeConfig {
+    name: string;
+    attackStage: string;  // 攻击阶段
+    definition: string;   // 定义描述
+}
+
+const THREAT_TYPE_CONFIG: Record<string, ThreatTypeConfig> = {
+    '带外交互回显地址': {
+        name: '带外交互回显地址',
+        attackStage: '攻击投递', // TODO: 待补充
+        definition: '带外交互是指通过隐秘信道将敏感数据偷偷发送到外部服务器的行为，此类行为包含DnsLog、interactsh、IPFS等等，可用于匿名托管规避审查、盲注回显利用、隐蔽信道、存活检测等场景', // TODO: 待补充
+    },
+    '社工钓鱼-木马投递类': {
+        name: '社工钓鱼-木马投递类',
+        attackStage: '攻击投递', // TODO: 待补充
+        definition: '通过伪造软件下载站、广告推广页、二维码引导页或假客服沟通渠道等方式，使用户误以为是正常软件下载或技术支持，从而引导其下载带有远控木马、广告投递器或勒索软件的恶意程序。', // TODO: 待补充
+    },
+    '社工钓鱼-凭据窃取类': {
+        name: '社工钓鱼-凭据窃取类',
+        attackStage: '攻击投递', // TODO: 待补充
+        definition: '伪造或篡改知名品牌、机构、银行、邮箱或云服务登录页，以获取用户敏感凭据（账号、口令、Token、银行卡号等）', // TODO: 待补充
+    },
+    '社工钓鱼-网络探针类': {
+        name: '社工钓鱼-网络探针类',
+        attackStage: '攻击投递', // TODO: 待补充
+        definition: '内嵌于钓鱼页面或被入侵正常网站中的探针URL，用于记录访客浏览器指纹、IP地址、User-Agent 等信息，从而筛选目标访客进行精准攻击或社工跟进。', // TODO: 待补充
+    },
+    '远控木马': {
+        name: '远控木马',
+        attackStage: '远控与植入后利用类', // TODO: 待补充
+        definition: '远控木马部署及运行过程中所访问的服务器地址，第三方公共服务需具体到URL级。', // TODO: 待补充
+    },
+    '勒索软件': {
+        name: '勒索软件',
+        attackStage: '远控与植入后利用类', // TODO: 待补充
+        definition: '勒索病毒的数据上报或密钥分发服务端地址', // TODO: 待补充
+    },
+    '僵尸网络': {
+        name: '僵尸网络',
+        attackStage: '远控与植入后利用类', // TODO: 待补充
+        definition: '僵尸主机与控制域名交互的C&C或命令节点', // TODO: 待补充
+    },
+    '矿池': {
+        name: '矿池',
+        attackStage: '远控与植入后利用类', // TODO: 待补充
+        definition: '挖矿木马远控C2控制端地址或连接挖矿节点地址', // TODO: 待补充
+    },
+    '网络蠕虫': {
+        name: '网络蠕虫',
+        attackStage: '远控与植入后利用类', // TODO: 待补充
+        definition: '具有扩散与自感染能力的木马远控C2控制端地址', // TODO: 待补充
+    },
+    '远程控制软件': {
+        name: '远程控制软件',
+        attackStage: '可疑服务/灰色用途类', // TODO: 待补充
+        definition: '包括面向正常远程桌面/运维/协助用途的、可能被攻击者滥用的远程控制软件（商用/开源）的关键通信节点地址。', // TODO: 待补充
+    },
+    '内网穿透/远程接入软件': {
+        name: '内网穿透/远程接入软件',
+        attackStage: '可疑服务/灰色用途类', // TODO: 待补充
+        definition: '用于穿透防火墙、建立外部访问通道的地址。如：ZeroTier等软件', // TODO: 待补充
+    },
+    '翻墙代理地址': {
+        name: '翻墙代理地址',
+        attackStage: '可疑服务/灰色用途类', // TODO: 待补充
+        definition: '被滥用的公共代理出口地址', // TODO: 待补充
+    },
+    '潜在有害应用程序': {
+        name: '潜在有害应用程序',
+        attackStage: '可疑服务/灰色用途类', // TODO: 待补充
+        definition: '有广告推广、劫持流量、静默安装、锁定主页、数据收集等流氓行为的程序所回连的地址', // TODO: 待补充
+    },
+    '潜在有害程序站点': {
+        name: '潜在有害程序站点',
+        attackStage: '可疑服务/灰色用途类', // TODO: 待补充
+        definition: '托管含下载引流、恶意脚本的域名', // TODO: 待补充
+    },
+};
+
+// 威胁类型列表（14种）
+const TARGET_TYPES = Object.keys(THREAT_TYPE_CONFIG);
+
+// 渲染带有 Tooltip 的威胁类型 Tag
+const renderThreatTypeTag = (type: string, key?: number | string) => {
+    const config = THREAT_TYPE_CONFIG[type];
+    const tooltipContent = config ? (
+        <div style={{ width: '100%' }}>
+            {/* 标题 */}
+            <div style={{
+                fontWeight: 600,
+                fontSize: 14,
+                marginBottom: 12,
+                paddingBottom: 8,
+                borderBottom: '1px solid rgba(255, 255, 255, 0.15)'
+            }}>
+                {type}
+            </div>
+            {/* 攻击阶段 */}
+            <div style={{ marginBottom: 10 }}>
+                <div style={{
+                    color: 'rgba(255, 255, 255, 0.65)',
+                    fontSize: 12,
+                    marginBottom: 4
+                }}>
+                    攻击阶段
+                </div>
+                <div style={{
+                    fontSize: 13,
+                    color: '#fff',
+                    wordBreak: 'break-word'
+                }}>
+                    {config.attackStage || '暂无'}
+                </div>
+            </div>
+            {/* 定义 */}
+            <div>
+                <div style={{
+                    color: 'rgba(255, 255, 255, 0.65)',
+                    fontSize: 12,
+                    marginBottom: 4
+                }}>
+                    定义
+                </div>
+                <div style={{
+                    fontSize: 13,
+                    color: '#fff',
+                    lineHeight: 1.5,
+                    wordBreak: 'break-word',
+                    whiteSpace: 'pre-wrap'
+                }}>
+                    {config.definition || '暂无'}
+                </div>
+            </div>
+        </div>
+    ) : null;
+
+    return (
+        <Tooltip
+            key={key}
+            title={tooltipContent}
+            placement="top"
+            overlayStyle={{ maxWidth: 400 }}
+            overlayInnerStyle={{ padding: '12px 16px', maxWidth: 400 }}
+        >
+            <Tag color="geekblue" bordered={false} style={{ cursor: 'pointer' }}>
+                {type}
+            </Tag>
+        </Tooltip>
+    );
+};
 
 const MOCK_DATA_CONFIG = {
     locations: [
@@ -230,27 +366,8 @@ const MOCK_DATA_CONFIG = {
         '法国 | 巴黎',
         '德国 | 柏林'
     ],
-    intelTypes: [
-        '扫描探测',
-        '漏洞利用-通用漏洞',
-        '漏洞利用-产品漏洞',
-        '暴力破解',
-        '带外交互回显地址',
-        '社工钓鱼-木马投递类',
-        '社工钓鱼-凭据窃取类',
-        '社工钓鱼-网络探针类',
-        '远控木马',
-        '勒索软件',
-        '僵尸网络',
-        '矿池',
-        '网络蠕虫',
-        '远程控制软件',
-        '内网穿透/远程接入软件',
-        '翻墙代理地址',
-        '潜在有害应用程序',
-        '潜在有害程序站点'
-    ],
-    threatLevels: ['高危', '中危', '低危'],
+    intelTypes: TARGET_TYPES,
+    threatLevels: ['高', '中', '低'],
     actions: ['阻断', '监控'],
     intelSources: ['公有情报源', '私有情报源', '第三方情报源', '自建情报源'],
 };
@@ -316,15 +433,23 @@ const generateMockData = (): AttackLog[] => {
 
         const externalTarget = getExternalTarget(hitType);
 
+        // 随机生成1-3个威胁类型
+        const targetTypeCount = getRandomNumber(1, 3);
+        const shuffledTypes = [...targetTypes].sort(() => Math.random() - 0.5);
+        const selectedTargetTypes = shuffledTypes.slice(0, targetTypeCount);
+
         return {
             key: String(index + 1),
             lastExternalTime: dayjs().subtract(getRandomNumber(0, 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
             threatLevel: getRandomItem(MOCK_DATA_CONFIG.threatLevels),
-            targetType: getRandomItem(targetTypes),
+            targetType: selectedTargetTypes[0],
+            targetTypes: selectedTargetTypes,
             controlledHost: getRandomIp(),
             externalTarget: externalTarget,
             location: getRandomItem(MOCK_DATA_CONFIG.locations),
             externalCount: getRandomNumber(1, 500),
+            successCount: getRandomNumber(0, 50),
+            attemptCount: getRandomNumber(0, 50),
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             alertLevel: getRandomItem(['线索', '事件']) as '线索' | '事件',
             hitType: hitType,
@@ -477,6 +602,8 @@ const generateCloudHitMockData = (): CloudHitLog[] => {
             externalTarget: getExternalTarget(hitType),
             location: getRandomItem(MOCK_DATA_CONFIG.locations),
             externalCount: getRandomNumber(1, 100),
+            successCount: getRandomNumber(0, 30),
+            attemptCount: getRandomNumber(0, 30),
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             alertLevel: getRandomItem(['线索', '事件']) as '线索' | '事件',
             hitType: hitType,
@@ -538,6 +665,9 @@ const ExternalLogs: React.FC = () => {
     const [cloudFilterValues, setCloudFilterValues] = useState<Record<string, any>>({});
     const [cloudForm] = Form.useForm();
     const [cloudSelectedRows, setCloudSelectedRows] = useState<any[]>([]);
+
+    // 威胁类型展开状态
+    const [expandedTargetTypes, setExpandedTargetTypes] = useState<Set<string>>(new Set());
 
     // 外联次数范围状态
     const [externalCountRange, setExternalCountRange] = useState<{ min: number | null; max: number | null }>({ min: null, max: null });
@@ -1210,9 +1340,9 @@ const ExternalLogs: React.FC = () => {
         setSelectedLog: (log: any) => void
     ) => {
         const levelConfig = {
-            '高危': { color: '#f5222d', label: '高' },
-            '中危': { color: '#faad14', label: '中' },
-            '低危': { color: '#52c41a', label: '低' },
+            '高': { color: '#f5222d', label: '高' },
+            '中': { color: '#faad14', label: '中' },
+            '低': { color: '#52c41a', label: '低' },
         };
 
         return [
@@ -1223,15 +1353,15 @@ const ExternalLogs: React.FC = () => {
                 sorter: (a: AttackLog, b: AttackLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
             },
             {
-                title: '告警分级',
+                title: '风险评级',
                 dataIndex: 'threatLevel',
                 width: 120,
                 sorter: (a: AttackLog, b: AttackLog) => {
-                    const levelOrder: { [key: string]: number } = { '高危': 3, '中危': 2, '低危': 1 };
+                    const levelOrder: { [key: string]: number } = { '高': 3, '中': 2, '低': 1 };
                     return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
                 },
                 render: (text: string) => {
-                    const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['低危'];
+                    const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['低'];
                     return (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <RiAedFill size={24} color={config.color} />
@@ -1241,17 +1371,84 @@ const ExternalLogs: React.FC = () => {
                 },
             },
             {
-                title: '告警分类',
-                dataIndex: 'alertLevel',
-                width: 100,
-                render: (text: string) => (
-                    <Tag color={text === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{text}</Tag>
-                )
-            },
-            {
                 title: '威胁类型',
-                dataIndex: 'targetType',
+                dataIndex: 'targetTypes',
                 width: 200,
+                render: (targetTypes: string[], record: AttackLog) => {
+                    if (!targetTypes || targetTypes.length === 0) {
+                        return '-';
+                    }
+
+                    const isExpanded = expandedTargetTypes.has(record.key);
+
+                    if (targetTypes.length === 1) {
+                        return renderThreatTypeTag(targetTypes[0]);
+                    }
+
+                    if (!isExpanded) {
+                        // 收起状态：显示第一个 + "+N"
+                        return (
+                            <Space size={4}>
+                                {renderThreatTypeTag(targetTypes[0])}
+                                <Tag
+                                    color="geekblue"
+                                    bordered={false}
+                                    style={{
+                                        borderRadius: '50%',
+                                        width: '24px',
+                                        height: '24px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        padding: 0,
+                                        cursor: 'pointer',
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setExpandedTargetTypes(prev => {
+                                            const newSet = new Set(prev);
+                                            newSet.add(record.key);
+                                            return newSet;
+                                        });
+                                    }}
+                                >
+                                    +{targetTypes.length - 1}
+                                </Tag>
+                            </Space>
+                        );
+                    }
+
+                    // 展开状态：显示全部 + "-"
+                    return (
+                        <Space size={4} wrap>
+                            {targetTypes.map((type, index) => renderThreatTypeTag(type, index))}
+                            <Tag
+                                color="geekblue"
+                                bordered={false}
+                                style={{
+                                    borderRadius: '50%',
+                                    width: '24px',
+                                    height: '24px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                    cursor: 'pointer',
+                                }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedTargetTypes(prev => {
+                                        const newSet = new Set(prev);
+                                        newSet.delete(record.key);
+                                        return newSet;
+                                    });
+                                }}
+                            >
+                                -
+                            </Tag>
+                        </Space>
+                    );
+                },
             },
             {
                 title: '受控主机',
@@ -1318,6 +1515,21 @@ const ExternalLogs: React.FC = () => {
                 sorter: (a: AttackLog, b: AttackLog) => a.externalCount - b.externalCount,
             },
             {
+                title: '外联结果',
+                dataIndex: 'successCount',
+                width: 240,
+                render: (_: number, record: AttackLog) => (
+                    <Space size={8}>
+                        <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                            成功 {record.successCount}次
+                        </Tag>
+                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                            尝试 {record.attemptCount}次
+                        </Tag>
+                    </Space>
+                )
+            },
+            {
                 title: '命中类型',
                 dataIndex: 'hitType',
                 width: 120,
@@ -1355,9 +1567,9 @@ const ExternalLogs: React.FC = () => {
         setFavoriteIps(savedIps.map((item: any) => item.ip));
     }, []);
 
-    // 在组件加载时生成一次数据并保存，默认按告警分级从高到低排序
+    // 在组件加载时生成一次数据并保存，默认按风险评级从高到低排序
     useEffect(() => {
-        const levelOrder = { '高危': 3, '中危': 2, '低危': 1 };
+        const levelOrder = { '高': 3, '中': 2, '低': 1 };
 
         const localData = generateMockData();
         localData.sort((a, b) => (levelOrder[b.threatLevel as keyof typeof levelOrder] || 0) - (levelOrder[a.threatLevel as keyof typeof levelOrder] || 0));
@@ -1490,17 +1702,17 @@ const ExternalLogs: React.FC = () => {
             );
         }
 
-        if (threatLevel === '高危') {
+        if (threatLevel === '高') {
             suggestions.push(
                 <div key="level-high" style={{ marginTop: suggestions.length > 0 ? 8 : 0 }}>
-                    {'由于威胁等级为“'}
-                    <Typography.Text style={highlightStyle}>高危</Typography.Text>
-                    {'”，强烈建议立即对受控主机 '}
+                    {'由于威胁等级为"'}
+                    <Typography.Text style={highlightStyle}>高</Typography.Text>
+                    {'"，强烈建议立即对受控主机 '}
                     <Typography.Text style={highlightStyle}>{controlledHost}</Typography.Text>
                     {' 进行网络隔离，并进行深入的终端取证分析。'}
                 </div>
             );
-        } else if (threatLevel === '中危') {
+        } else if (threatLevel === '中') {
             suggestions.push(
                 <div key="level-mid" style={{ marginTop: suggestions.length > 0 ? 8 : 0 }}>
                     {'建议持续关注该主机的网络活动。'}
@@ -1720,20 +1932,10 @@ const ExternalLogs: React.FC = () => {
                 <Col span={4}>
                     <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
                         <LabelSelect
-                            label="告警分级"
+                            label="风险评级"
                             allowClear
-                            placeholder="请选择告警分级"
+                            placeholder="请选择风险评级"
                             options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="告警分类"
-                            allowClear
-                            placeholder="请选择告警分类"
-                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
@@ -1972,9 +2174,9 @@ const ExternalLogs: React.FC = () => {
                                 <Col span={4}>
                                     <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
                                         <LabelSelect
-                                            label="告警分级"
+                                            label="风险评级"
                                             allowClear
-                                            placeholder="请选择告警分级"
+                                            placeholder="请选择风险评级"
                                             options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                                         />
                                     </Form.Item>
@@ -2081,20 +2283,20 @@ const ExternalLogs: React.FC = () => {
                                     sorter: (a: CloudHitLog, b: CloudHitLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
                                 },
                                 {
-                                    title: '告警分级',
+                                    title: '风险评级',
                                     dataIndex: 'threatLevel',
                                     width: 120,
                                     sorter: (a: CloudHitLog, b: CloudHitLog) => {
-                                        const levelOrder: { [key: string]: number } = { '高危': 3, '中危': 2, '低危': 1 };
+                                        const levelOrder: { [key: string]: number } = { '高': 3, '中': 2, '低': 1 };
                                         return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
                                     },
                                     render: (text: string) => {
                                         const levelConfig = {
-                                            '高危': { color: '#f5222d', label: '高' },
-                                            '中危': { color: '#faad14', label: '中' },
-                                            '低危': { color: '#52c41a', label: '低' },
+                                            '高': { color: '#f5222d', label: '高' },
+                                            '中': { color: '#faad14', label: '中' },
+                                            '低': { color: '#52c41a', label: '低' },
                                         };
-                                        const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['低危'];
+                                        const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['高'];
                                         return (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                 <RiAedFill size={24} color={config.color} />
@@ -2168,6 +2370,21 @@ const ExternalLogs: React.FC = () => {
                                     dataIndex: 'externalCount',
                                     width: 100,
                                     sorter: (a: CloudHitLog, b: CloudHitLog) => a.externalCount - b.externalCount,
+                                },
+                                {
+                                    title: '外联结果',
+                                    dataIndex: 'successCount',
+                                    width: 240,
+                                    render: (_: number, record: CloudHitLog) => (
+                                        <Space size={8}>
+                                            <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                成功 {record.successCount}次
+                                            </Tag>
+                                            <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                尝试 {record.attemptCount}次
+                                            </Tag>
+                                        </Space>
+                                    )
                                 },
                                 {
                                     title: '处理动作',
@@ -2314,7 +2531,7 @@ const ExternalLogs: React.FC = () => {
                 open={!!selectedLog}
             >
                 {/* 告警概览卡片 - 移到Tabs外面 */}
-                <Card title="告警概览" style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px'  } }}>
+                <Card title="告警概览" style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px' } }}>
                     <ExternalPathVisualization
                         controlledHostInfo={{
                             ip: selectedLog?.controlledHost || '',
@@ -2346,7 +2563,7 @@ const ExternalLogs: React.FC = () => {
                     items={[
                         {
                             key: 'evidenceChain',
-                            label: '外联证据链',
+                            label: '关联分析',
                             children: (
                                 <div style={{ height: '600px', width: '100%' }}>
                                     <style>
@@ -2630,7 +2847,7 @@ const ExternalLogs: React.FC = () => {
                                                             <Descriptions.Item label="目标地址">
                                                                 <Space>
                                                                     <span>{selectedLog?.destinationIp || selectedLog?.externalDomain}</span>
-                                                                    <Tag color={selectedLog?.threatLevel === '高危' ? 'red' : selectedLog?.threatLevel === '中危' ? 'orange' : 'green'}>
+                                                                    <Tag color={selectedLog?.threatLevel === '高' ? 'red' : selectedLog?.threatLevel === '中' ? 'orange' : 'green'}>
                                                                         {selectedLog?.threatLevel}
                                                                     </Tag>
                                                                 </Space>
