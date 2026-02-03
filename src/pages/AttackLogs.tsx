@@ -1,6 +1,6 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Tooltip } from 'antd';
+import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Tooltip, Alert } from 'antd';
 import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import AttackTrendCard from '@/components/AttackTrendCard';
@@ -12,7 +12,7 @@ import AttackPathVisualization from '@/components/AttackPathVisualization';
 import { useAuthSimulation } from '@/contexts/AuthSimulationContext';
 import { ReactFlow, Background, Controls, ControlButton, Handle, Position, MarkerType, Node as FlowNode, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine } from '@remixicon/react';
 
 // 攻击者画像样式
 const attackPortraitStyles = `
@@ -367,8 +367,17 @@ const generateMockData = (): AttackLog[] => {
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
             attackCount: getRandomNumber(1, 500),  // 攻击次数
-            successCount: getRandomNumber(0, 50),  // 成功次数
-            attemptCount: getRandomNumber(0, 50),  // 尝试次数
+            // 随机生成攻击结果：约1/3成功，1/3尝试，1/3未知
+            successCount: (() => {
+                const rand = Math.random();
+                if (rand < 0.33) return getRandomNumber(1, 50);  // 成功
+                return 0;
+            })(),
+            attemptCount: (() => {
+                const rand = Math.random();
+                if (rand < 0.5) return getRandomNumber(1, 50);  // 尝试
+                return 0;  // 未知（当successCount也为0时）
+            })(),
             tags: Array.from({ length: Math.floor(Math.random() * 10) + 5 }, () => getRandomItem(['挖矿', 'C2', '僵尸网络', '高危', '境外IP', '恶意软件', 'APT', '爬虫', '扫描器', '暴力破解', '漏洞利用', '后门', '特洛伊木马', '勒索软件', '间谍软件', 'DDoS', '网络钓鱼', '社交工程'])),
             // 详情需要的额外字段
             targetPort: String(getRandomNumber(0, 65535)),
@@ -1646,7 +1655,6 @@ const AttackLogs: React.FC = () => {
                 title: '攻击次数',
                 dataIndex: 'attackCount',
                 width: 100,
-                sorter: (a: AttackLog, b: AttackLog) => a.attackCount - b.attackCount,
             },
             {
                 title: (
@@ -1656,6 +1664,7 @@ const AttackLogs: React.FC = () => {
                             <div>
                                 <div>成功：检测到攻击请求已获得预期响应，表明攻击目标已达成。</div>
                                 <div style={{ marginTop: 4 }}>尝试：检测到攻击请求但未发现明确的成功响应特征。</div>
+                                <div style={{ marginTop: 4 }}>未知：无法判断攻击结果，可能因响应数据不完整或检测规则未覆盖。</div>
                             </div>
                         }>
                             <QuestionCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
@@ -1665,16 +1674,25 @@ const AttackLogs: React.FC = () => {
                 dataIndex: 'successCount',
                 width: 120,
                 render: (_: number, record: AttackLog) => {
-                    const isSuccess = record.successCount > 0;
-                    return isSuccess ? (
-                        <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                            成功
-                        </Tag>
-                    ) : (
-                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                            尝试
-                        </Tag>
-                    );
+                    if (record.successCount > 0) {
+                        return (
+                            <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                成功
+                            </Tag>
+                        );
+                    } else if (record.attemptCount > 0) {
+                        return (
+                            <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                尝试
+                            </Tag>
+                        );
+                    } else {
+                        return (
+                            <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                未知
+                            </Tag>
+                        );
+                    }
                 }
             },
             {
@@ -2034,21 +2052,6 @@ const AttackLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item style={{ marginBottom: 0 }}>
-                        <AttackCountRangeInput
-                            value={attackCountRange}
-                            onChange={(val) => {
-                                setAttackCountRange(val);
-                                setFilterValues(prev => ({
-                                    ...prev,
-                                    attackCountMin: val.min ?? undefined,
-                                    attackCountMax: val.max ?? undefined
-                                }));
-                            }}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
                     <Form.Item name="intelSource" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="命中情报源"
@@ -2130,6 +2133,13 @@ const AttackLogs: React.FC = () => {
                                 清空{selectedRows.length > 0 ? `(${selectedRows.length})` : ''}
                             </Button>
                         </Space>
+                        <Alert
+                            message="所选数据将以原始日志格式导出，包含完整的告警详情，便于离线分析与归档。"
+                            type="info"
+                            showIcon
+                            closable
+                            style={{ marginTop: 12 }}
+                        />
                     </div>
                 )}
 
@@ -2335,6 +2345,9 @@ const AttackLogs: React.FC = () => {
                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
                                 <Typography.Text strong>{selectedLog?.attackIp}</Typography.Text> 根据情报显示，此IP处于<Typography.Text strong> 持续活跃期</Typography.Text> ，近期攻击过<Typography.Text strong> 中****院、北****司 </Typography.Text>等单位组织，常见的攻击手法包括但不限于<Typography.Text strong> SQL注入、钓鱼 </Typography.Text>等，偏好的攻击行业包括<Typography.Text strong> 航天、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> 海莲花 </Typography.Text>组织。
                             </Typography.Paragraph>
+                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                                在本次攻击链路中，共计攻击<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，成功攻击<Typography.Text strong> 33次 </Typography.Text>。
+                            </Typography.Paragraph>
                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
                                 此IP最近攻击我方资产共计<Typography.Text strong style={{ color: '#ff4d4f' }}> 1023 </Typography.Text>次，其攻击行为偏好<Typography.Text strong> 命令注入，反序列化漏洞 </Typography.Text>等。均已被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供完整的证据链信息。针对<Typography.Text strong> {selectedLog?.attackIp} </Typography.Text>建议处置为加入黑名单，建议时间为<Typography.Text strong style={{ color: '#ff4d4f' }}> 1个月 </Typography.Text>。
                             </Typography.Paragraph>
@@ -2418,7 +2431,25 @@ const AttackLogs: React.FC = () => {
                                             intelType: selectedLog?.intelTypes?.[2] || selectedLog?.intelTypes?.[0] || 'XSS攻击',
                                             alertTime: dayjs(selectedLog?.lastAttackTime || new Date()).subtract(12, 'minute').format('YYYY-MM-DD HH:mm:ss'),
                                             targetPort: selectedLog?.targetPort || '8080',
+                                            attackResult: '未知',
+                                            action: Math.random() > 0.5 ? '阻断' : '监控',
+                                        },
+                                        {
+                                            key: '4',
+                                            threatLevel: selectedLog?.threatLevel || '中危',
+                                            intelType: selectedLog?.intelTypes?.[0] || '反序列化漏洞',
+                                            alertTime: dayjs(selectedLog?.lastAttackTime || new Date()).subtract(18, 'minute').format('YYYY-MM-DD HH:mm:ss'),
+                                            targetPort: selectedLog?.targetPort || '443',
                                             attackResult: '尝试',
+                                            action: Math.random() > 0.5 ? '阻断' : '监控',
+                                        },
+                                        {
+                                            key: '5',
+                                            threatLevel: selectedLog?.threatLevel || '高危',
+                                            intelType: selectedLog?.intelTypes?.[0] || 'WebShell',
+                                            alertTime: dayjs(selectedLog?.lastAttackTime || new Date()).subtract(25, 'minute').format('YYYY-MM-DD HH:mm:ss'),
+                                            targetPort: selectedLog?.targetPort || '80',
+                                            attackResult: '成功',
                                             action: Math.random() > 0.5 ? '阻断' : '监控',
                                         },
                                     ]}
@@ -2470,6 +2501,12 @@ const AttackLogs: React.FC = () => {
                                             dataIndex: 'attackResult',
                                             key: 'attackResult',
                                             width: 120,
+                                            filters: [
+                                                { text: '成功', value: '成功' },
+                                                { text: '尝试', value: '尝试' },
+                                                { text: '未知', value: '未知' },
+                                            ],
+                                            onFilter: (value: any, record: any) => record.attackResult === value,
                                             render: (text: string) => {
                                                 if (text === '成功') {
                                                     return (
@@ -2477,9 +2514,15 @@ const AttackLogs: React.FC = () => {
                                                             {text}
                                                         </Tag>
                                                     );
+                                                } else if (text === '尝试') {
+                                                    return (
+                                                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                            {text}
+                                                        </Tag>
+                                                    );
                                                 }
                                                 return (
-                                                    <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                    <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
                                                         {text}
                                                     </Tag>
                                                 );

@@ -725,6 +725,10 @@ const MainLayout = () => {
             'outbound-logs',
         ];
 
+        // 只按天选择的页面（不显示时分秒）
+        const dayOnlyPages = ['attack-logs'];
+        const isDayOnly = dayOnlyPages.includes(pathname);
+
         if (antiMappingPages.includes(pathname)) {
             return (
                 <div style={{
@@ -751,8 +755,8 @@ const MainLayout = () => {
                         />
                     </div>
                     <LabelRangePicker
-                        label="时间范围"
-                        placeholder={['开始时间', '结束时间']}
+                        label={isDayOnly ? "日期范围" : "时间范围"}
+                        placeholder={isDayOnly ? ['开始日期', '结束日期'] : ['开始时间', '结束时间']}
                         presets={[
                             {
                                 label: '今日',
@@ -767,8 +771,8 @@ const MainLayout = () => {
                                 value: [dayjs().startOf('month'), dayjs().endOf('month')]
                             }
                         ]}
-                        showTime
-                        format="YYYY-MM-DD HH:mm:ss"
+                        showTime={!isDayOnly}
+                        format={isDayOnly ? "YYYY-MM-DD" : "YYYY-MM-DD HH:mm:ss"}
                     />
                 </div>
             );
