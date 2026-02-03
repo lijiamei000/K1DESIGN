@@ -142,14 +142,15 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                 })()}
                             </Descriptions.Item>
                             <Descriptions.Item label="攻击结果">
-                                <Space size={8}>
+                                {successCount > 0 ? (
                                     <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
-                                        成功 {successCount}次
+                                        成功
                                     </Tag>
+                                ) : (
                                     <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={13} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
-                                        尝试 {attemptCount}次
+                                        尝试
                                     </Tag>
-                                </Space>
+                                )}
                             </Descriptions.Item>
                             {deviceInfo.lastAttackTime && (
                                 <Descriptions.Item label="最近攻击时间">

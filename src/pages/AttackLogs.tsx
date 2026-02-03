@@ -1663,17 +1663,19 @@ const AttackLogs: React.FC = () => {
                     </Space>
                 ),
                 dataIndex: 'successCount',
-                width: 240,
-                render: (_: number, record: AttackLog) => (
-                    <Space size={8}>
+                width: 120,
+                render: (_: number, record: AttackLog) => {
+                    const isSuccess = record.successCount > 0;
+                    return isSuccess ? (
                         <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                            成功 {record.successCount}次
+                            成功
                         </Tag>
+                    ) : (
                         <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                            尝试 {record.attemptCount}次
+                            尝试
                         </Tag>
-                    </Space>
-                )
+                    );
+                }
             },
             {
                 title: '命中情报源',
