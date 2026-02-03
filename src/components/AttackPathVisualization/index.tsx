@@ -39,7 +39,6 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     victimInfo,
     threatLevel,
     successCount = 0,
-    attemptCount = 0,
     onAddToBlacklist,
     onAddToWhitelist
 }) => {
