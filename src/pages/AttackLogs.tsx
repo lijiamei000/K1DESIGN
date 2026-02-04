@@ -1524,7 +1524,7 @@ const AttackLogs: React.FC = () => {
                 sorter: (a: AttackLog, b: AttackLog) => dayjs(a.lastAttackTime).unix() - dayjs(b.lastAttackTime).unix(),
             },
             {
-                title: '风险评级',
+                title: '风险级别',
                 dataIndex: 'threatLevel',
                 width: 120,
                 sorter: (a: AttackLog, b: AttackLog) => {
@@ -1833,9 +1833,9 @@ const AttackLogs: React.FC = () => {
                 <Col span={4}>
                     <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
                         <LabelSelect
-                            label="风险评级"
+                            label="风险级别"
                             allowClear
-                            placeholder="请选择风险评级"
+                            placeholder="请选择风险级别"
                             options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
@@ -1960,7 +1960,7 @@ const AttackLogs: React.FC = () => {
                             </Button>
                         </Space>
                         <Alert
-                            message="所选数据将以原始日志格式导出，包含完整的告警详情，便于离线分析与归档。"
+                            message="导出的数据为聚合前的原始日志格式。"
                             type="info"
                             showIcon
                             closable
@@ -2170,7 +2170,7 @@ const AttackLogs: React.FC = () => {
                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
                                 <Typography.Text strong>{selectedLog?.attackIp}</Typography.Text> 根据情报显示，此IP处于<Typography.Text strong> 持续活跃期</Typography.Text> ，近期攻击过<Typography.Text strong> 中****院、北****司 </Typography.Text>等单位组织，常见的攻击手法包括但不限于<Typography.Text strong> SQL注入、钓鱼 </Typography.Text>等，偏好的攻击行业包括<Typography.Text strong> 航天、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> 海莲花 </Typography.Text>组织。
                             </Typography.Paragraph>
-                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                            <Typography.Paragraph style={{ marginBottom: '8px' }}>
                                 在本次攻击链路中，共计攻击<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，成功攻击<Typography.Text strong> 33次 </Typography.Text>。
                             </Typography.Paragraph>
                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
@@ -2290,7 +2290,11 @@ const AttackLogs: React.FC = () => {
                                             title: '威胁等级',
                                             dataIndex: 'threatLevel',
                                             key: 'threatLevel',
-                                            width: 100,
+                                            width: 120,
+                                            sorter: (a: any, b: any) => {
+                                                const levelOrder: Record<string, number> = { '高危': 3, '中危': 2, '低危': 1 };
+                                                return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
+                                            },
                                             render: (text: string) => {
                                                 const colorMap: { [key: string]: string } = {
                                                     '高危': 'red',

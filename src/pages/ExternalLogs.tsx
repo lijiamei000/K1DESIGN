@@ -1,13 +1,12 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Tooltip } from 'antd';
-import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, DownloadOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons';
+import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Tooltip, Alert } from 'antd';
+import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, DownloadOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
-import LabelCascader from '@/components/LabelCascader';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine, RiFireFill } from '@remixicon/react';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
@@ -20,7 +19,7 @@ import '@xyflow/react/dist/style.css';
 // 定义筛选条件的类型
 interface FilterValues {
     quickSearch?: string;    // 快捷搜索
-    threatLevel?: string;    // 风险评级
+    threatLevel?: string;    // 风险级别
     targetType?: string;     // 威胁类型
     controlledHost?: string; // 受控主机
     externalTarget?: string; // 外联目标
@@ -36,7 +35,7 @@ interface FilterValues {
 interface AttackLog {
     key: string;
     lastExternalTime: string;  // 最近外联时间
-    threatLevel: string;       // 风险评级
+    threatLevel: string;       // 风险级别
     targetType: string;        // 威胁类型（显示用，取第一个）
     targetTypes: string[];     // 威胁类型数组（支持多个）
     controlledHost: string;    // 受控主机
@@ -48,6 +47,7 @@ interface AttackLog {
     action: string;            // 处理动作
     alertLevel: '线索' | '事件'; // 告警分类
     hitType: string;           // 命中类型
+    hitVendors: string[];      // 命中厂商
     intelHitSource: string;    // 情报命中来源：本地命中 或 云端命中
     intelSource: string;
     lastAttackUnit: string;
@@ -187,7 +187,7 @@ const nodeTypes = {
 interface CloudHitLog {
     key: string;
     lastExternalTime: string;  // 最近外联时间
-    threatLevel: string;       // 风险评级
+    threatLevel: string;       // 风险级别
     targetType: string;        // 威胁类型
     controlledHost: string;    // 受控主机
     externalTarget: string;    // 外联目标
@@ -448,11 +448,27 @@ const generateMockData = (): AttackLog[] => {
             externalTarget: externalTarget,
             location: getRandomItem(MOCK_DATA_CONFIG.locations),
             externalCount: getRandomNumber(1, 500),
-            successCount: getRandomNumber(0, 50),
-            attemptCount: getRandomNumber(0, 50),
+            // 外联结果：40% 成功，40% 尝试，20% 未知
+            ...(() => {
+                const rand = Math.random();
+                if (rand < 0.4) {
+                    return { successCount: getRandomNumber(1, 50), attemptCount: 0 };
+                } else if (rand < 0.8) {
+                    return { successCount: 0, attemptCount: getRandomNumber(1, 50) };
+                } else {
+                    return { successCount: 0, attemptCount: 0 };
+                }
+            })(),
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             alertLevel: getRandomItem(['线索', '事件']) as '线索' | '事件',
             hitType: hitType,
+            // 随机生成1-4个命中厂商
+            hitVendors: (() => {
+                const vendors = ['奇安信', '腾讯', '360', '华为', '阿里云', '绿盟', '知道创宇'];
+                const count = getRandomNumber(1, 4);
+                const shuffled = [...vendors].sort(() => Math.random() - 0.5);
+                return shuffled.slice(0, count);
+            })(),
             intelHitSource: intelHitSource,
             intelSource: getRandomItem(MOCK_DATA_CONFIG.intelSources),
             lastAttackUnit: getRandomNumber(0, 1) ? `${getRandomNumber(1, 24)}小时前` : `${getRandomNumber(1, 60)}分钟前`,
@@ -602,8 +618,17 @@ const generateCloudHitMockData = (): CloudHitLog[] => {
             externalTarget: getExternalTarget(hitType),
             location: getRandomItem(MOCK_DATA_CONFIG.locations),
             externalCount: getRandomNumber(1, 100),
-            successCount: getRandomNumber(0, 30),
-            attemptCount: getRandomNumber(0, 30),
+            // 外联结果：40% 成功，40% 尝试，20% 未知
+            ...(() => {
+                const rand = Math.random();
+                if (rand < 0.4) {
+                    return { successCount: getRandomNumber(1, 30), attemptCount: 0 };
+                } else if (rand < 0.8) {
+                    return { successCount: 0, attemptCount: getRandomNumber(1, 30) };
+                } else {
+                    return { successCount: 0, attemptCount: 0 };
+                }
+            })(),
             action: getRandomItem(MOCK_DATA_CONFIG.actions),
             alertLevel: getRandomItem(['线索', '事件']) as '线索' | '事件',
             hitType: hitType,
@@ -669,8 +694,14 @@ const ExternalLogs: React.FC = () => {
     // 威胁类型展开状态
     const [expandedTargetTypes, setExpandedTargetTypes] = useState<Set<string>>(new Set());
 
+    // 命中厂商展开状态
+    const [expandedHitVendors, setExpandedHitVendors] = useState<Set<string>>(new Set());
+
+    // 日志详情中命中厂商展开状态
+    const [expandedDetailHitVendors, setExpandedDetailHitVendors] = useState<Set<string>>(new Set());
+
     // 外联次数范围状态
-    const [externalCountRange, setExternalCountRange] = useState<{ min: number | null; max: number | null }>({ min: null, max: null });
+    const [, setExternalCountRange] = useState<{ min: number | null; max: number | null }>({ min: null, max: null });
 
     // 外联证据链展开状态
     const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set(['current-external', 'other-externals']));
@@ -1301,40 +1332,6 @@ const ExternalLogs: React.FC = () => {
         return false;
     };
 
-    const locationOptions = [
-        {
-            value: 'world',
-            label: '世界',
-            children: [
-                { value: 'usa', label: '美国' },
-                { value: 'uk', label: '英国' },
-                { value: 'france', label: '法国' },
-                { value: 'germany', label: '德国' },
-            ]
-        },
-        {
-            value: 'china',
-            label: '中国',
-            children: [
-                { value: '北京', label: '北京' },
-                { value: '上海', label: '上海' },
-                { value: '广州', label: '广州' },
-                { value: '深圳', label: '深圳' },
-                { value: '杭州', label: '杭州' },
-            ]
-        },
-        {
-            value: 'foreign',
-            label: '国外',
-            children: [
-                { value: 'usa', label: '美国' },
-                { value: 'uk', label: '英国' },
-                { value: 'france', label: '法国' },
-                { value: 'germany', label: '德国' },
-            ]
-        }
-    ];
-
     const getTableColumns = (
         addToFavorites: (ip: string, type: 'attack' | 'target') => void,
         setSelectedLog: (log: any) => void
@@ -1353,7 +1350,7 @@ const ExternalLogs: React.FC = () => {
                 sorter: (a: AttackLog, b: AttackLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
             },
             {
-                title: '风险评级',
+                title: '风险级别',
                 dataIndex: 'threatLevel',
                 width: 120,
                 sorter: (a: AttackLog, b: AttackLog) => {
@@ -1494,40 +1491,162 @@ const ExternalLogs: React.FC = () => {
                 )
             },
             {
-                title: '归属地',
-                dataIndex: 'location',
-                width: 160,
-                render: (text: string) => {
-                    const country = text.split('|')[0].trim();
-                    const FlagComponent = getFlagComponent(country);
-                    return (
-                        <Space>
-                            {FlagComponent && <FlagComponent style={{ width: 16 }} />}
-                            {text}
-                        </Space>
-                    );
-                }
-            },
-            {
                 title: '外联次数',
                 dataIndex: 'externalCount',
                 width: 100,
-                sorter: (a: AttackLog, b: AttackLog) => a.externalCount - b.externalCount,
             },
             {
-                title: '外联结果',
-                dataIndex: 'successCount',
-                width: 240,
-                render: (_: number, record: AttackLog) => (
-                    <Space size={8}>
-                        <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                            成功 {record.successCount}次
-                        </Tag>
-                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                            尝试 {record.attemptCount}次
-                        </Tag>
+                title: (
+                    <Space size={4}>
+                        <span>外联结果</span>
+                        <Tooltip title={
+                            <div>
+                                <div>失陷：检测到与目标地址已建立有效通信连接，存在数据交互行为。</div>
+                                <div style={{ marginTop: 4 }}>尝试：检测到外联请求但未确认连接建立，可能被防护设备拦截。</div>
+                                <div style={{ marginTop: 4 }}>未知：检测到外联意图，但因环境受限，无法确认请求是否送达或是否存在后续交互。</div>
+                            </div>
+                        }>
+                            <QuestionCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                        </Tooltip>
                     </Space>
-                )
+                ),
+                dataIndex: 'externalResult',
+                width: 100,
+                render: (_: any, record: AttackLog) => {
+                    // 根据 successCount 和 attemptCount 判断外联结果类型
+                    if (record.successCount > 0) {
+                        return (
+                            <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                失陷
+                            </Tag>
+                        );
+                    } else if (record.attemptCount > 0) {
+                        return (
+                            <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                尝试
+                            </Tag>
+                        );
+                    } else {
+                        return (
+                            <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                未知
+                            </Tag>
+                        );
+                    }
+                }
+            },
+            {
+                title: '命中厂商',
+                dataIndex: 'hitVendors',
+                width: 180,
+                render: (vendors: string[], record: AttackLog) => {
+                    if (!vendors || vendors.length === 0) {
+                        return '-';
+                    }
+
+                    const isExpanded = expandedHitVendors.has(record.key);
+                    const firstVendor = vendors[0];
+                    const remainingCount = vendors.length - 1;
+
+                    // 渲染单个厂商 Tag
+                    const renderVendorTag = (vendor: string, isFirst: boolean, key?: number) => (
+                        <Tag bordered={false} style={{ margin: 0, backgroundColor: '#f5f5f5' }} key={key}>
+                            {isFirst && (
+                                <>
+                                    <svg width="0" height="0" style={{ position: 'absolute' }}>
+                                        <defs>
+                                            <linearGradient id="fireGradient" x1="0%" y1="100%" x2="0%" y2="0%">
+                                                <stop offset="0%" stopColor="#FF4500" />
+                                                <stop offset="50%" stopColor="#FF6347" />
+                                                <stop offset="100%" stopColor="#FFD700" />
+                                            </linearGradient>
+                                        </defs>
+                                    </svg>
+                                    <RiFireFill
+                                        size={14}
+                                        style={{
+                                            verticalAlign: 'middle',
+                                            marginRight: 4,
+                                            marginTop: -2,
+                                            fill: 'url(#fireGradient)',
+                                        }}
+                                    />
+                                </>
+                            )}
+                            <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
+                        </Tag>
+                    );
+
+                    if (vendors.length === 1) {
+                        return renderVendorTag(firstVendor, true);
+                    }
+
+                    if (!isExpanded) {
+                        // 收起状态：显示第一个 + "+N"
+                        return (
+                            <Space size={4}>
+                                {renderVendorTag(firstVendor, true)}
+                                <Tag
+                                    bordered={false}
+                                    style={{
+                                        margin: 0,
+                                        cursor: 'pointer',
+                                        borderRadius: '50%',
+                                        width: '24px',
+                                        height: '24px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        padding: 0,
+                                        backgroundColor: '#f5f5f5',
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setExpandedHitVendors(prev => {
+                                            const newSet = new Set(prev);
+                                            newSet.add(record.key);
+                                            return newSet;
+                                        });
+                                    }}
+                                >
+                                    +{remainingCount}
+                                </Tag>
+                            </Space>
+                        );
+                    }
+
+                    // 展开状态：显示全部 + "-"
+                    return (
+                        <Space size={4} wrap>
+                            {vendors.map((vendor, index) => renderVendorTag(vendor, index === 0, index))}
+                            <Tag
+                                bordered={false}
+                                style={{
+                                    margin: 0,
+                                    cursor: 'pointer',
+                                    borderRadius: '50%',
+                                    width: '24px',
+                                    height: '24px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    padding: 0,
+                                    backgroundColor: '#f5f5f5',
+                                }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedHitVendors(prev => {
+                                        const newSet = new Set(prev);
+                                        newSet.delete(record.key);
+                                        return newSet;
+                                    });
+                                }}
+                            >
+                                -
+                            </Tag>
+                        </Space>
+                    );
+                }
             },
             {
                 title: '命中类型',
@@ -1567,7 +1686,7 @@ const ExternalLogs: React.FC = () => {
         setFavoriteIps(savedIps.map((item: any) => item.ip));
     }, []);
 
-    // 在组件加载时生成一次数据并保存，默认按风险评级从高到低排序
+    // 在组件加载时生成一次数据并保存，默认按风险级别从高到低排序
     useEffect(() => {
         const levelOrder = { '高': 3, '中': 2, '低': 1 };
 
@@ -1608,6 +1727,44 @@ const ExternalLogs: React.FC = () => {
             return matchThreatLevel && matchControlledHost && matchExternalTarget && matchTargetType && matchAction && matchAlertLevel && matchHitType;
         });
     }, [cloudHitData, cloudFilterValues]);
+
+    // 日志详情数据（缓存避免重新渲染时数据变化）
+    const logDetailData = useMemo(() => {
+        return Array.from({ length: 20 }, (_, index) => {
+            // 外联结果：40% 失陷，40% 尝试，20% 未知
+            const rand = Math.random();
+            let successCount = 0;
+            let attemptCount = 0;
+            if (rand < 0.4) {
+                successCount = Math.floor(Math.random() * 50) + 1;
+            } else if (rand < 0.8) {
+                attemptCount = Math.floor(Math.random() * 50) + 1;
+            }
+            // 随机生成1-4个命中厂商
+            const allVendors = ['奇安信', '腾讯', '360', '华为', '阿里云', '绿盟', '知道创宇'];
+            const vendorCount = Math.floor(Math.random() * 4) + 1;
+            const shuffledVendors = [...allVendors].sort(() => Math.random() - 0.5);
+            const hitVendors = shuffledVendors.slice(0, vendorCount);
+            return {
+                key: String(index + 1),
+                alertTime: dayjs().subtract(Math.floor(Math.random() * 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
+                threatLevel: ['高', '中', '低'][Math.floor(Math.random() * 3)],
+                threatType: TARGET_TYPES[Math.floor(Math.random() * TARGET_TYPES.length)],
+                sourcePort: String(Math.floor(Math.random() * 65535)),
+                destPort: String(Math.floor(Math.random() * 65535)),
+                nextHopDns: `dns${Math.floor(Math.random() * 10)}.example.com`,
+                destIp: `${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`,
+                action: ['监控', '阻断'][Math.floor(Math.random() * 2)],
+                successCount,
+                attemptCount,
+                protocol: ['http', 'https', 'dns', 'tls', 'tcp', 'udp'][Math.floor(Math.random() * 6)],
+                hitVendors,
+            };
+        }).sort((a, b) => {
+            const levelOrder: Record<string, number> = { '高': 3, '中': 2, '低': 1 };
+            return (levelOrder[b.threatLevel] || 0) - (levelOrder[a.threatLevel] || 0);
+        });
+    }, [selectedLog]);
 
     // 云端命中筛选处理函数
     const handleCloudFilter = (values: Record<string, any>) => setCloudFilterValues(values);
@@ -1745,178 +1902,6 @@ const ExternalLogs: React.FC = () => {
         );
     };
 
-
-
-    // 外联次数范围输入组件
-    const ExternalCountRangeInput: React.FC<{
-        value?: { min: number | null; max: number | null };
-        onChange?: (val: { min: number | null; max: number | null }) => void;
-    }> = ({ value, onChange }) => {
-        const [inputRef, setInputRef] = useState<HTMLDivElement | null>(null);
-        const [popupPosition, setPopupPosition] = useState<'left' | 'right'>('left');
-        const [isVisible, setIsVisible] = useState(false);
-        const [localRange, setLocalRange] = useState<{ min: number; max: number }>({
-            min: 0,
-            max: 0
-        });
-
-        useEffect(() => {
-            if (isVisible) {
-                setLocalRange({
-                    min: value?.min || 0,
-                    max: value?.max || 0
-                });
-                calculatePosition();
-                document.addEventListener('mousedown', handleClickOutside);
-                return () => {
-                    document.removeEventListener('mousedown', handleClickOutside);
-                };
-            }
-        }, [isVisible, inputRef]);
-
-        const handleClickOutside = (e: MouseEvent) => {
-            if (inputRef && e.target instanceof Node && !inputRef.contains(e.target)) {
-                setIsVisible(false);
-            }
-        };
-
-        const calculatePosition = () => {
-            if (inputRef) {
-                const rect = inputRef.getBoundingClientRect();
-                const windowWidth = window.innerWidth;
-                const popupWidth = 300;
-                if (rect.left + popupWidth > windowWidth - 20) {
-                    setPopupPosition('right');
-                } else {
-                    setPopupPosition('left');
-                }
-            }
-        };
-
-        const handleConfirm = () => {
-            onChange?.({
-                min: localRange.min || null,
-                max: localRange.max || null
-            });
-            form.setFieldsValue({
-                externalCountMin: localRange.min || undefined,
-                externalCountMax: localRange.max || undefined
-            });
-            setIsVisible(false);
-        };
-
-        const handleRangeReset = () => {
-            setLocalRange({ min: 0, max: 0 });
-            onChange?.({ min: null, max: null });
-            form.setFieldsValue({
-                externalCountMin: undefined,
-                externalCountMax: undefined
-            });
-        };
-
-        const getDisplayText = () => {
-            if (!value?.min && !value?.max) return '';
-            const parts = [];
-            if (value?.min) parts.push(`≥${value.min}`);
-            if (value?.max) parts.push(`≤${value.max}`);
-            return parts.join(' 且 ');
-        };
-
-        return (
-            <div style={{ position: 'relative' }} ref={setInputRef}>
-                <Input
-                    placeholder="点击设置范围"
-                    value={getDisplayText()}
-                    readOnly
-                    style={{ width: '100%' }}
-                    prefix={
-                        <span style={{ color: 'rgba(0, 0, 0, 0.45)', marginRight: 9 }}>
-                            外联次数
-                        </span>
-                    }
-                    allowClear
-                    onClear={() => {
-                        onChange?.({ min: null, max: null });
-                        form.setFieldsValue({
-                            externalCountMin: undefined,
-                            externalCountMax: undefined
-                        });
-                    }}
-                    onClick={() => setIsVisible(!isVisible)}
-                />
-                {isVisible && (
-                    <div
-                        style={{
-                            position: 'absolute',
-                            top: '100%',
-                            [popupPosition === 'left' ? 'left' : 'right']: 0,
-                            zIndex: 1000,
-                            backgroundColor: 'white',
-                            border: '1px solid #d9d9d9',
-                            borderRadius: '6px',
-                            boxShadow: '0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05)',
-                            padding: '12px',
-                            minWidth: '300px',
-                            marginTop: '4px'
-                        }}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div style={{ marginBottom: '16px' }}>
-                            <div style={{ marginBottom: '12px', fontSize: '14px', fontWeight: 500 }}>设置外联次数范围</div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <InputNumber
-                                    min={0}
-                                    value={localRange.min}
-                                    onChange={(val) => setLocalRange(prev => ({ ...prev, min: val || 0 }))}
-                                    style={{ width: '120px' }}
-                                    placeholder="最小值"
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => e.stopPropagation()}
-                                />
-                                <span style={{ margin: '0 8px', color: '#999' }}>-</span>
-                                <InputNumber
-                                    min={0}
-                                    value={localRange.max}
-                                    onChange={(val) => setLocalRange(prev => ({ ...prev, max: val || 0 }))}
-                                    style={{ width: '120px' }}
-                                    placeholder="最大值"
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                    onClick={(e) => e.stopPropagation()}
-                                />
-                            </div>
-                        </div>
-                        <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
-                            <Space>
-                                <Button
-                                    size="small"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleRangeReset();
-                                    }}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                >
-                                    重置
-                                </Button>
-                                <Button
-                                    size="small"
-                                    type="primary"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleConfirm();
-                                    }}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                >
-                                    确定
-                                </Button>
-                            </Space>
-                        </div>
-                    </div>
-                )}
-            </div>
-        );
-    };
-
     // 渲染函数
     const renderFilterForm = () => (
         <Form form={form} onFinish={handleFilter} style={{ marginBottom: 24 }}>
@@ -1926,16 +1911,6 @@ const ExternalLogs: React.FC = () => {
                         <LabelSelect
                             label="快捷搜索"
                             placeholder="请选择"
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="风险评级"
-                            allowClear
-                            placeholder="请选择风险评级"
-                            options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
@@ -1968,26 +1943,12 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={4}>
-                    <Form.Item name="location" style={{ marginBottom: 0 }}>
-                        <LabelCascader
-                            label="归属地"
-                            options={locationOptions}
-                            placeholder="请选择"
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={4}>
-                    <Form.Item style={{ marginBottom: 0 }}>
-                        <ExternalCountRangeInput
-                            value={externalCountRange}
-                            onChange={(val) => {
-                                setExternalCountRange(val);
-                                setFilterValues(prev => ({
-                                    ...prev,
-                                    externalCountMin: val.min ?? undefined,
-                                    externalCountMax: val.max ?? undefined
-                                }));
-                            }}
+                    <Form.Item name="hitVendor" style={{ marginBottom: 0 }}>
+                        <LabelSelect
+                            label="命中厂商"
+                            allowClear
+                            placeholder="请选择命中厂商"
+                            options={['奇安信', '腾讯', '360', '华为', '阿里云', '绿盟', '知道创宇'].map(item => ({ label: item, value: item }))}
                         />
                     </Form.Item>
                 </Col>
@@ -2079,6 +2040,13 @@ const ExternalLogs: React.FC = () => {
                                         清空{selectedRows.length > 0 ? `(${selectedRows.length})` : ''}
                                     </Button>
                                 </Space>
+                                <Alert
+                                    message="所选数据将以原始日志格式导出"
+                                    type="info"
+                                    showIcon
+                                    closable
+                                    style={{ marginTop: 12 }}
+                                />
                             </div>
                         )}
 
@@ -2174,9 +2142,9 @@ const ExternalLogs: React.FC = () => {
                                 <Col span={4}>
                                     <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
                                         <LabelSelect
-                                            label="风险评级"
+                                            label="风险级别"
                                             allowClear
-                                            placeholder="请选择风险评级"
+                                            placeholder="请选择风险级别"
                                             options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                                         />
                                     </Form.Item>
@@ -2283,7 +2251,7 @@ const ExternalLogs: React.FC = () => {
                                     sorter: (a: CloudHitLog, b: CloudHitLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
                                 },
                                 {
-                                    title: '风险评级',
+                                    title: '风险级别',
                                     dataIndex: 'threatLevel',
                                     width: 120,
                                     sorter: (a: CloudHitLog, b: CloudHitLog) => {
@@ -2607,25 +2575,57 @@ const ExternalLogs: React.FC = () => {
                                             sorter: (a: any, b: any) => dayjs(a.alertTime).unix() - dayjs(b.alertTime).unix(),
                                         },
                                         {
-                                            title: '告警分类',
-                                            dataIndex: 'alertLevel',
-                                            key: 'alertLevel',
+                                            title: '威胁等级',
+                                            dataIndex: 'threatLevel',
+                                            key: 'threatLevel',
                                             width: 120,
-                                            render: (text: string) => (
-                                                <Tag color={text === '事件' ? 'volcano' : 'geekblue'} bordered={false}>{text}</Tag>
-                                            ),
+                                            sorter: (a: any, b: any) => {
+                                                const levelOrder: Record<string, number> = { '高': 3, '中': 2, '低': 1 };
+                                                return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
+                                            },
+                                            render: (text: string) => {
+                                                const levelConfig: Record<string, { color: string; label: string }> = {
+                                                    '高': { color: 'red', label: '高危' },
+                                                    '中': { color: 'orange', label: '中危' },
+                                                    '低': { color: 'green', label: '低危' },
+                                                };
+                                                const config = levelConfig[text] || levelConfig['低'];
+                                                return (
+                                                    <Tag color={config.color} bordered={false}>{config.label}</Tag>
+                                                );
+                                            },
+                                        },
+                                        {
+                                            title: '威胁类型',
+                                            dataIndex: 'threatType',
+                                            key: 'threatType',
+                                            width: 200,
+                                            render: (text: string) => renderThreatTypeTag(text),
                                         },
                                         {
                                             title: '源端口',
                                             dataIndex: 'sourcePort',
                                             key: 'sourcePort',
-                                            width: 120,
+                                            width: 100,
                                         },
                                         {
                                             title: '目的端口',
                                             dataIndex: 'destPort',
                                             key: 'destPort',
-                                            width: 120,
+                                            width: 100,
+                                        },
+                                        {
+                                            title: '下一跳DNS',
+                                            dataIndex: 'nextHopDns',
+                                            key: 'nextHopDns',
+                                            width: 160,
+                                            ellipsis: true,
+                                        },
+                                        {
+                                            title: '目的IP',
+                                            dataIndex: 'destIp',
+                                            key: 'destIp',
+                                            width: 140,
                                         },
                                         {
                                             title: '处理动作',
@@ -2633,10 +2633,163 @@ const ExternalLogs: React.FC = () => {
                                             key: 'action',
                                             width: 100,
                                         },
+                                        {
+                                            title: '外联结果',
+                                            dataIndex: 'externalResult',
+                                            key: 'externalResult',
+                                            width: 110,
+                                            filters: [
+                                                { text: '失陷', value: 'success' },
+                                                { text: '尝试', value: 'attempt' },
+                                                { text: '未知', value: 'unknown' },
+                                            ],
+                                            onFilter: (value: any, record: any) => {
+                                                if (value === 'success') return record.successCount > 0;
+                                                if (value === 'attempt') return record.successCount === 0 && record.attemptCount > 0;
+                                                if (value === 'unknown') return record.successCount === 0 && record.attemptCount === 0;
+                                                return true;
+                                            },
+                                            render: (_: any, record: any) => {
+                                                if (record.successCount > 0) {
+                                                    return (
+                                                        <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                            失陷
+                                                        </Tag>
+                                                    );
+                                                } else if (record.attemptCount > 0) {
+                                                    return (
+                                                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                            尝试
+                                                        </Tag>
+                                                    );
+                                                } else {
+                                                    return (
+                                                        <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                            未知
+                                                        </Tag>
+                                                    );
+                                                }
+                                            },
+                                        },
+                                        {
+                                            title: '命中厂商',
+                                            dataIndex: 'hitVendors',
+                                            key: 'hitVendors',
+                                            width: 180,
+                                            render: (vendors: string[], record: any) => {
+                                                if (!vendors || vendors.length === 0) {
+                                                    return '-';
+                                                }
+
+                                                const isExpanded = expandedDetailHitVendors.has(record.key);
+                                                const firstVendor = vendors[0];
+                                                const remainingCount = vendors.length - 1;
+
+                                                // 渲染单个厂商 Tag
+                                                const renderVendorTag = (vendor: string, isFirst: boolean, key?: number) => (
+                                                    <Tag bordered={false} style={{ margin: 0, backgroundColor: '#f5f5f5' }} key={key}>
+                                                        {isFirst && (
+                                                            <>
+                                                                <svg width="0" height="0" style={{ position: 'absolute' }}>
+                                                                    <defs>
+                                                                        <linearGradient id="fireGradientDetail" x1="0%" y1="100%" x2="0%" y2="0%">
+                                                                            <stop offset="0%" stopColor="#FF4500" />
+                                                                            <stop offset="50%" stopColor="#FF6347" />
+                                                                            <stop offset="100%" stopColor="#FFD700" />
+                                                                        </linearGradient>
+                                                                    </defs>
+                                                                </svg>
+                                                                <RiFireFill
+                                                                    size={14}
+                                                                    style={{
+                                                                        verticalAlign: 'middle',
+                                                                        marginRight: 4,
+                                                                        marginTop: -2,
+                                                                        fill: 'url(#fireGradientDetail)',
+                                                                    }}
+                                                                />
+                                                            </>
+                                                        )}
+                                                        <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
+                                                    </Tag>
+                                                );
+
+                                                if (vendors.length === 1) {
+                                                    return renderVendorTag(firstVendor, true);
+                                                }
+
+                                                if (!isExpanded) {
+                                                    // 收起状态：显示第一个 + "+N"
+                                                    return (
+                                                        <Space size={4}>
+                                                            {renderVendorTag(firstVendor, true)}
+                                                            <Tag
+                                                                bordered={false}
+                                                                style={{
+                                                                    margin: 0,
+                                                                    cursor: 'pointer',
+                                                                    borderRadius: '50%',
+                                                                    width: '24px',
+                                                                    height: '24px',
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    padding: 0,
+                                                                    backgroundColor: '#f5f5f5',
+                                                                }}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setExpandedDetailHitVendors(prev => {
+                                                                        const newSet = new Set(prev);
+                                                                        newSet.add(record.key);
+                                                                        return newSet;
+                                                                    });
+                                                                }}
+                                                            >
+                                                                +{remainingCount}
+                                                            </Tag>
+                                                        </Space>
+                                                    );
+                                                }
+
+                                                // 展开状态：显示全部 + "-"
+                                                return (
+                                                    <Space size={4} wrap>
+                                                        {vendors.map((vendor, index) => renderVendorTag(vendor, index === 0, index))}
+                                                        <Tag
+                                                            bordered={false}
+                                                            style={{
+                                                                margin: 0,
+                                                                cursor: 'pointer',
+                                                                borderRadius: '50%',
+                                                                width: '24px',
+                                                                height: '24px',
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                padding: 0,
+                                                                backgroundColor: '#f5f5f5',
+                                                            }}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setExpandedDetailHitVendors(prev => {
+                                                                    const newSet = new Set(prev);
+                                                                    newSet.delete(record.key);
+                                                                    return newSet;
+                                                                });
+                                                            }}
+                                                        >
+                                                            -
+                                                        </Tag>
+                                                    </Space>
+                                                );
+                                            },
+                                        },
                                         ...(selectedPermissions.includes('pacp_retention') ? [{
                                             title: '操作',
                                             key: 'operation',
                                             width: 120,
+                                            fixed: 'right' as const,
                                             render: () => (
                                                 <Button type="link">
                                                     下载PCAP
@@ -2644,15 +2797,8 @@ const ExternalLogs: React.FC = () => {
                                             ),
                                         }] : []),
                                     ]}
-                                    dataSource={Array.from({ length: 20 }, (_, index) => ({
-                                        key: String(index + 1),
-                                        alertTime: dayjs().subtract(Math.floor(Math.random() * 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
-                                        sourcePort: String(Math.floor(Math.random() * 65535)),
-                                        destPort: String(Math.floor(Math.random() * 65535)),
-                                        alertLevel: ['线索', '事件'][Math.floor(Math.random() * 2)],
-                                        action: ['监控', '阻断'][Math.floor(Math.random() * 2)],
-                                        protocol: ['http', 'https', 'dns', 'tls', 'tcp', 'udp'][Math.floor(Math.random() * 6)],
-                                    }))}
+                                    dataSource={logDetailData}
+                                    scroll={{ x: 1400 }}
                                     expandable={{
                                         expandedRowRender: (record) => (
                                             <Space direction="vertical" style={{ width: '100%' }} size="large">

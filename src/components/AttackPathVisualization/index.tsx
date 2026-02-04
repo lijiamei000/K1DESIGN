@@ -129,7 +129,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     </div>
                     <div className={styles.infoWrapper} style={{ marginLeft: 20 }}>
                         <Descriptions column={1} size="small">
-                            <Descriptions.Item label="风险评级">
+                            <Descriptions.Item label="风险级别">
                                 {(() => {
                                     const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
                                     return (

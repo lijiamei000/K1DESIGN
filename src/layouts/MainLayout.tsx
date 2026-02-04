@@ -726,7 +726,7 @@ const MainLayout = () => {
         ];
 
         // 只按天选择的页面（不显示时分秒）
-        const dayOnlyPages = ['attack-logs'];
+        const dayOnlyPages = ['attack-logs', 'external-logs'];
         const isDayOnly = dayOnlyPages.includes(pathname);
 
         if (antiMappingPages.includes(pathname)) {

@@ -3,7 +3,7 @@ import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine, RiFireFill } from '@remixicon/react';
 
 interface ExternalPathVisualizationProps {
     controlledHostInfo: {
@@ -110,7 +110,7 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                     <div className={styles.infoWrapper} style={{ marginLeft: '10px' }}>
                         <Descriptions column={1} size="small">
                             {threatInfo.alertGrade && (
-                                <Descriptions.Item label="风险评级">
+                                <Descriptions.Item label="风险级别">
                                     {(() => {
                                         const config = levelConfig[threatInfo.alertGrade as keyof typeof levelConfig] || levelConfig['低'];
                                         return (
@@ -123,14 +123,27 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                 </Descriptions.Item>
                             )}
                             <Descriptions.Item label="外联结果">
-                                <Space size={8}>
-                                    <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
-                                        成功 {threatInfo.successCount ?? 10}次
-                                    </Tag>
-                                    <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={13} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
-                                        尝试 {threatInfo.attemptCount ?? 4}次
-                                    </Tag>
-                                </Space>
+                                {(() => {
+                                    if ((threatInfo.successCount ?? 0) > 0) {
+                                        return (
+                                            <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                失陷
+                                            </Tag>
+                                        );
+                                    } else if ((threatInfo.attemptCount ?? 0) > 0) {
+                                        return (
+                                            <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                尝试
+                                            </Tag>
+                                        );
+                                    } else {
+                                        return (
+                                            <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                未知
+                                            </Tag>
+                                        );
+                                    }
+                                })()}
                             </Descriptions.Item>
                             {threatInfo.hitType && (
                                 <Descriptions.Item label="命中类型">
@@ -187,6 +200,52 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                 </div>
             </div>
 
+            {/* 命中厂商单独一行 */}
+            <div style={{ marginTop: 12, padding: '0 20px' }}>
+                <div style={{ marginBottom: 8 }}>
+                    <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>命中厂商：</span>
+                </div>
+                <div style={{
+                    backgroundColor: '#fafafa',
+                    padding: '12px 16px',
+                    borderRadius: '4px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '8px'
+                }}>
+                    {/* SVG 渐变定义 */}
+                    <svg width="0" height="0" style={{ position: 'absolute' }}>
+                        <defs>
+                            <linearGradient id="fireGradientPath" x1="0%" y1="100%" x2="0%" y2="0%">
+                                <stop offset="0%" stopColor="#FF4500" />
+                                <stop offset="50%" stopColor="#FF6347" />
+                                <stop offset="100%" stopColor="#FFD700" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    {['奇安信', '腾讯', '360', '阿里云', '华为', '绿盟', '知道创宇'].map((vendor, index) => (
+                        <Tag
+                            key={index}
+                            bordered={false}
+                            style={{ margin: 0, backgroundColor: '#f5f5f5' }}
+                        >
+                            {index === 0 && (
+                                <RiFireFill
+                                    size={14}
+                                    style={{
+                                        verticalAlign: 'middle',
+                                        marginRight: 4,
+                                        marginTop: -2,
+                                        fill: 'url(#fireGradientPath)',
+                                    }}
+                                />
+                            )}
+                            <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
+                        </Tag>
+                    ))}
+                </div>
+            </div>
+
             {/* 情报标签单独一行 */}
             {tags && tags.length > 0 && (
                 <div style={{ marginTop: 12, padding: '0 20px' }}>
@@ -228,8 +287,11 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                     <Typography.Paragraph style={{ marginBottom: '8px' }}>
                         <Typography.Text strong>{externalTargetInfo.target}</Typography.Text> 根据情报显示，近期有多家如<Typography.Text strong> 中***团、华***司 </Typography.Text>等单位组织对该目标发生过外联行为，常见的外联类型包括但不限于<Typography.Text strong> 远控木马、勒索软件 </Typography.Text>等，此外联目标偏好的行业包括<Typography.Text strong> 金融、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> {externalTargetInfo.aptGroup || '摩诃草'} </Typography.Text>组织。
                     </Typography.Paragraph>
+                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                        在本次外联链路中，共计外联<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，失陷外联<Typography.Text strong> 33次 </Typography.Text>。
+                    </Typography.Paragraph>
                     <Typography.Paragraph style={{ marginBottom: 0 }}>
-                        最近我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等。均被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供相关的证据链信息。
+                        我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等。均被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供相关的证据链信息。
                     </Typography.Paragraph>
                 </div>
             </div>
