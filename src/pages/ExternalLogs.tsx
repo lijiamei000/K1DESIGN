@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine, RiFireFill } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine} from '@remixicon/react';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
@@ -1562,15 +1562,6 @@ const ExternalLogs: React.FC = () => {
                                             </linearGradient>
                                         </defs>
                                     </svg>
-                                    <RiFireFill
-                                        size={14}
-                                        style={{
-                                            verticalAlign: 'middle',
-                                            marginRight: 4,
-                                            marginTop: -2,
-                                            fill: 'url(#fireGradient)',
-                                        }}
-                                    />
                                 </>
                             )}
                             <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
@@ -2699,15 +2690,6 @@ const ExternalLogs: React.FC = () => {
                                                                         </linearGradient>
                                                                     </defs>
                                                                 </svg>
-                                                                <RiFireFill
-                                                                    size={14}
-                                                                    style={{
-                                                                        verticalAlign: 'middle',
-                                                                        marginRight: 4,
-                                                                        marginTop: -2,
-                                                                        fill: 'url(#fireGradientDetail)',
-                                                                    }}
-                                                                />
                                                             </>
                                                         )}
                                                         <span style={{ verticalAlign: 'middle' }}>{vendor}</span>

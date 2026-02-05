@@ -3,7 +3,7 @@ import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine, RiFireFill } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine } from '@remixicon/react';
 
 interface ExternalPathVisualizationProps {
     controlledHostInfo: {
@@ -229,17 +229,6 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                             bordered={false}
                             style={{ margin: 0, backgroundColor: '#f5f5f5' }}
                         >
-                            {index === 0 && (
-                                <RiFireFill
-                                    size={14}
-                                    style={{
-                                        verticalAlign: 'middle',
-                                        marginRight: 4,
-                                        marginTop: -2,
-                                        fill: 'url(#fireGradientPath)',
-                                    }}
-                                />
-                            )}
                             <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
                         </Tag>
                     ))}
