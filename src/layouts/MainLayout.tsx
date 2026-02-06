@@ -354,7 +354,7 @@ const MainLayout = () => {
                         label: '受控主机分析',
                     },
                     {
-                        key: 'external-target',
+                        key: 'external-target-analysis',
                         label: '外联目标分析',
                     },
                     // {
@@ -718,7 +718,7 @@ const MainLayout = () => {
             'external-clues',
             'external-events',
             'controlled-host',
-            'external-target',
+            'external-target-analysis',
             'anti-mapping-logs',
             'anti-mapping-sources',
             'anti-mapping-assets',

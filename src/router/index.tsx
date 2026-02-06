@@ -22,6 +22,7 @@ const AssetManagement = React.lazy(() => import('../pages/AssetManagement'));
 const AttackedIpAnalysis = React.lazy(() => import('../pages/AttackedIpAnalysis'));
 const AttackClues = React.lazy(() => import('../pages/AttackClues'));
 const ExternalClues = React.lazy(() => import('../pages/ExternalClues'));
+const ExternalTargetAnalysis = React.lazy(() => import('../pages/ExternalTargetAnalysis'));
 const AttackIpAnalysis = React.lazy(() => import('../pages/AttackIpAnalysis'));
 const AttackLogs = React.lazy(() => import('../pages/AttackLogs'));
 const AttackPolicy = React.lazy(() => import('../pages/AttackPolicy'));
@@ -86,6 +87,7 @@ export const router = createBrowserRouter([
       { path: 'cloud-intelligence-config', element: lazyLoad(CloudIntelligenceConfig) },
       { path: 'dashboard', element: lazyLoad(Dashboard) },
       { path: 'external-logs', element: lazyLoad(ExternalLogs) },
+      { path: 'external-target-analysis', element: lazyLoad(ExternalTargetAnalysis) },
       { path: 'external-policy', element: lazyLoad(ExternalPolicy) },
       { path: 'false-positive', element: lazyLoad(FalsePositive) },
       { path: 'license', element: lazyLoad(License) },

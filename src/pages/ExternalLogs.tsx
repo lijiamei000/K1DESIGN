@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine} from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine } from '@remixicon/react';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
 import EvidenceFlowReactFlow from '@/components/EvidenceFlowReactFlow';
@@ -3060,7 +3060,7 @@ const ExternalLogs: React.FC = () => {
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>
-                            外联证据链
+                            关联分析
                         </Typography.Title>
                         <Button
                             type="text"

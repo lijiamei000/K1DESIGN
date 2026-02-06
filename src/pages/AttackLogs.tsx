@@ -2627,7 +2627,7 @@ const AttackLogs: React.FC = () => {
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>
-                            {fullscreenModal.type === 'portrait' ? '攻击者画像' : '攻击证据链'}
+                            {fullscreenModal.type === 'portrait' ? '攻击者画像' : '关联分析'}
                         </Typography.Title>
                         <Button
                             type="text"
