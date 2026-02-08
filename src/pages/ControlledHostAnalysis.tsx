@@ -1,0 +1,500 @@
+import React, { useEffect, useState } from 'react';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Drawer, Modal, Input, message, Tag, Alert } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled } from '@ant-design/icons';
+import LabelSelect from '@/components/LabelSelect';
+import LabelInput from '@/components/LabelInput';
+
+interface DataType {
+    key: string;
+    controlledHost: string;
+    hitType: string;
+    actionType: string;
+    lastRequestTime: string;
+    assetGroup: string;
+    externalCount: number;
+}
+
+interface FavoriteIpItem {
+    key: string;
+    ip: string;
+    type: string;
+}
+
+interface ExternalDetailLog {
+    key: string;
+    externalTime: string;
+    threatType: string;
+    externalTarget: string;
+    nextHopDns: string;
+    destinationIp: string;
+    hitType: string;
+    actionType: string;
+}
+
+const { Option } = Select;
+
+const ControlledHostAnalysis: React.FC = () => {
+    const [form] = Form.useForm();
+    const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [savedConditions, setSavedConditions] = useState<{ label: string; value: string; conditions: any }[]>([]);
+    const [conditionName, setConditionName] = useState('');
+    const [isModalVisible, setIsModalVisible] = useState(false);
+    const [isIpDrawerVisible, setIsIpDrawerVisible] = useState(false);
+    const [ipSearchValue, setIpSearchValue] = useState('');
+    const [drawerVisible, setDrawerVisible] = useState(false);
+    const [currentRecord, setCurrentRecord] = useState<DataType | null>(null);
+    const [sortField, setSortField] = useState<string | null>(null);
+    const [favoriteIps, setFavoriteIps] = useState<FavoriteIpItem[]>([
+        { key: '1', ip: '192.168.1.100', type: '受控主机' },
+        { key: '2', ip: '10.0.0.123', type: '受控主机' },
+        { key: '3', ip: '2001:db8:10:1::12', type: '受控主机' },
+    ]);
+
+    useEffect(() => {
+        const saved = localStorage.getItem('controlledHostFavoriteIps');
+        if (saved) {
+            setFavoriteIps(JSON.parse(saved));
+        }
+    }, []);
+
+    useEffect(() => {
+        localStorage.setItem('controlledHostFavoriteIps', JSON.stringify(favoriteIps));
+    }, [favoriteIps]);
+
+    const mockData: DataType[] = [
+        { key: '1', controlledHost: '10.20.5.12', hitType: '恶意域名', actionType: '阻断', lastRequestTime: '2024-03-11 12:05', assetGroup: '办公终端组', externalCount: 37 },
+        { key: '2', controlledHost: '2001:db8:10:1::12', hitType: '钓鱼站点', actionType: '告警', lastRequestTime: '2024-03-11 12:10', assetGroup: '研发终端组', externalCount: 18 },
+        { key: '3', controlledHost: '10.20.5.33', hitType: 'C2通信', actionType: '阻断', lastRequestTime: '2024-03-11 12:15', assetGroup: '服务器组', externalCount: 56 },
+        { key: '4', controlledHost: '2001:db8:10:2::21', hitType: '黑名单命中', actionType: '告警', lastRequestTime: '2024-03-11 12:20', assetGroup: '办公终端组', externalCount: 22 },
+        { key: '5', controlledHost: '10.20.6.18', hitType: '挖矿活动', actionType: '阻断', lastRequestTime: '2024-03-11 12:25', assetGroup: '核心业务组', externalCount: 41 },
+        { key: '6', controlledHost: '2001:db8:10:3::7d', hitType: '黑名单命中', actionType: '放行', lastRequestTime: '2024-03-11 12:30', assetGroup: '访客网络组', externalCount: 9 },
+        { key: '7', controlledHost: '10.20.7.44', hitType: '恶意域名', actionType: '告警', lastRequestTime: '2024-03-11 12:35', assetGroup: '研发终端组', externalCount: 28 },
+        { key: '8', controlledHost: '2001:db8:10:4::44', hitType: 'C2通信', actionType: '阻断', lastRequestTime: '2024-03-11 12:40', assetGroup: '服务器组', externalCount: 63 },
+        { key: '9', controlledHost: '10.20.8.91', hitType: '钓鱼站点', actionType: '告警', lastRequestTime: '2024-03-11 12:45', assetGroup: '办公终端组', externalCount: 24 },
+        { key: '10', controlledHost: '2001:db8:10:5::3a', hitType: '黑名单命中', actionType: '放行', lastRequestTime: '2024-03-11 12:50', assetGroup: '访客网络组', externalCount: 11 },
+        { key: '11', controlledHost: '10.20.9.105', hitType: '恶意域名', actionType: '阻断', lastRequestTime: '2024-03-11 12:55', assetGroup: '核心业务组', externalCount: 46 },
+        { key: '12', controlledHost: '2001:db8:10:6::9f', hitType: '钓鱼站点', actionType: '告警', lastRequestTime: '2024-03-11 13:00', assetGroup: '研发终端组', externalCount: 20 },
+    ];
+
+    const columns: ColumnsType<DataType> = [
+        {
+            title: '受控主机',
+            dataIndex: 'controlledHost',
+            key: 'controlledHost',
+            render: (text: string) => (
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <Button
+                        type="link"
+                        style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                        icon={favoriteIps.some(item => item.ip === text) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleFavoriteIp(text);
+                        }}
+                    />
+                    <span>{text}</span>
+                </div>
+            ),
+        },
+        {
+            title: '最近外联时间',
+            dataIndex: 'lastRequestTime',
+            key: 'lastRequestTime',
+            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
+        },
+        {
+            title: '所属资产组',
+            dataIndex: 'assetGroup',
+            key: 'assetGroup',
+            render: (text: string) => <Tag color="blue" bordered={false}>{text}</Tag>,
+        },
+        {
+            title: '外联次数',
+            dataIndex: 'externalCount',
+            key: 'externalCount',
+            sorter: (a, b) => a.externalCount - b.externalCount,
+        },
+        {
+            title: '操作',
+            key: 'operation',
+            render: (_, record) => (
+                <Button
+                    type="link"
+                    size="small"
+                    onClick={() => {
+                        setCurrentRecord(record);
+                        setDrawerVisible(true);
+                    }}
+                >
+                    详情
+                </Button>
+            ),
+        },
+    ];
+
+    const getDetailLogs = (record: DataType): ExternalDetailLog[] => {
+        const threatTypes = ['恶意域名', 'C2通信', '钓鱼站点', '挖矿活动', '黑名单命中'];
+        return Array.from({ length: 10 }, (_, index) => {
+            const minute = String(55 - index * 3).padStart(2, '0');
+            return {
+                key: `${record.key}-${index + 1}`,
+                externalTime: `2024-03-11 13:${minute}`,
+                threatType: threatTypes[index % threatTypes.length],
+                externalTarget: `target-${record.key}-${index + 1}.example.com`,
+                nextHopDns: `dns${(index % 3) + 1}.isp.net`,
+                destinationIp: index % 2 === 0 ? `203.0.113.${20 + index}` : `2001:db8:20:1::${(20 + index).toString(16)}`,
+                hitType: record.hitType,
+                actionType: record.actionType,
+            };
+        });
+    };
+
+    const detailColumns: ColumnsType<ExternalDetailLog> = [
+        {
+            title: '外联时间',
+            dataIndex: 'externalTime',
+            key: 'externalTime',
+        },
+        {
+            title: '威胁类型',
+            dataIndex: 'threatType',
+            key: 'threatType',
+        },
+        {
+            title: '外联目标',
+            dataIndex: 'externalTarget',
+            key: 'externalTarget',
+        },
+        {
+            title: '下一跳DNS',
+            dataIndex: 'nextHopDns',
+            key: 'nextHopDns',
+        },
+        {
+            title: '目的IP',
+            dataIndex: 'destinationIp',
+            key: 'destinationIp',
+        },
+        {
+            title: '命中类型',
+            dataIndex: 'hitType',
+            key: 'hitType',
+        },
+        {
+            title: '处理动作',
+            dataIndex: 'actionType',
+            key: 'actionType',
+        },
+    ];
+
+    const onFinish = (values: any) => {
+        console.log('Search form values:', values);
+    };
+
+    const handleReset = () => {
+        form.resetFields();
+    };
+
+    const rowSelection = {
+        selectedRowKeys,
+        onChange: (newSelectedRowKeys: React.Key[]) => {
+            setSelectedRowKeys(newSelectedRowKeys);
+        },
+        columnWidth: 50,
+    };
+
+    const getCurrentPageData = () => {
+        let data = [...mockData];
+        if (sortField) {
+            data.sort((a, b) => {
+                if (sortField === 'externalCount') {
+                    return a.externalCount - b.externalCount;
+                }
+                if (sortField === 'lastRequestTime') {
+                    return a.lastRequestTime.localeCompare(b.lastRequestTime);
+                }
+                return 0;
+            });
+        }
+
+        const startIndex = (currentPage - 1) * pageSize;
+        return data.slice(startIndex, startIndex + pageSize);
+    };
+
+    const handlePageChange = (page: number, size?: number) => {
+        setCurrentPage(page);
+        size && setPageSize(size);
+        setSelectedRowKeys([]);
+    };
+
+    const handleSizeChange = (_: number, size: number) => {
+        setPageSize(size);
+        setCurrentPage(1);
+        setSelectedRowKeys([]);
+    };
+
+    const handleQuickSearch = (value: string) => {
+        const selectedCondition = savedConditions.find(item => item.value === value);
+        if (selectedCondition) {
+            form.setFieldsValue(selectedCondition.conditions);
+        }
+    };
+
+    const handleSaveCondition = () => {
+        const currentConditions = form.getFieldsValue();
+        const hasConditions = Object.values(currentConditions).some(value => value !== undefined && value !== '');
+        if (!hasConditions) {
+            message.warning('请至少设置一个搜索条件');
+            return;
+        }
+        setIsModalVisible(true);
+    };
+
+    const handleModalOk = () => {
+        if (!conditionName.trim()) {
+            message.warning('请输入条件名称');
+            return;
+        }
+        const currentConditions = form.getFieldsValue();
+        const newCondition = {
+            label: conditionName,
+            value: conditionName,
+            conditions: currentConditions,
+        };
+        setSavedConditions(prev => [...prev, newCondition]);
+        setIsModalVisible(false);
+        setConditionName('');
+        message.success('搜索条件保存成功');
+    };
+
+    const handleDeleteFavoriteIp = (key: string) => {
+        setFavoriteIps(prev => prev.filter(item => item.key !== key));
+        message.success('已删除收藏IP');
+    };
+
+    const handleToggleFavoriteIp = (ip: string) => {
+        const exists = favoriteIps.some(item => item.ip === ip);
+        if (exists) {
+            setFavoriteIps(prev => prev.filter(item => item.ip !== ip));
+            message.info('已取消收藏');
+        } else {
+            setFavoriteIps(prev => [...prev, { key: ip, ip, type: '受控主机IP' }]);
+            message.success('IP已添加到收藏夹');
+        }
+    };
+
+    const filteredFavoriteIps = favoriteIps.filter(item =>
+        !ipSearchValue || item.ip.toLowerCase().includes(ipSearchValue.toLowerCase())
+    );
+
+    return (
+        <Card>
+            <Form
+                form={form}
+                name="controlled_host_analysis_search"
+                onFinish={onFinish}
+                style={{ marginBottom: 24 }}
+            >
+                <Row gutter={[16, 16]}>
+                    <Col span={6}>
+                        <Form.Item name="quickSearch" style={{ marginBottom: 0 }}>
+                            <LabelSelect
+                                label="快捷搜索"
+                                placeholder="请选择"
+                                onChange={handleQuickSearch}
+                                allowClear
+                            >
+                                {savedConditions.map(item => (
+                                    <Option key={item.value} value={item.value}>
+                                        {item.label}
+                                    </Option>
+                                ))}
+                            </LabelSelect>
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
+                        <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
+                            <LabelInput
+                                label="受控主机"
+                                placeholder="请输入"
+                                allowClear
+                            />
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
+                        <Form.Item style={{ marginBottom: 0 }}>
+                            <Space style={{ width: '100%', justifyContent: 'flex-start' }}>
+                                <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
+                                    搜索
+                                </Button>
+                                <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                                    重置
+                                </Button>
+                                <Button onClick={handleSaveCondition} icon={<SaveOutlined />}>
+                                    保存条件
+                                </Button>
+                                <Button icon={<StarOutlined />} onClick={() => setIsIpDrawerVisible(true)}>
+                                    IP收藏
+                                </Button>
+                            </Space>
+                        </Form.Item>
+                    </Col>
+                    <Col span={6} />
+                </Row>
+            </Form>
+
+            <Alert
+                message="基于外联检测日志，对受控主机每日记录进行分析"
+                type="info"
+                showIcon
+                closable
+                style={{ marginBottom: 16 }}
+            />
+
+            {selectedRowKeys.length > 0 && (
+                <div style={{ marginBottom: 16 }}>
+                    <Space>
+                        <Button icon={<ExportOutlined />}>
+                            导出{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
+                        </Button>
+                        <Button icon={<DeleteOutlined />}>
+                            清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
+                        </Button>
+                    </Space>
+                </div>
+            )}
+
+            <Table
+                rowSelection={rowSelection}
+                columns={columns}
+                dataSource={getCurrentPageData()}
+                pagination={{
+                    total: mockData.length,
+                    current: currentPage,
+                    pageSize: pageSize,
+                    showSizeChanger: true,
+                    showQuickJumper: true,
+                    showTotal: (total) => `共 ${total} 条记录`,
+                    onChange: handlePageChange,
+                    onShowSizeChange: handleSizeChange,
+                    pageSizeOptions: ['10', '20', '50', '100'],
+                }}
+                onChange={(_, __, sorter) => {
+                    if (Array.isArray(sorter)) {
+                        setSortField(sorter.length ? (sorter[0].field as string) : null);
+                    } else if (sorter.field) {
+                        setSortField(sorter.field as string);
+                    } else {
+                        setSortField(null);
+                    }
+                }}
+            />
+
+            <Drawer
+                title="日志详情"
+                placement="right"
+                width="clamp(1000px, 50%, 100%)"
+                onClose={() => {
+                    setDrawerVisible(false);
+                    setCurrentRecord(null);
+                }}
+                open={drawerVisible}
+            >
+                {currentRecord && (
+                    <div>
+                        <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 16 }}>
+                            外联详情（最近10条）
+                        </div>
+                        <Table
+                            rowKey="key"
+                            columns={detailColumns}
+                            dataSource={getDetailLogs(currentRecord)}
+                            pagination={false}
+                        />
+                    </div>
+                )}
+            </Drawer>
+
+            <Drawer
+                title="IP收藏"
+                placement="right"
+                width={600}
+                onClose={() => {
+                    setIsIpDrawerVisible(false);
+                    setIpSearchValue('');
+                }}
+                open={isIpDrawerVisible}
+            >
+                <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                    <Col flex="auto">
+                        <Input
+                            placeholder="请输入IP地址"
+                            value={ipSearchValue}
+                            onChange={e => setIpSearchValue(e.target.value)}
+                            allowClear
+                        />
+                    </Col>
+                    <Col>
+                        <Button type="primary">搜索</Button>
+                    </Col>
+                </Row>
+                <Table
+                    rowKey="key"
+                    columns={[
+                        {
+                            title: 'IP',
+                            dataIndex: 'ip',
+                            key: 'ip',
+                        },
+                        {
+                            title: '类型',
+                            dataIndex: 'type',
+                            key: 'type',
+                            render: (text: string) => <Tag color="blue" bordered={false}>{text}</Tag>,
+                        },
+                        {
+                            title: '操作',
+                            key: 'action',
+                            render: (_, record: FavoriteIpItem) => (
+                                <Button type="link" danger onClick={() => handleDeleteFavoriteIp(record.key)}>
+                                    删除
+                                </Button>
+                            ),
+                        },
+                    ]}
+                    dataSource={filteredFavoriteIps}
+                    pagination={false}
+                />
+            </Drawer>
+
+            <Modal
+                title="保存搜索条件"
+                open={isModalVisible}
+                onOk={handleModalOk}
+                onCancel={() => {
+                    setIsModalVisible(false);
+                    setConditionName('');
+                }}
+                okText="保存"
+                cancelText="取消"
+            >
+                <Form layout="vertical">
+                    <Form.Item style={{ marginBottom: 0 }}>
+                        <LabelInput
+                            label="条件名称"
+                            required
+                            placeholder="请输入条件名称"
+                            value={conditionName}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConditionName(e.target.value)}
+                        />
+                    </Form.Item>
+                </Form>
+            </Modal>
+        </Card>
+    );
+};
+
+export default ControlledHostAnalysis;

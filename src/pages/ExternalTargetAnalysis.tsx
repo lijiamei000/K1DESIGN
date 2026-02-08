@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Descriptions, Tag } from 'antd';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Tag, Alert } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
@@ -17,14 +17,24 @@ interface DataType {
     requestCount: number;
 }
 
+interface DetailDataType {
+    key: string;
+    lastRequestTime: string;
+    controlledHost: string;
+    assetGroup: string;
+    requestCount: number;
+}
+
 const { Option } = Select;
 
 const HIT_TYPE_OPTIONS = ['黑名单命中', '恶意域名', '钓鱼站点', 'C2通信', '挖矿活动'];
 const THREAT_LEVEL_COLOR: Record<string, string> = {
-    高: 'red',
-    中: 'orange',
-    低: 'green',
+    高危: 'red',
+    中危: 'orange',
+    低危: 'green',
 };
+
+const ASSET_GROUPS = ['办公终端组', '研发终端组', '服务器组', '核心业务组', '访客网络组'];
 
 const ExternalTargetAnalysis: React.FC = () => {
     const [form] = Form.useForm();
@@ -48,7 +58,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '203.0.113.12',
             lastRequestTime: '2024-03-11 12:05',
             hitType: '恶意域名',
-            threatLevel: '高',
+            threatLevel: '高危',
             requestCount: 78,
         },
         {
@@ -58,7 +68,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '198.51.100.4',
             lastRequestTime: '2024-03-11 12:03',
             hitType: '钓鱼站点',
-            threatLevel: '高',
+            threatLevel: '高危',
             requestCount: 42,
         },
         {
@@ -68,7 +78,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '203.0.113.88',
             lastRequestTime: '2024-03-11 12:08',
             hitType: 'C2通信',
-            threatLevel: '高',
+            threatLevel: '高危',
             requestCount: 23,
         },
         {
@@ -78,7 +88,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '198.51.100.26',
             lastRequestTime: '2024-03-11 12:15',
             hitType: '黑名单命中',
-            threatLevel: '中',
+            threatLevel: '中危',
             requestCount: 56,
         },
         {
@@ -88,7 +98,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '203.0.113.67',
             lastRequestTime: '2024-03-11 12:20',
             hitType: '挖矿活动',
-            threatLevel: '高',
+            threatLevel: '高危',
             requestCount: 17,
         },
         {
@@ -98,7 +108,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '198.51.100.91',
             lastRequestTime: '2024-03-11 12:25',
             hitType: '黑名单命中',
-            threatLevel: '低',
+            threatLevel: '低危',
             requestCount: 95,
         },
         {
@@ -108,7 +118,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '203.0.113.144',
             lastRequestTime: '2024-03-11 12:30',
             hitType: '恶意域名',
-            threatLevel: '中',
+            threatLevel: '中危',
             requestCount: 38,
         },
         {
@@ -118,7 +128,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '198.51.100.121',
             lastRequestTime: '2024-03-11 12:35',
             hitType: 'C2通信',
-            threatLevel: '高',
+            threatLevel: '高危',
             requestCount: 47,
         },
         {
@@ -128,7 +138,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '203.0.113.201',
             lastRequestTime: '2024-03-11 12:40',
             hitType: '钓鱼站点',
-            threatLevel: '中',
+            threatLevel: '中危',
             requestCount: 21,
         },
         {
@@ -138,7 +148,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '198.51.100.55',
             lastRequestTime: '2024-03-11 12:45',
             hitType: '黑名单命中',
-            threatLevel: '低',
+            threatLevel: '低危',
             requestCount: 86,
         },
         {
@@ -148,7 +158,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '203.0.113.9',
             lastRequestTime: '2024-03-11 12:50',
             hitType: '恶意域名',
-            threatLevel: '中',
+            threatLevel: '中危',
             requestCount: 32,
         },
         {
@@ -158,7 +168,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             destinationIp: '198.51.100.200',
             lastRequestTime: '2024-03-11 12:55',
             hitType: '钓鱼站点',
-            threatLevel: '高',
+            threatLevel: '高危',
             requestCount: 53,
         },
     ];
@@ -180,9 +190,10 @@ const ExternalTargetAnalysis: React.FC = () => {
             key: 'destinationIp',
         },
         {
-            title: '最近请求时间',
+            title: '最近外联时间',
             dataIndex: 'lastRequestTime',
             key: 'lastRequestTime',
+            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
         },
         {
             title: '命中类型',
@@ -193,10 +204,10 @@ const ExternalTargetAnalysis: React.FC = () => {
             title: '威胁等级',
             dataIndex: 'threatLevel',
             key: 'threatLevel',
-            render: (text: string) => <Tag color={THREAT_LEVEL_COLOR[text] || 'default'}>{text}</Tag>,
+            render: (text: string) => <Tag bordered={false} color={THREAT_LEVEL_COLOR[text] || 'default'}>{text}</Tag>,
         },
         {
-            title: '请求次数',
+            title: '外联次数',
             dataIndex: 'requestCount',
             key: 'requestCount',
             sorter: (a, b) => a.requestCount - b.requestCount,
@@ -216,6 +227,48 @@ const ExternalTargetAnalysis: React.FC = () => {
                     详情
                 </Button>
             ),
+        },
+    ];
+
+    const getDetailData = (record: DataType): DetailDataType[] => {
+        return Array.from({ length: 18 }, (_, index) => {
+            const minute = String((index * 3) % 60).padStart(2, '0');
+            const ipSuffix = (index % 200) + 10;
+            const controlledHost = index % 2 === 0
+                ? `10.10.${record.key}.${ipSuffix}`
+                : `2001:db8:${record.key}:1::${ipSuffix.toString(16)}`;
+            return {
+                key: `${record.key}-${index + 1}`,
+                lastRequestTime: `2024-03-11 13:${minute}`,
+                controlledHost,
+                assetGroup: ASSET_GROUPS[index % ASSET_GROUPS.length],
+                requestCount: 8 + index * 2,
+            };
+        });
+    };
+
+    const detailColumns: ColumnsType<DetailDataType> = [
+        {
+            title: '最近外联时间',
+            dataIndex: 'lastRequestTime',
+            key: 'lastRequestTime',
+            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
+        },
+        {
+            title: '受控主机',
+            dataIndex: 'controlledHost',
+            key: 'controlledHost',
+        },
+        {
+            title: '所属资产组',
+            dataIndex: 'assetGroup',
+            key: 'assetGroup',
+        },
+        {
+            title: '外联次数',
+            dataIndex: 'requestCount',
+            key: 'requestCount',
+            sorter: (a, b) => a.requestCount - b.requestCount,
         },
     ];
 
@@ -248,6 +301,9 @@ const ExternalTargetAnalysis: React.FC = () => {
             data.sort((a, b) => {
                 if (sortField === 'requestCount') {
                     return a.requestCount - b.requestCount;
+                }
+                if (sortField === 'lastRequestTime') {
+                    return a.lastRequestTime.localeCompare(b.lastRequestTime);
                 }
                 return 0;
             });
@@ -317,6 +373,8 @@ const ExternalTargetAnalysis: React.FC = () => {
             form.setFieldsValue({ externalTarget: target });
         }
     }, [location.search, form]);
+
+    const detailData = currentRecord ? getDetailData(currentRecord) : [];
 
     return (
         <Card>
@@ -389,6 +447,14 @@ const ExternalTargetAnalysis: React.FC = () => {
                 </Row>
             </Form>
 
+            <Alert
+                message="基于外联检测日志，对外联目标每日记录进行分析。"
+                type="info"
+                showIcon
+                closable
+                style={{ marginBottom: 16 }}
+            />
+
             {selectedRowKeys.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
                     <Space>
@@ -453,9 +519,9 @@ const ExternalTargetAnalysis: React.FC = () => {
             </Modal>
 
             <Drawer
-                title="外联目标详细信息"
+                title="日志详情"
                 placement="right"
-                width={960}
+                width="clamp(1000px, 50%, 100%)"
                 onClose={() => {
                     setDrawerVisible(false);
                     setCurrentRecord(null);
@@ -463,34 +529,24 @@ const ExternalTargetAnalysis: React.FC = () => {
                 open={drawerVisible}
             >
                 {currentRecord && (
-                    <>
-                        <Card title="基本信息">
-                            <Descriptions column={2}>
-                                <Descriptions.Item label="外联目标">{currentRecord.externalTarget}</Descriptions.Item>
-                                <Descriptions.Item label="下一跳DNS">{currentRecord.nextHopDns}</Descriptions.Item>
-                                <Descriptions.Item label="目的IP">{currentRecord.destinationIp}</Descriptions.Item>
-                                <Descriptions.Item label="最近请求时间">{currentRecord.lastRequestTime}</Descriptions.Item>
-                                <Descriptions.Item label="命中类型">{currentRecord.hitType}</Descriptions.Item>
-                                <Descriptions.Item label="威胁等级">{currentRecord.threatLevel}</Descriptions.Item>
-                                <Descriptions.Item label="请求次数">{currentRecord.requestCount}</Descriptions.Item>
-                            </Descriptions>
-                        </Card>
-
-                        <Card title="请求趋势" style={{ marginTop: 24 }}>
-                            <div style={{ height: 300, display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f5f5f5' }}>
-                                此处可放置请求趋势图表
-                            </div>
-                        </Card>
-
-                        <Card title="关联资产" style={{ marginTop: 24 }}>
-                            <Descriptions column={2}>
-                                <Descriptions.Item label="资产名称">终端-{currentRecord.destinationIp}</Descriptions.Item>
-                                <Descriptions.Item label="资产类型">终端主机</Descriptions.Item>
-                                <Descriptions.Item label="操作系统">Windows 10</Descriptions.Item>
-                                <Descriptions.Item label="责任人">李四</Descriptions.Item>
-                            </Descriptions>
-                        </Card>
-                    </>
+                    <div>
+                        <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 16 }}>
+                            {currentRecord.externalTarget} 外联详情
+                        </div>
+                        <Table
+                            rowKey="key"
+                            columns={detailColumns}
+                            dataSource={detailData}
+                            pagination={{
+                                total: detailData.length,
+                                pageSize: 10,
+                                showSizeChanger: true,
+                                showQuickJumper: true,
+                                showTotal: (total) => `共 ${total} 条记录`,
+                                pageSizeOptions: ['10', '20', '50', '100'],
+                            }}
+                        />
+                    </div>
                 )}
             </Drawer>
         </Card>

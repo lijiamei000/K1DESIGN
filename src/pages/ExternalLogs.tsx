@@ -1468,7 +1468,7 @@ const ExternalLogs: React.FC = () => {
                                 <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
                                     {ip}
                                 </Typography.Link>
-                                <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
+                                <Tag color="blue" bordered={false} style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
                             </div>
                         </div>
                     );
@@ -1897,7 +1897,7 @@ const ExternalLogs: React.FC = () => {
     const renderFilterForm = () => (
         <Form form={form} onFinish={handleFilter} style={{ marginBottom: 24 }}>
             <Row gutter={[16, 16]}>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="quickSearch" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="快捷搜索"
@@ -1905,7 +1905,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="targetType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁类型"
@@ -1915,7 +1915,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="受控主机"
@@ -1924,7 +1924,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="外联目标"
@@ -1933,7 +1933,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="hitVendor" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="命中厂商"
@@ -1943,7 +1943,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="hitType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="命中类型"
@@ -1953,7 +1953,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={8}>
+                <Col span={6} style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>

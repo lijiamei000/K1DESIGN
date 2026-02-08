@@ -1821,7 +1821,7 @@ const AttackLogs: React.FC = () => {
     const renderFilterForm = () => (
         <Form form={form} onFinish={handleFilter} style={{ marginBottom: 24 }}>
             <Row gutter={[16, 16]}>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="quickSearch" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="快捷搜索"
@@ -1830,7 +1830,7 @@ const AttackLogs: React.FC = () => {
                         </LabelSelect>
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="风险级别"
@@ -1840,7 +1840,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="intelType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁类型"
@@ -1850,7 +1850,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="attackIp" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="攻击IP"
@@ -1859,7 +1859,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="location" style={{ marginBottom: 0 }}>
                         <LabelCascader
                             label="归属地"
@@ -1868,7 +1868,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="targetIp" style={{ marginBottom: 0 }}>
                         <LabelInput
                             label="被攻击IP"
@@ -1877,7 +1877,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={4}>
+                <Col span={6}>
                     <Form.Item name="intelSource" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="命中情报源"
@@ -1887,7 +1887,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={8} style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <Col span={6} style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>

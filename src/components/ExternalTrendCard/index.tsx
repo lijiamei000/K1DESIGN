@@ -66,7 +66,7 @@ const CollapsedTrendDisplay: React.FC<{
   <div className={`${styles.content} ${isFading ? styles['fade-out'] : ''}`}
     style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
     <span style={{ fontSize: '14px', color: '#666' }}>{date}</span>
-    <Tag color="blue">攻击次数：{data.count}</Tag>
+    <Tag bordered={false} color="blue">攻击次数：{data.count}</Tag>
   </div>
 );
 
@@ -97,12 +97,10 @@ const CollapsedIntelDisplay: React.FC<{
           {startIndex + index + 1}
         </div>
         <Typography.Text className={styles['type-text']}>{item.type}</Typography.Text>
-        <Tag style={{
+        <Tag bordered={false} style={{
           marginLeft: '8px',
-          border: '1px solid',
           background: 'rgba(24, 144, 255, 0.1)',
           color: CHART_COLORS.blue,
-          borderColor: 'rgba(24, 144, 255, 0.2)',
           flexShrink: 0
         }}>{item.count}</Tag>
       </div>
