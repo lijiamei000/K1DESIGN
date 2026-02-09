@@ -399,6 +399,7 @@ const AttackedIpAnalysis: React.FC = () => {
             title: '威胁类型',
             dataIndex: 'threatType',
             key: 'threatType',
+            render: (text: string) => <Tag color="geekblue" bordered={false}>{text}</Tag>,
         },
         {
             title: '攻击次数',

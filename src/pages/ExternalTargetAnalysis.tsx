@@ -188,6 +188,12 @@ const ExternalTargetAnalysis: React.FC = () => {
 
     const columns: ColumnsType<DataType> = [
         {
+            title: '最近外联时间',
+            dataIndex: 'lastRequestTime',
+            key: 'lastRequestTime',
+            width: 180,
+        },
+        {
             title: (
                 <Space size={4}>
                     <span>外联目标</span>
@@ -225,13 +231,6 @@ const ExternalTargetAnalysis: React.FC = () => {
             dataIndex: 'hitType',
             key: 'hitType',
             width: 140,
-        },
-        {
-            title: '最近外联时间',
-            dataIndex: 'lastRequestTime',
-            key: 'lastRequestTime',
-            width: 180,
-            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
         },
         {
             title: '威胁等级',
@@ -300,6 +299,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             title: '所属资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
+            render: (text: string) => <Tag color="blue" bordered={false}>{text}</Tag>,
         },
         {
             title: '外联次数',

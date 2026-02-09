@@ -28,12 +28,9 @@ interface FavoriteIpItem {
 interface ExternalDetailLog {
     key: string;
     externalTime: string;
-    threatType: string;
-    externalTarget: string;
-    nextHopDns: string;
+    domainOrUrl: string;
     destinationIp: string;
-    hitType: string;
-    actionType: string;
+    threatType: string;
 }
 
 const { Option } = Select;
@@ -51,6 +48,7 @@ const ControlledHostAnalysis: React.FC = () => {
     const [drawerVisible, setDrawerVisible] = useState(false);
     const [currentRecord, setCurrentRecord] = useState<DataType | null>(null);
     const [sortField, setSortField] = useState<string | null>(null);
+    const [sortOrder, setSortOrder] = useState<'ascend' | 'descend' | null>(null);
     const [favoriteIps, setFavoriteIps] = useState<FavoriteIpItem[]>([
         { key: '1', ip: '192.168.1.100', type: '受控主机' },
         { key: '2', ip: '10.0.0.123', type: '受控主机' },
@@ -85,6 +83,12 @@ const ControlledHostAnalysis: React.FC = () => {
 
     const columns: ColumnsType<DataType> = [
         {
+            title: '最近外联时间',
+            dataIndex: 'lastRequestTime',
+            key: 'lastRequestTime',
+            width: 130,
+        },
+        {
             title: '受控主机',
             dataIndex: 'controlledHost',
             key: 'controlledHost',
@@ -110,13 +114,6 @@ const ControlledHostAnalysis: React.FC = () => {
             key: 'assetGroup',
             width: 120,
             render: (text: string) => <Tag color="blue" bordered={false}>{text}</Tag>,
-        },
-        {
-            title: '最近外联时间',
-            dataIndex: 'lastRequestTime',
-            key: 'lastRequestTime',
-            width: 120,
-            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
         },
         {
             title: (
@@ -153,7 +150,6 @@ const ControlledHostAnalysis: React.FC = () => {
             title: '外联次数',
             dataIndex: 'externalCount',
             key: 'externalCount',
-            sorter: (a, b) => a.externalCount - b.externalCount,
         },
         {
             title: '命中类型',
@@ -192,12 +188,9 @@ const ControlledHostAnalysis: React.FC = () => {
             return {
                 key: `${record.key}-${index + 1}`,
                 externalTime: `2024-03-11 13:${minute}`,
-                threatType: threatTypes[index % threatTypes.length],
-                externalTarget: `target-${record.key}-${index + 1}.example.com`,
-                nextHopDns: `dns${(index % 3) + 1}.isp.net`,
+                domainOrUrl: `https://target-${record.key}-${index + 1}.example.com/api/v1/sync`,
                 destinationIp: index % 2 === 0 ? `203.0.113.${20 + index}` : `2001:db8:20:1::${(20 + index).toString(16)}`,
-                hitType: record.hitType,
-                actionType: record.actionType,
+                threatType: threatTypes[index % threatTypes.length],
             };
         });
     };
@@ -207,21 +200,12 @@ const ControlledHostAnalysis: React.FC = () => {
             title: '外联时间',
             dataIndex: 'externalTime',
             key: 'externalTime',
+            sorter: (a, b) => a.externalTime.localeCompare(b.externalTime),
         },
         {
-            title: '威胁类型',
-            dataIndex: 'threatType',
-            key: 'threatType',
-        },
-        {
-            title: '外联目标',
-            dataIndex: 'externalTarget',
-            key: 'externalTarget',
-        },
-        {
-            title: '下一跳DNS',
-            dataIndex: 'nextHopDns',
-            key: 'nextHopDns',
+            title: '域名/URL',
+            dataIndex: 'domainOrUrl',
+            key: 'domainOrUrl',
         },
         {
             title: '目的IP',
@@ -229,14 +213,10 @@ const ControlledHostAnalysis: React.FC = () => {
             key: 'destinationIp',
         },
         {
-            title: '命中类型',
-            dataIndex: 'hitType',
-            key: 'hitType',
-        },
-        {
-            title: '处理动作',
-            dataIndex: 'actionType',
-            key: 'actionType',
+            title: '威胁类型',
+            dataIndex: 'threatType',
+            key: 'threatType',
+            render: (text: string) => <Tag color="geekblue" bordered={false}>{text}</Tag>,
         },
     ];
 
@@ -258,13 +238,12 @@ const ControlledHostAnalysis: React.FC = () => {
 
     const getCurrentPageData = () => {
         let data = [...mockData];
-        if (sortField) {
+        if (sortField && sortOrder) {
             data.sort((a, b) => {
-                if (sortField === 'externalCount') {
-                    return a.externalCount - b.externalCount;
-                }
                 if (sortField === 'lastRequestTime') {
-                    return a.lastRequestTime.localeCompare(b.lastRequestTime);
+                    return sortOrder === 'ascend'
+                        ? a.lastRequestTime.localeCompare(b.lastRequestTime)
+                        : b.lastRequestTime.localeCompare(a.lastRequestTime);
                 }
                 return 0;
             });
@@ -462,11 +441,19 @@ const ControlledHostAnalysis: React.FC = () => {
                 }}
                 onChange={(_, __, sorter) => {
                     if (Array.isArray(sorter)) {
-                        setSortField(sorter.length ? (sorter[0].field as string) : null);
-                    } else if (sorter.field) {
-                        setSortField(sorter.field as string);
+                        if (sorter.length && sorter[0].order) {
+                            setSortField((sorter[0].field || sorter[0].columnKey) as string);
+                            setSortOrder(sorter[0].order as 'ascend' | 'descend');
+                        } else {
+                            setSortField(null);
+                            setSortOrder(null);
+                        }
+                    } else if (sorter.order) {
+                        setSortField((sorter.field || sorter.columnKey) as string);
+                        setSortOrder(sorter.order as 'ascend' | 'descend');
                     } else {
                         setSortField(null);
+                        setSortOrder(null);
                     }
                 }}
             />
