@@ -1,7 +1,7 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Descriptions, Tooltip, Alert } from 'antd';
-import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, DownloadOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined, QuestionCircleOutlined } from '@ant-design/icons';
+import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, DownloadOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined, QuestionCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
@@ -1475,7 +1475,14 @@ const ExternalLogs: React.FC = () => {
                 },
             },
             {
-                title: '外联目标',
+                title: (
+                    <Space size={4}>
+                        <span>外联目标</span>
+                        <Tooltip title="命中的威胁情报">
+                            <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                        </Tooltip>
+                    </Space>
+                ),
                 dataIndex: 'externalTarget',
                 width: 250,
                 ellipsis: true,
@@ -1506,7 +1513,7 @@ const ExternalLogs: React.FC = () => {
                                 <div style={{ marginTop: 4 }}>未知：检测到外联意图，但因环境受限，无法确认请求是否送达或是否存在后续交互。</div>
                             </div>
                         }>
-                            <QuestionCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                            <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
                         </Tooltip>
                     </Space>
                 ),
@@ -1743,6 +1750,7 @@ const ExternalLogs: React.FC = () => {
                 threatType: TARGET_TYPES[Math.floor(Math.random() * TARGET_TYPES.length)],
                 sourcePort: String(Math.floor(Math.random() * 65535)),
                 destPort: String(Math.floor(Math.random() * 65535)),
+                domainOrUrl: selectedLog?.requestInfo?.url || selectedLog?.externalTarget || '-',
                 nextHopDns: `dns${Math.floor(Math.random() * 10)}.example.com`,
                 destIp: `${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`,
                 action: ['监控', '阻断'][Math.floor(Math.random() * 2)],
@@ -2604,6 +2612,13 @@ const ExternalLogs: React.FC = () => {
                                             dataIndex: 'destPort',
                                             key: 'destPort',
                                             width: 100,
+                                        },
+                                        {
+                                            title: '域名/URL',
+                                            dataIndex: 'domainOrUrl',
+                                            key: 'domainOrUrl',
+                                            width: 260,
+                                            ellipsis: true,
                                         },
                                         {
                                             title: '下一跳DNS',

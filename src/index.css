@@ -145,3 +145,8 @@ h2 {
 .external-logs-table .ant-table-header .ant-table-cell-fix-right {
   z-index: 2;
 }
+
+/* 受控主机分析表格样式 */
+.controlled-host-analysis-table .ant-table-cell {
+  white-space: nowrap;
+}

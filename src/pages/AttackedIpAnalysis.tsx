@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Alert, Tag } from 'antd';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Alert, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled, ExclamationCircleOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
@@ -150,6 +150,11 @@ const AttackedIpAnalysis: React.FC = () => {
 
     const columns: ColumnsType<DataType> = [
         {
+            title: '最近攻击时间',
+            dataIndex: 'lastAttackTime',
+            key: 'lastAttackTime',
+        },
+        {
             title: '被攻击IP',
             dataIndex: 'attackedIP',
             key: 'attackedIP',
@@ -167,11 +172,6 @@ const AttackedIpAnalysis: React.FC = () => {
                     <span>{text}</span>
                 </div>
             )
-        },
-        {
-            title: '最近攻击时间',
-            dataIndex: 'lastAttackTime',
-            key: 'lastAttackTime',
         },
         {
             title: '所属资产分组',
@@ -369,7 +369,14 @@ const AttackedIpAnalysis: React.FC = () => {
             sorter: (a, b) => a.lastAttackTime.localeCompare(b.lastAttackTime),
         },
         {
-            title: '攻击IP',
+            title: (
+                <Space size={4}>
+                    <span>攻击IP</span>
+                    <Tooltip title="命中的威胁情报">
+                        <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                    </Tooltip>
+                </Space>
+            ),
             dataIndex: 'attackIP',
             key: 'attackIP',
         },
@@ -591,16 +598,22 @@ const AttackedIpAnalysis: React.FC = () => {
                 open={drawerVisible}
             >
                 {currentRecord && (
-                    <Table
-                        columns={detailColumns}
-                        dataSource={getAttackedIpDetailData(currentRecord)}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            showQuickJumper: true,
-                            showTotal: (total) => `共 ${total} 条记录`,
-                        }}
-                    />
+                    <>
+                        <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 16 }}>
+                            被攻击IP分析详情
+                        </div>
+                        <Table
+                            columns={detailColumns}
+                            dataSource={getAttackedIpDetailData(currentRecord)}
+                            pagination={{
+                                pageSize: 10,
+                                showSizeChanger: true,
+                                showQuickJumper: true,
+                                showTotal: (total) => `共 ${total} 条记录`,
+                            }}
+                        />
+                    </>
+
                 )}
             </Drawer>
         </Card>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Alert, Tag } from 'antd';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Alert, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled, ExclamationCircleOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import LabelCascader from '@/components/LabelCascader';
@@ -175,7 +175,19 @@ const AttackIpAnalysis: React.FC = () => {
 
     const columns: ColumnsType<DataType> = [
         {
-            title: '攻击IP',
+            title: '最近攻击时间',
+            dataIndex: 'lastAttackTime',
+            key: 'lastAttackTime',
+        },
+        {
+            title: (
+                <Space size={4}>
+                    <span>攻击IP</span>
+                    <Tooltip title="命中的威胁情报">
+                        <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                    </Tooltip>
+                </Space>
+            ),
             dataIndex: 'attackIP',
             key: 'attackIP',
             render: (text: string) => (
@@ -207,11 +219,6 @@ const AttackIpAnalysis: React.FC = () => {
                     </Space>
                 );
             },
-        },
-        {
-            title: '最近攻击时间',
-            dataIndex: 'lastAttackTime',
-            key: 'lastAttackTime',
         },
         {
             title: '被攻击IP数量',
@@ -468,6 +475,16 @@ const AttackIpAnalysis: React.FC = () => {
             key: 'attackedIP',
         },
         {
+            title: '所属资产组',
+            dataIndex: 'assetGroup',
+            key: 'assetGroup',
+            render: (text: string) => (
+                <Tag color="blue" bordered={false}>
+                    {text}
+                </Tag>
+            ),
+        },
+        {
             title: '被攻击端口',
             dataIndex: 'attackedPort',
             key: 'attackedPort',
@@ -477,16 +494,6 @@ const AttackIpAnalysis: React.FC = () => {
             dataIndex: 'attackCount',
             key: 'attackCount',
             sorter: (a, b) => a.attackCount - b.attackCount,
-        },
-        {
-            title: '所属资产组',
-            dataIndex: 'assetGroup',
-            key: 'assetGroup',
-            render: (text: string) => (
-                <Tag color="blue" bordered={false}>
-                    {text}
-                </Tag>
-            ),
         },
     ];
 

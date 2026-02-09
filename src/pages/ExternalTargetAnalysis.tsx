@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Tag, Alert } from 'antd';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Tag, Alert, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
@@ -9,6 +9,7 @@ import LabelInput from '@/components/LabelInput';
 interface DataType {
     key: string;
     externalTarget: string;
+    domainOrUrl: string;
     nextHopDns: string;
     destinationIp: string;
     lastRequestTime: string;
@@ -27,7 +28,7 @@ interface DetailDataType {
 
 const { Option } = Select;
 
-const HIT_TYPE_OPTIONS = ['黑名单命中', '恶意域名', '钓鱼站点', 'C2通信', '挖矿活动'];
+const HIT_TYPE_OPTIONS = ['IP情报', '域名情报', 'URL情报'];
 const THREAT_LEVEL_COLOR: Record<string, string> = {
     高危: 'red',
     中危: 'orange',
@@ -54,120 +55,132 @@ const ExternalTargetAnalysis: React.FC = () => {
         {
             key: '1',
             externalTarget: 'cdn-update.example.com',
+            domainOrUrl: 'https://cdn-update.example.com/api/v1/sync',
             nextHopDns: 'dns1.isp.net',
             destinationIp: '203.0.113.12',
             lastRequestTime: '2024-03-11 12:05',
-            hitType: '恶意域名',
+            hitType: '域名情报',
             threatLevel: '高危',
             requestCount: 78,
         },
         {
             key: '2',
             externalTarget: 'login-secure.example.net',
+            domainOrUrl: 'https://login-secure.example.net/auth',
             nextHopDns: 'resolver.isp.net',
             destinationIp: '198.51.100.4',
             lastRequestTime: '2024-03-11 12:03',
-            hitType: '钓鱼站点',
+            hitType: 'URL情报',
             threatLevel: '高危',
             requestCount: 42,
         },
         {
             key: '3',
             externalTarget: 'api-control.example.org',
+            domainOrUrl: 'https://api-control.example.org/v2/beacon',
             nextHopDns: 'dns2.isp.net',
             destinationIp: '203.0.113.88',
             lastRequestTime: '2024-03-11 12:08',
-            hitType: 'C2通信',
+            hitType: '域名情报',
             threatLevel: '高危',
             requestCount: 23,
         },
         {
             key: '4',
             externalTarget: 'static-assets.example.com',
+            domainOrUrl: 'https://static-assets.example.com/pkg/update.zip',
             nextHopDns: 'dns1.isp.net',
             destinationIp: '198.51.100.26',
             lastRequestTime: '2024-03-11 12:15',
-            hitType: '黑名单命中',
+            hitType: 'IP情报',
             threatLevel: '中危',
             requestCount: 56,
         },
         {
             key: '5',
             externalTarget: 'pool-miner.example.com',
+            domainOrUrl: 'stratum+tcp://pool-miner.example.com:3333',
             nextHopDns: 'resolver.isp.net',
             destinationIp: '203.0.113.67',
             lastRequestTime: '2024-03-11 12:20',
-            hitType: '挖矿活动',
+            hitType: '域名情报',
             threatLevel: '高危',
             requestCount: 17,
         },
         {
             key: '6',
             externalTarget: 'media.example-cdn.net',
+            domainOrUrl: 'https://media.example-cdn.net/content/track.js',
             nextHopDns: 'dns3.isp.net',
             destinationIp: '198.51.100.91',
             lastRequestTime: '2024-03-11 12:25',
-            hitType: '黑名单命中',
+            hitType: 'URL情报',
             threatLevel: '低危',
             requestCount: 95,
         },
         {
             key: '7',
             externalTarget: 'reporting.example.com',
+            domainOrUrl: 'https://reporting.example.com/collect',
             nextHopDns: 'dns2.isp.net',
             destinationIp: '203.0.113.144',
             lastRequestTime: '2024-03-11 12:30',
-            hitType: '恶意域名',
+            hitType: 'IP情报',
             threatLevel: '中危',
             requestCount: 38,
         },
         {
             key: '8',
             externalTarget: 'gateway.example.net',
+            domainOrUrl: 'https://gateway.example.net/agent/heartbeat',
             nextHopDns: 'resolver.isp.net',
             destinationIp: '198.51.100.121',
             lastRequestTime: '2024-03-11 12:35',
-            hitType: 'C2通信',
+            hitType: '域名情报',
             threatLevel: '高危',
             requestCount: 47,
         },
         {
             key: '9',
             externalTarget: 'updates.example.org',
+            domainOrUrl: 'https://updates.example.org/client/upgrade',
             nextHopDns: 'dns3.isp.net',
             destinationIp: '203.0.113.201',
             lastRequestTime: '2024-03-11 12:40',
-            hitType: '钓鱼站点',
+            hitType: 'URL情报',
             threatLevel: '中危',
             requestCount: 21,
         },
         {
             key: '10',
             externalTarget: 'ads.example.com',
+            domainOrUrl: 'https://ads.example.com/sdk/init',
             nextHopDns: 'dns1.isp.net',
             destinationIp: '198.51.100.55',
             lastRequestTime: '2024-03-11 12:45',
-            hitType: '黑名单命中',
+            hitType: 'IP情报',
             threatLevel: '低危',
             requestCount: 86,
         },
         {
             key: '11',
             externalTarget: 'telemetry.example.net',
+            domainOrUrl: 'https://telemetry.example.net/v1/report',
             nextHopDns: 'dns2.isp.net',
             destinationIp: '203.0.113.9',
             lastRequestTime: '2024-03-11 12:50',
-            hitType: '恶意域名',
+            hitType: 'URL情报',
             threatLevel: '中危',
             requestCount: 32,
         },
         {
             key: '12',
             externalTarget: 'secure-login.example.com',
+            domainOrUrl: 'https://secure-login.example.com/account/signin',
             nextHopDns: 'resolver.isp.net',
             destinationIp: '198.51.100.200',
             lastRequestTime: '2024-03-11 12:55',
-            hitType: '钓鱼站点',
+            hitType: '域名情报',
             threatLevel: '高危',
             requestCount: 53,
         },
@@ -175,46 +188,70 @@ const ExternalTargetAnalysis: React.FC = () => {
 
     const columns: ColumnsType<DataType> = [
         {
-            title: '外联目标',
+            title: (
+                <Space size={4}>
+                    <span>外联目标</span>
+                    <Tooltip title="命中的威胁情报">
+                        <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                    </Tooltip>
+                </Space>
+            ),
             dataIndex: 'externalTarget',
             key: 'externalTarget',
+            width: 340,
+            render: (text: string) => <span style={{ whiteSpace: 'nowrap' }}>{text}</span>,
+        },
+        {
+            title: '域名/URL',
+            dataIndex: 'domainOrUrl',
+            key: 'domainOrUrl',
+            width: 420,
+            render: (text: string) => <span style={{ whiteSpace: 'nowrap' }}>{text}</span>,
         },
         {
             title: '下一跳DNS',
             dataIndex: 'nextHopDns',
             key: 'nextHopDns',
+            width: 180,
         },
         {
             title: '目的IP',
             dataIndex: 'destinationIp',
             key: 'destinationIp',
-        },
-        {
-            title: '最近外联时间',
-            dataIndex: 'lastRequestTime',
-            key: 'lastRequestTime',
-            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
+            width: 160,
         },
         {
             title: '命中类型',
             dataIndex: 'hitType',
             key: 'hitType',
+            width: 140,
+        },
+        {
+            title: '最近外联时间',
+            dataIndex: 'lastRequestTime',
+            key: 'lastRequestTime',
+            width: 180,
+            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
         },
         {
             title: '威胁等级',
             dataIndex: 'threatLevel',
             key: 'threatLevel',
+            width: 110,
             render: (text: string) => <Tag bordered={false} color={THREAT_LEVEL_COLOR[text] || 'default'}>{text}</Tag>,
         },
         {
             title: '外联次数',
             dataIndex: 'requestCount',
             key: 'requestCount',
+            width: 110,
             sorter: (a, b) => a.requestCount - b.requestCount,
         },
         {
             title: '操作',
             key: 'operation',
+            width: 80,
+            fixed: 'right',
             render: (_, record) => (
                 <Button
                     type="link"
@@ -402,16 +439,6 @@ const ExternalTargetAnalysis: React.FC = () => {
                         </Form.Item>
                     </Col>
                     <Col span={6}>
-                        <Form.Item name="hitType" style={{ marginBottom: 0 }}>
-                            <LabelSelect
-                                label="命中类型"
-                                placeholder="请选择"
-                                allowClear
-                                options={HIT_TYPE_OPTIONS.map(item => ({ label: item, value: item }))}
-                            />
-                        </Form.Item>
-                    </Col>
-                    <Col span={6}>
                         <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
                             <LabelInput
                                 label="外联目标"
@@ -426,6 +453,16 @@ const ExternalTargetAnalysis: React.FC = () => {
                                 label="目的IP"
                                 placeholder="请输入"
                                 allowClear
+                            />
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
+                        <Form.Item name="hitType" style={{ marginBottom: 0 }}>
+                            <LabelSelect
+                                label="命中类型"
+                                placeholder="请选择"
+                                allowClear
+                                options={HIT_TYPE_OPTIONS.map(item => ({ label: item, value: item }))}
                             />
                         </Form.Item>
                     </Col>
@@ -472,6 +509,7 @@ const ExternalTargetAnalysis: React.FC = () => {
                 rowSelection={rowSelection}
                 columns={columns}
                 dataSource={getCurrentPageData()}
+                scroll={{ x: 1800 }}
                 pagination={{
                     total: mockData.length,
                     current: currentPage,

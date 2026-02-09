@@ -1,18 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Form, Select, Button, Table, Space, Row, Col, Drawer, Modal, Input, message, Tag, Alert } from 'antd';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Drawer, Modal, Input, message, Tag, Alert, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled, ExclamationCircleOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 
 interface DataType {
     key: string;
     controlledHost: string;
+    assetGroup: string;
+    lastRequestTime: string;
+    externalTarget: string;
+    domainOrUrl: string;
+    nextHopDns: string;
+    destinationIp: string;
+    externalCount: number;
     hitType: string;
     actionType: string;
-    lastRequestTime: string;
-    assetGroup: string;
-    externalCount: number;
 }
 
 interface FavoriteIpItem {
@@ -65,18 +69,18 @@ const ControlledHostAnalysis: React.FC = () => {
     }, [favoriteIps]);
 
     const mockData: DataType[] = [
-        { key: '1', controlledHost: '10.20.5.12', hitType: '恶意域名', actionType: '阻断', lastRequestTime: '2024-03-11 12:05', assetGroup: '办公终端组', externalCount: 37 },
-        { key: '2', controlledHost: '2001:db8:10:1::12', hitType: '钓鱼站点', actionType: '告警', lastRequestTime: '2024-03-11 12:10', assetGroup: '研发终端组', externalCount: 18 },
-        { key: '3', controlledHost: '10.20.5.33', hitType: 'C2通信', actionType: '阻断', lastRequestTime: '2024-03-11 12:15', assetGroup: '服务器组', externalCount: 56 },
-        { key: '4', controlledHost: '2001:db8:10:2::21', hitType: '黑名单命中', actionType: '告警', lastRequestTime: '2024-03-11 12:20', assetGroup: '办公终端组', externalCount: 22 },
-        { key: '5', controlledHost: '10.20.6.18', hitType: '挖矿活动', actionType: '阻断', lastRequestTime: '2024-03-11 12:25', assetGroup: '核心业务组', externalCount: 41 },
-        { key: '6', controlledHost: '2001:db8:10:3::7d', hitType: '黑名单命中', actionType: '放行', lastRequestTime: '2024-03-11 12:30', assetGroup: '访客网络组', externalCount: 9 },
-        { key: '7', controlledHost: '10.20.7.44', hitType: '恶意域名', actionType: '告警', lastRequestTime: '2024-03-11 12:35', assetGroup: '研发终端组', externalCount: 28 },
-        { key: '8', controlledHost: '2001:db8:10:4::44', hitType: 'C2通信', actionType: '阻断', lastRequestTime: '2024-03-11 12:40', assetGroup: '服务器组', externalCount: 63 },
-        { key: '9', controlledHost: '10.20.8.91', hitType: '钓鱼站点', actionType: '告警', lastRequestTime: '2024-03-11 12:45', assetGroup: '办公终端组', externalCount: 24 },
-        { key: '10', controlledHost: '2001:db8:10:5::3a', hitType: '黑名单命中', actionType: '放行', lastRequestTime: '2024-03-11 12:50', assetGroup: '访客网络组', externalCount: 11 },
-        { key: '11', controlledHost: '10.20.9.105', hitType: '恶意域名', actionType: '阻断', lastRequestTime: '2024-03-11 12:55', assetGroup: '核心业务组', externalCount: 46 },
-        { key: '12', controlledHost: '2001:db8:10:6::9f', hitType: '钓鱼站点', actionType: '告警', lastRequestTime: '2024-03-11 13:00', assetGroup: '研发终端组', externalCount: 20 },
+        { key: '1', controlledHost: '10.20.5.12', assetGroup: '办公终端组', lastRequestTime: '2024-03-11 12:05', externalTarget: 'cdn-update.example.com', domainOrUrl: 'https://cdn-update.example.com/api/v1/sync', nextHopDns: 'dns1.isp.net', destinationIp: '203.0.113.12', externalCount: 37, hitType: '域名情报', actionType: '阻断' },
+        { key: '2', controlledHost: '2001:db8:10:1::12', assetGroup: '研发终端组', lastRequestTime: '2024-03-11 12:10', externalTarget: 'login-secure.example.net', domainOrUrl: 'https://login-secure.example.net/auth', nextHopDns: 'resolver.isp.net', destinationIp: '198.51.100.4', externalCount: 18, hitType: 'URL情报', actionType: '监控' },
+        { key: '3', controlledHost: '10.20.5.33', assetGroup: '服务器组', lastRequestTime: '2024-03-11 12:15', externalTarget: 'api-control.example.org', domainOrUrl: 'https://api-control.example.org/v2/beacon', nextHopDns: 'dns2.isp.net', destinationIp: '203.0.113.88', externalCount: 56, hitType: 'IP情报', actionType: '阻断' },
+        { key: '4', controlledHost: '2001:db8:10:2::21', assetGroup: '办公终端组', lastRequestTime: '2024-03-11 12:20', externalTarget: 'static-assets.example.com', domainOrUrl: 'https://static-assets.example.com/pkg/update.zip', nextHopDns: 'dns1.isp.net', destinationIp: '198.51.100.26', externalCount: 22, hitType: 'URL情报', actionType: '监控' },
+        { key: '5', controlledHost: '10.20.6.18', assetGroup: '核心业务组', lastRequestTime: '2024-03-11 12:25', externalTarget: 'pool-miner.example.com', domainOrUrl: 'stratum+tcp://pool-miner.example.com:3333', nextHopDns: 'resolver.isp.net', destinationIp: '203.0.113.67', externalCount: 41, hitType: '域名情报', actionType: '阻断' },
+        { key: '6', controlledHost: '2001:db8:10:3::7d', assetGroup: '访客网络组', lastRequestTime: '2024-03-11 12:30', externalTarget: 'media.example-cdn.net', domainOrUrl: 'https://media.example-cdn.net/content/track.js', nextHopDns: 'dns3.isp.net', destinationIp: '198.51.100.91', externalCount: 9, hitType: 'IP情报', actionType: '监控' },
+        { key: '7', controlledHost: '10.20.7.44', assetGroup: '研发终端组', lastRequestTime: '2024-03-11 12:35', externalTarget: 'reporting.example.com', domainOrUrl: 'https://reporting.example.com/collect', nextHopDns: 'dns2.isp.net', destinationIp: '203.0.113.144', externalCount: 28, hitType: 'URL情报', actionType: '监控' },
+        { key: '8', controlledHost: '2001:db8:10:4::44', assetGroup: '服务器组', lastRequestTime: '2024-03-11 12:40', externalTarget: 'gateway.example.net', domainOrUrl: 'https://gateway.example.net/agent/heartbeat', nextHopDns: 'resolver.isp.net', destinationIp: '198.51.100.121', externalCount: 63, hitType: '域名情报', actionType: '阻断' },
+        { key: '9', controlledHost: '10.20.8.91', assetGroup: '办公终端组', lastRequestTime: '2024-03-11 12:45', externalTarget: 'updates.example.org', domainOrUrl: 'https://updates.example.org/client/upgrade', nextHopDns: 'dns3.isp.net', destinationIp: '203.0.113.201', externalCount: 24, hitType: 'IP情报', actionType: '监控' },
+        { key: '10', controlledHost: '2001:db8:10:5::3a', assetGroup: '访客网络组', lastRequestTime: '2024-03-11 12:50', externalTarget: 'ads.example.com', domainOrUrl: 'https://ads.example.com/sdk/init', nextHopDns: 'dns1.isp.net', destinationIp: '198.51.100.55', externalCount: 11, hitType: 'URL情报', actionType: '监控' },
+        { key: '11', controlledHost: '10.20.9.105', assetGroup: '核心业务组', lastRequestTime: '2024-03-11 12:55', externalTarget: 'telemetry.example.net', domainOrUrl: 'https://telemetry.example.net/v1/report', nextHopDns: 'dns2.isp.net', destinationIp: '203.0.113.9', externalCount: 46, hitType: '域名情报', actionType: '阻断' },
+        { key: '12', controlledHost: '2001:db8:10:6::9f', assetGroup: '研发终端组', lastRequestTime: '2024-03-11 13:00', externalTarget: 'secure-login.example.com', domainOrUrl: 'https://secure-login.example.com/account/signin', nextHopDns: 'resolver.isp.net', destinationIp: '198.51.100.200', externalCount: 20, hitType: 'IP情报', actionType: '监控' },
     ];
 
     const columns: ColumnsType<DataType> = [
@@ -84,6 +88,7 @@ const ControlledHostAnalysis: React.FC = () => {
             title: '受控主机',
             dataIndex: 'controlledHost',
             key: 'controlledHost',
+            width: 200,
             render: (text: string) => (
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                     <Button
@@ -100,16 +105,49 @@ const ControlledHostAnalysis: React.FC = () => {
             ),
         },
         {
-            title: '最近外联时间',
-            dataIndex: 'lastRequestTime',
-            key: 'lastRequestTime',
-            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
-        },
-        {
             title: '所属资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
+            width: 120,
             render: (text: string) => <Tag color="blue" bordered={false}>{text}</Tag>,
+        },
+        {
+            title: '最近外联时间',
+            dataIndex: 'lastRequestTime',
+            key: 'lastRequestTime',
+            width: 120,
+            sorter: (a, b) => a.lastRequestTime.localeCompare(b.lastRequestTime),
+        },
+        {
+            title: (
+                <Space size={4}>
+                    <span>外联目标</span>
+                    <Tooltip title="命中的威胁情报">
+                        <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                    </Tooltip>
+                </Space>
+            ),
+            dataIndex: 'externalTarget',
+            key: 'externalTarget',
+            width: 320,
+            render: (text: string) => <span style={{ whiteSpace: 'nowrap' }}>{text}</span>,
+        },
+        {
+            title: '域名/URL',
+            dataIndex: 'domainOrUrl',
+            key: 'domainOrUrl',
+            width: 420,
+            render: (text: string) => <span style={{ whiteSpace: 'nowrap' }}>{text}</span>,
+        },
+        {
+            title: '下一跳DNS',
+            dataIndex: 'nextHopDns',
+            key: 'nextHopDns',
+        },
+        {
+            title: '目的IP',
+            dataIndex: 'destinationIp',
+            key: 'destinationIp',
         },
         {
             title: '外联次数',
@@ -118,8 +156,20 @@ const ControlledHostAnalysis: React.FC = () => {
             sorter: (a, b) => a.externalCount - b.externalCount,
         },
         {
+            title: '命中类型',
+            dataIndex: 'hitType',
+            key: 'hitType',
+        },
+        {
+            title: '处理动作',
+            dataIndex: 'actionType',
+            key: 'actionType',
+        },
+        {
             title: '操作',
             key: 'operation',
+            fixed: 'right',
+            width: 80,
             render: (_, record) => (
                 <Button
                     type="link"
@@ -325,6 +375,33 @@ const ControlledHostAnalysis: React.FC = () => {
                         </Form.Item>
                     </Col>
                     <Col span={6}>
+                        <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
+                            <LabelInput
+                                label="外联目标"
+                                placeholder="请输入"
+                                allowClear
+                            />
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
+                        <Form.Item name="domainOrUrl" style={{ marginBottom: 0 }}>
+                            <LabelInput
+                                label="域名/URL"
+                                placeholder="请输入"
+                                allowClear
+                            />
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
+                        <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
+                            <LabelInput
+                                label="目的IP"
+                                placeholder="请输入"
+                                allowClear
+                            />
+                        </Form.Item>
+                    </Col>
+                    <Col span={18}>
                         <Form.Item style={{ marginBottom: 0 }}>
                             <Space style={{ width: '100%', justifyContent: 'flex-start' }}>
                                 <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
@@ -342,7 +419,6 @@ const ControlledHostAnalysis: React.FC = () => {
                             </Space>
                         </Form.Item>
                     </Col>
-                    <Col span={6} />
                 </Row>
             </Form>
 
@@ -371,6 +447,8 @@ const ControlledHostAnalysis: React.FC = () => {
                 rowSelection={rowSelection}
                 columns={columns}
                 dataSource={getCurrentPageData()}
+                className="controlled-host-analysis-table"
+                scroll={{ x: 'max-content' }}
                 pagination={{
                     total: mockData.length,
                     current: currentPage,

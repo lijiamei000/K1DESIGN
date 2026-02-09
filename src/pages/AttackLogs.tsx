@@ -1,7 +1,7 @@
 // 1. 引入
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, Table, Button, Space, Form, Row, Col, Modal, message, Typography, Tag, Drawer, Input, InputNumber, Radio, Empty, Tabs, Tooltip, Alert } from 'antd';
-import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined, QuestionCircleOutlined } from '@ant-design/icons';
+import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined, ExportOutlined, DeleteOutlined, PlusOutlined, MinusOutlined, FullscreenOutlined, FullscreenExitOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import AttackTrendCard from '@/components/AttackTrendCard';
 import LabelSelect from '@/components/LabelSelect';
@@ -1600,7 +1600,14 @@ const AttackLogs: React.FC = () => {
                 }
             },
             {
-                title: '攻击IP',
+                title: (
+                    <Space size={4}>
+                        <span>攻击IP</span>
+                        <Tooltip title="命中的威胁情报">
+                            <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                        </Tooltip>
+                    </Space>
+                ),
                 dataIndex: 'attackIp',
                 width: 220,
                 render: (ip: string) => renderIpColumn(ip, 'attack'),
@@ -1665,7 +1672,7 @@ const AttackLogs: React.FC = () => {
                                 <div style={{ marginTop: 4 }}>未知：无法判断攻击结果，可能因响应数据不完整或检测规则未覆盖。</div>
                             </div>
                         }>
-                            <QuestionCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                            <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
                         </Tooltip>
                     </Space>
                 ),
