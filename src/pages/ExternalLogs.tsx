@@ -1953,7 +1953,7 @@ const ExternalLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={6} style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
+                <Col span={6} style={{ display: 'flex', alignItems: 'flex-end' }}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>

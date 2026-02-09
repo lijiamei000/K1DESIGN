@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Descriptions } from 'antd';
+import React, { useEffect, useState } from 'react';
+import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Alert, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import LabelCascader from '@/components/LabelCascader';
@@ -18,6 +18,21 @@ interface DataType {
     lastAttackTarget: string;
 }
 
+interface FavoriteIpItem {
+    key: string;
+    ip: string;
+    type: 'attack' | 'target';
+}
+
+interface AttackIpDetailType {
+    key: string;
+    lastAttackTime: string;
+    attackedIP: string;
+    attackedPort: number;
+    attackCount: number;
+    assetGroup: string;
+}
+
 const { Option } = Select;
 
 const AttackIpAnalysis: React.FC = () => {
@@ -29,8 +44,10 @@ const AttackIpAnalysis: React.FC = () => {
     const [conditionName, setConditionName] = useState('');
     const [savedConditions, setSavedConditions] = useState<{ label: string; value: string; conditions: any }[]>([]);
     const [drawerVisible, setDrawerVisible] = useState(false);
+    const [isIpDrawerVisible, setIsIpDrawerVisible] = useState(false);
     const [currentRecord, setCurrentRecord] = useState<DataType | null>(null);
     const [sortField, setSortField] = useState<string | null>(null);
+    const [favoriteIps, setFavoriteIps] = useState<string[]>([]);
 
     // 模拟数据
     const mockData: DataType[] = [
@@ -161,6 +178,20 @@ const AttackIpAnalysis: React.FC = () => {
             title: '攻击IP',
             dataIndex: 'attackIP',
             key: 'attackIP',
+            render: (text: string) => (
+                <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                    <Button
+                        type="link"
+                        style={{ padding: 0, minWidth: 24, marginRight: 8 }}
+                        icon={favoriteIps.includes(text) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            addToFavorites(text, 'attack');
+                        }}
+                    />
+                    <span>{text}</span>
+                </div>
+            )
         },
         {
             title: '归属地',
@@ -178,7 +209,7 @@ const AttackIpAnalysis: React.FC = () => {
             },
         },
         {
-            title: '当日最近攻击时间',
+            title: '最近攻击时间',
             dataIndex: 'lastAttackTime',
             key: 'lastAttackTime',
         },
@@ -381,6 +412,84 @@ const AttackIpAnalysis: React.FC = () => {
         }
     };
 
+    useEffect(() => {
+        const savedIps: FavoriteIpItem[] = JSON.parse(localStorage.getItem('favoriteIps') || '[]');
+        setFavoriteIps(savedIps.map(item => item.ip));
+    }, []);
+
+    const addToFavorites = (ip: string, type: 'attack' | 'target') => {
+        if (favoriteIps.includes(ip)) {
+            setFavoriteIps(prev => prev.filter(item => item !== ip));
+            message.info('已取消收藏');
+        } else {
+            setFavoriteIps(prev => [...prev, ip]);
+            message.success('IP已添加到收藏夹');
+        }
+
+        const savedIps: FavoriteIpItem[] = JSON.parse(localStorage.getItem('favoriteIps') || '[]');
+        const newSavedIps = favoriteIps.includes(ip)
+            ? savedIps.filter(item => item.ip !== ip)
+            : [...savedIps, { ip, type, key: ip }];
+        localStorage.setItem('favoriteIps', JSON.stringify(newSavedIps));
+    };
+
+    const removeFavoriteIp = (ip: string) => {
+        setFavoriteIps(prev => prev.filter(item => item !== ip));
+        const savedIps: FavoriteIpItem[] = JSON.parse(localStorage.getItem('favoriteIps') || '[]');
+        localStorage.setItem('favoriteIps', JSON.stringify(savedIps.filter(item => item.ip !== ip)));
+        message.success('已从收藏夹移除');
+    };
+
+    const getAttackIpDetailData = (record: DataType): AttackIpDetailType[] => {
+        const baseTime = record.lastAttackTime.slice(0, 10);
+        const assetGroups = ['核心业务区', '办公区', 'DMZ区', '研发区', '测试区'];
+        const ports = [22, 80, 443, 3306, 5432, 6379, 8080, 8443, 9200, 27017];
+
+        return Array.from({ length: 18 }, (_, index) => ({
+            key: `${record.key}-${index + 1}`,
+            lastAttackTime: `${baseTime} ${String(8 + (index % 12)).padStart(2, '0')}:${String((index * 7) % 60).padStart(2, '0')}`,
+            attackedIP: `10.${(index % 4) + 1}.${(index % 12) + 10}.${(index % 40) + 20}`,
+            attackedPort: ports[index % ports.length],
+            attackCount: Math.max(1, Math.floor(record.attackCount / 4) + (index % 9)),
+            assetGroup: assetGroups[index % assetGroups.length]
+        }));
+    };
+
+    const detailColumns: ColumnsType<AttackIpDetailType> = [
+        {
+            title: '最近攻击时间',
+            dataIndex: 'lastAttackTime',
+            key: 'lastAttackTime',
+            sorter: (a, b) => a.lastAttackTime.localeCompare(b.lastAttackTime),
+        },
+        {
+            title: '被攻击IP',
+            dataIndex: 'attackedIP',
+            key: 'attackedIP',
+        },
+        {
+            title: '被攻击端口',
+            dataIndex: 'attackedPort',
+            key: 'attackedPort',
+        },
+        {
+            title: '攻击次数',
+            dataIndex: 'attackCount',
+            key: 'attackCount',
+            sorter: (a, b) => a.attackCount - b.attackCount,
+        },
+        {
+            title: '所属资产组',
+            dataIndex: 'assetGroup',
+            key: 'assetGroup',
+            render: (text: string) => (
+                <Tag color="blue" bordered={false}>
+                    {text}
+                </Tag>
+            ),
+        },
+    ];
+
     return (
         <Card>
             <Form
@@ -413,7 +522,7 @@ const AttackIpAnalysis: React.FC = () => {
                             />
                         </Form.Item>
                     </Col>
-                    <Col span={6}>
+                    <Col span={5}>
                         <Form.Item name="location" style={{ marginBottom: 0 }}>
                             <LabelCascader
                                 label="归属地"
@@ -434,11 +543,22 @@ const AttackIpAnalysis: React.FC = () => {
                                 <Button icon={<SaveOutlined />} onClick={handleSaveCondition}>
                                     保存条件
                                 </Button>
+                                <Button icon={<StarOutlined />} onClick={() => setIsIpDrawerVisible(true)}>
+                                    IP收藏
+                                </Button>
                             </Space>
                         </Form.Item>
                     </Col>
                 </Row>
             </Form>
+
+            <Alert
+                message="基于攻击监测日志，对攻击IP每日记录进行分析。"
+                type="info"
+                showIcon
+                closable
+                style={{ marginBottom: 16 }}
+            />
 
             {/* 条件渲染按钮 */}
             {selectedRowKeys.length > 0 && (
@@ -480,6 +600,45 @@ const AttackIpAnalysis: React.FC = () => {
                 }}
             />
 
+            <Drawer
+                title="IP收藏"
+                placement="right"
+                width={600}
+                onClose={() => setIsIpDrawerVisible(false)}
+                open={isIpDrawerVisible}
+            >
+                <Table
+                    columns={[
+                        {
+                            title: 'IP',
+                            dataIndex: 'ip',
+                            key: 'ip',
+                        },
+                        {
+                            title: '类型',
+                            dataIndex: 'type',
+                            key: 'type',
+                            render: (text: 'attack' | 'target') => (
+                                <Tag color="blue" bordered={false}>
+                                    {text === 'attack' ? '攻击IP' : '被攻击IP'}
+                                </Tag>
+                            )
+                        },
+                        {
+                            title: '操作',
+                            key: 'action',
+                            render: (_: unknown, record: FavoriteIpItem) => (
+                                <Button type="link" danger onClick={() => removeFavoriteIp(record.ip)}>
+                                    删除
+                                </Button>
+                            )
+                        }
+                    ]}
+                    dataSource={JSON.parse(localStorage.getItem('favoriteIps') || '[]')}
+                    pagination={false}
+                />
+            </Drawer>
+
             {/* 添加保存条件的模态框 */}
             <Modal
                 title="保存搜索条件"
@@ -507,7 +666,7 @@ const AttackIpAnalysis: React.FC = () => {
 
             {/* 添加抽屉组件 */}
             <Drawer
-                title="攻击IP详细信息"
+                title="日志详情"
                 placement="right"
                 width={960}
                 onClose={() => {
@@ -517,42 +676,21 @@ const AttackIpAnalysis: React.FC = () => {
                 open={drawerVisible}
             >
                 {currentRecord && (
-                    <>
-                        <Card title="基本信息">
-                            <Descriptions column={2}>
-                                <Descriptions.Item label="攻击IP">{currentRecord.attackIP}</Descriptions.Item>
-                                <Descriptions.Item label="归属地">{currentRecord.location}</Descriptions.Item>
-                                <Descriptions.Item label="最近攻击时间">{currentRecord.lastAttackTime}</Descriptions.Item>
-                                <Descriptions.Item label="威胁类型">{currentRecord.intelType}</Descriptions.Item>
-                                <Descriptions.Item label="被攻击IP数量">{currentRecord.attackedIPCount}</Descriptions.Item>
-                                <Descriptions.Item label="攻击次数">{currentRecord.attackCount}</Descriptions.Item>
-                                <Descriptions.Item label="最近攻击单位">{currentRecord.lastAttackTarget}</Descriptions.Item>
-                            </Descriptions>
-                        </Card>
-
-                        <Card title="攻击趋势" style={{ marginTop: 24 }}>
-                            <div style={{ height: 300, display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f5f5f5' }}>
-                                此处可放置攻击趋势图表
-                            </div>
-                        </Card>
-
-                        <Card title="攻击目标分布" style={{ marginTop: 24 }}>
-                            <div style={{ height: 300, display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f5f5f5' }}>
-                                此处可放置攻击目标分布图表
-                            </div>
-                        </Card>
-
-                        <Card title="威胁情报" style={{ marginTop: 24 }}>
-                            <Descriptions column={1}>
-                                <Descriptions.Item label="威胁等级">高</Descriptions.Item>
-                                <Descriptions.Item label="情报来源">全球威胁情报联盟</Descriptions.Item>
-                                <Descriptions.Item label="情报描述">
-                                    该IP地址被多个安全机构标记为恶意IP，主要从事扫描、暴力破解等攻击活动。
-                                    在过去30天内，该IP已对全球超过100个目标发起攻击，主要针对金融、政府和医疗行业。
-                                </Descriptions.Item>
-                            </Descriptions>
-                        </Card>
-                    </>
+                    <div>
+                        <div style={{ fontSize: 16, fontWeight: 500, marginBottom: 16 }}>
+                            攻击IP分析详情
+                        </div>
+                        <Table
+                            columns={detailColumns}
+                            dataSource={getAttackIpDetailData(currentRecord)}
+                            pagination={{
+                                pageSize: 10,
+                                showSizeChanger: true,
+                                showQuickJumper: true,
+                                showTotal: (total) => `共 ${total} 条记录`,
+                            }}
+                        />
+                    </div>
                 )}
             </Drawer>
         </Card>

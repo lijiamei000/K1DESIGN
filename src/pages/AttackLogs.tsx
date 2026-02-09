@@ -159,7 +159,6 @@ const nodeTypes = {
 // 定义筛选条件的类型
 interface FilterValues {
     intelType?: string;  // 威胁类型
-    threatLevel?: string; // 告警分级
     intelSource?: string; // 命中情报源
     action?: string;      // 处理动作
     alertLevel?: string;  // 告警分类
@@ -456,7 +455,6 @@ const generateMockData = (): AttackLog[] => {
 
 const FILTER_OPTIONS = {
     intelType: MOCK_DATA_CONFIG.intelTypes,
-    threatLevel: ['高', '中', '低'],
     action: MOCK_DATA_CONFIG.actions,
     alertLevel: ['全部', '线索', '事件'],
     intelSource: MOCK_DATA_CONFIG.intelSources,
@@ -1831,16 +1829,6 @@ const AttackLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={6}>
-                    <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
-                        <LabelSelect
-                            label="风险级别"
-                            allowClear
-                            placeholder="请选择风险级别"
-                            options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={6}>
                     <Form.Item name="intelType" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="威胁类型"
@@ -1887,7 +1875,7 @@ const AttackLogs: React.FC = () => {
                         />
                     </Form.Item>
                 </Col>
-                <Col span={6} style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
+                <Col span={6} style={{ display: 'flex', alignItems: 'flex-end' }}>
                     <Form.Item style={{ marginBottom: 0 }}>
                         <Space>
                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
