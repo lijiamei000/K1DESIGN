@@ -29,13 +29,15 @@ interface ExternalPathVisualizationProps {
         aptGroup?: string;
     };
     tags?: string[];
+    variant?: 'default' | 'localAlert';
 }
 
 const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
     controlledHostInfo,
     threatInfo,
     externalTargetInfo,
-    tags
+    tags,
+    variant = 'default'
 }) => {
     const iconMapping = {
         attacker: '/images/attack.png',
@@ -61,6 +63,8 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
         '中': { color: '#faad14', label: '中' },
         '低': { color: '#52c41a', label: '低' },
     };
+
+    const isLocalAlert = variant === 'localAlert';
 
     return (
         <div className={styles.externalPathWrapper}>
@@ -94,7 +98,7 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                 </Descriptions.Item>
                             )}
                             {controlledHostInfo.firstExternalTime && (
-                                <Descriptions.Item label="首次外联时间">
+                                <Descriptions.Item label={isLocalAlert ? '外联时间' : '首次外联时间'}>
                                     {controlledHostInfo.firstExternalTime}
                                 </Descriptions.Item>
                             )}
@@ -110,8 +114,17 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                     <div className={styles.infoWrapper} style={{ marginLeft: '10px' }}>
                         <Descriptions column={1} size="small">
                             {threatInfo.alertGrade && (
-                                <Descriptions.Item label="风险级别">
+                                <Descriptions.Item label={isLocalAlert ? '威胁等级' : '风险级别'}>
                                     {(() => {
+                                        if (isLocalAlert) {
+                                            const tagConfig: Record<string, { color: string; label: string }> = {
+                                                '高': { color: 'red', label: '高危' },
+                                                '中': { color: 'orange', label: '中危' },
+                                                '低': { color: 'green', label: '低危' },
+                                            };
+                                            const config = tagConfig[threatInfo.alertGrade] || tagConfig['低'];
+                                            return <Tag color={config.color} bordered={false}>{config.label}</Tag>;
+                                        }
                                         const config = levelConfig[threatInfo.alertGrade as keyof typeof levelConfig] || levelConfig['低'];
                                         return (
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -124,13 +137,13 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                             )}
                             <Descriptions.Item label="外联结果">
                                 {(() => {
-                                    if ((threatInfo.successCount ?? 0) > 0) {
+                                    if (threatInfo.alertGrade === '高') {
                                         return (
                                             <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
                                                 失陷
                                             </Tag>
                                         );
-                                    } else if ((threatInfo.attemptCount ?? 0) > 0) {
+                                    } else if (threatInfo.alertGrade === '中') {
                                         return (
                                             <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
                                                 尝试
@@ -145,15 +158,32 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                     }
                                 })()}
                             </Descriptions.Item>
-                            {threatInfo.hitType && (
-                                <Descriptions.Item label="命中类型">
-                                    {threatInfo.hitType}
-                                </Descriptions.Item>
-                            )}
-                            {controlledHostInfo.lastExternalTime && (
-                                <Descriptions.Item label="最近外联时间">
-                                    {controlledHostInfo.lastExternalTime}
-                                </Descriptions.Item>
+                            {isLocalAlert ? (
+                                <>
+                                    {externalTargetInfo.action && (
+                                        <Descriptions.Item label="处置动作">
+                                            {externalTargetInfo.action}
+                                        </Descriptions.Item>
+                                    )}
+                                    {threatInfo.hitType && (
+                                        <Descriptions.Item label="命中类型">
+                                            {threatInfo.hitType}
+                                        </Descriptions.Item>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    {threatInfo.hitType && (
+                                        <Descriptions.Item label="命中类型">
+                                            {threatInfo.hitType}
+                                        </Descriptions.Item>
+                                    )}
+                                    {controlledHostInfo.lastExternalTime && (
+                                        <Descriptions.Item label="最近外联时间">
+                                            {controlledHostInfo.lastExternalTime}
+                                        </Descriptions.Item>
+                                    )}
+                                </>
                             )}
                         </Descriptions>
                     </div>
@@ -263,27 +293,28 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                 </div>
             )}
 
-            {/* 告警分析 */}
-            <div style={{ marginTop: 14, padding: '0 20px' }}>
-                <div style={{ marginBottom: 8 }}>
-                    <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>告警分析：</span>
+            {!isLocalAlert && (
+                <div style={{ marginTop: 14, padding: '0 20px' }}>
+                    <div style={{ marginBottom: 8 }}>
+                        <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>告警分析：</span>
+                    </div>
+                    <div style={{
+                        padding: '12px 16px',
+                        background: '#fafafa',
+                        borderRadius: '4px'
+                    }}>
+                        <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                            <Typography.Text strong>{externalTargetInfo.target}</Typography.Text> 根据情报显示，近期有多家如<Typography.Text strong> 中***团、华***司 </Typography.Text>等单位组织对该目标发生过外联行为，常见的外联类型包括但不限于<Typography.Text strong> 远控木马、勒索软件 </Typography.Text>等，此外联目标偏好的行业包括<Typography.Text strong> 金融、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> {externalTargetInfo.aptGroup || '摩诃草'} </Typography.Text>组织。
+                        </Typography.Paragraph>
+                        <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                            在本次外联链路中，共计外联<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，失陷外联<Typography.Text strong> 33次 </Typography.Text>。
+                        </Typography.Paragraph>
+                        <Typography.Paragraph style={{ marginBottom: 0 }}>
+                            我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等。均被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供相关的证据链信息。
+                        </Typography.Paragraph>
+                    </div>
                 </div>
-                <div style={{
-                    padding: '12px 16px',
-                    background: '#fafafa',
-                    borderRadius: '4px'
-                }}>
-                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
-                        <Typography.Text strong>{externalTargetInfo.target}</Typography.Text> 根据情报显示，近期有多家如<Typography.Text strong> 中***团、华***司 </Typography.Text>等单位组织对该目标发生过外联行为，常见的外联类型包括但不限于<Typography.Text strong> 远控木马、勒索软件 </Typography.Text>等，此外联目标偏好的行业包括<Typography.Text strong> 金融、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> {externalTargetInfo.aptGroup || '摩诃草'} </Typography.Text>组织。
-                    </Typography.Paragraph>
-                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
-                        在本次外联链路中，共计外联<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，失陷外联<Typography.Text strong> 33次 </Typography.Text>。
-                    </Typography.Paragraph>
-                    <Typography.Paragraph style={{ marginBottom: 0 }}>
-                        我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等。均被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供相关的证据链信息。
-                    </Typography.Paragraph>
-                </div>
-            </div>
+            )}
         </div>
     );
 };

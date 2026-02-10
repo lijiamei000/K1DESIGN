@@ -11,7 +11,6 @@ import {
   Node,
   Edge,
   Connection,
-  BackgroundVariant,
   Handle,
   Position,
   NodeProps,
@@ -613,7 +612,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = () => {
                 zoomOnScroll={false}
               >
                 <Controls showZoom={true} showFitView={true} showInteractive={false} />
-                <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+                <Background />
               </ReactFlow>
             </div>
 
@@ -805,7 +804,7 @@ const EvidenceFlowReactFlow: React.FC<{ className?: string }> = () => {
                 zoomOnScroll={false}
               >
                 <Controls showZoom={true} showFitView={true} showInteractive={false} />
-                <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+                <Background />
               </ReactFlow>
             </div>
 

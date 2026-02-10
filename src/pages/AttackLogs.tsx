@@ -1846,7 +1846,27 @@ const AttackLogs: React.FC = () => {
             dataIndex: 'attackIp',
             key: 'attackIp',
             width: 180,
-            render: (text: string) => <Typography.Text copyable>{text}</Typography.Text>,
+            render: (text: string) => (
+                <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                    <Button
+                        type="link"
+                        style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                        icon={favoriteIps.includes(text) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            addToFavorites(text, 'attack');
+                        }}
+                    />
+                    <Typography.Link
+                        copyable
+                        onClick={() => {
+                            window.location.href = `/attack-ip-analysis?ip=${text}`;
+                        }}
+                    >
+                        {text}
+                    </Typography.Link>
+                </div>
+            ),
         },
         {
             title: '归属地',
@@ -1868,8 +1888,31 @@ const AttackLogs: React.FC = () => {
             title: '被攻击IP',
             dataIndex: 'targetIp',
             key: 'targetIp',
-            width: 180,
-            render: (text: string) => <Typography.Text copyable>{text}</Typography.Text>,
+            width: 280,
+            render: (text: string) => (
+                <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                    <Button
+                        type="link"
+                        style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                        icon={favoriteIps.includes(text) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            addToFavorites(text, 'target');
+                        }}
+                    />
+                    <Space>
+                        <Typography.Link
+                            copyable
+                            onClick={() => {
+                                window.location.href = `/attacked-ip-analysis?ip=${text}`;
+                            }}
+                        >
+                            {text}
+                        </Typography.Link>
+                        <Tag color="blue" bordered={false}>内部资产</Tag>
+                    </Space>
+                </div>
+            ),
         },
         {
             title: '被攻击端口',
