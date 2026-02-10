@@ -48,7 +48,7 @@ interface AttackLog {
     alertLevel: '线索' | '事件'; // 告警分类
     hitType: string;           // 命中类型
     hitVendors: string[];      // 命中厂商
-    intelHitSource: string;    // 情报命中来源：本地命中 或 云端命中
+    intelHitSource: string;    // 情报命中来源：智能聚合 或 云端命中
     intelSource: string;
     lastAttackUnit: string;
     hitConfig?: string;        // 命中配置
@@ -414,13 +414,13 @@ const generateMockData = (): AttackLog[] => {
     };
 
     return Array.from({ length: 100 }, (_, index) => {
-        // 本地命中tab的数据固定为本地命中
-        const intelHitSource = '本地命中';
+        // 智能聚合tab的数据固定为智能聚合
+        const intelHitSource = '智能聚合';
 
         let hitType = getRandomItem(hitTypes);
         let protocol;
 
-        // 本地命中的协议逻辑
+        // 智能聚合的协议逻辑
         if (hitType === 'IP情报') {
             protocol = getRandomItem(['tcp', 'udp']);
         } else { // URL情报 or 域名情报
@@ -686,7 +686,7 @@ const ExternalLogs: React.FC = () => {
     const [duration, setDuration] = useState<number>(0);
     const [timeUnit, setTimeUnit] = useState<string>('hour');
     const prevDurationRef = useRef<number>(0);
-    const [activeLogTab, setActiveLogTab] = useState<'local' | 'cloud'>('local');
+    const [activeLogTab, setActiveLogTab] = useState<'intelligence' | 'local' | 'cloud'>('intelligence');
     const [cloudFilterValues, setCloudFilterValues] = useState<Record<string, any>>({});
     const [cloudForm] = Form.useForm();
     const [cloudSelectedRows, setCloudSelectedRows] = useState<any[]>([]);
@@ -2019,14 +2019,15 @@ const ExternalLogs: React.FC = () => {
                     zIndex: 2
                 }}
                 tabList={[
-                    { key: 'local', tab: '本地命中' },
-                    { key: 'cloud', tab: '云端命中' },
+                    { key: 'intelligence', tab: '智能聚合' },
+                    { key: 'local', tab: '本地告警' },
+                    { key: 'cloud', tab: '云端告警' },
                 ]}
                 activeTabKey={activeLogTab}
-                onTabChange={(key) => setActiveLogTab(key as 'local' | 'cloud')}
+                onTabChange={(key) => setActiveLogTab(key as 'intelligence' | 'local' | 'cloud')}
                 tabProps={{ size: 'large' }}
             >
-                {activeLogTab === 'local' ? (
+                {activeLogTab === 'intelligence' ? (
                     <>
                         {renderFilterForm()}
                         {selectedRows.length > 0 && (
@@ -2126,6 +2127,8 @@ const ExternalLogs: React.FC = () => {
                             />
                         </div>
                     </>
+                ) : activeLogTab === 'local' ? (
+                    <Empty description="本地命中内容建设中" />
                 ) : (
                     <>
                         <Form form={cloudForm} onFinish={handleCloudFilter} style={{ marginBottom: 24 }}>

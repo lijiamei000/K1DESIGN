@@ -3,13 +3,14 @@ import { Space, Typography, Tag, Descriptions, Tooltip } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import styles from './style.module.less';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
-import { RiAedFill, RiFocus2Line, RiProhibited2Line } from '@remixicon/react';
+import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine } from '@remixicon/react';
 
 interface AttackPathVisualProps {
     attackerInfo: {
         ip: string;
         location: string;
         firstAttackTime?: string;
+        attackTimeLabel?: string;
     };
     deviceInfo: {
         intelSource: string;
@@ -26,6 +27,8 @@ interface AttackPathVisualProps {
     };
     threatLevel: string;
     action: string;
+    threatLevelLabel?: string;
+    showAction?: boolean;
     alertLevel?: string;
     successCount?: number;
     attemptCount?: number;
@@ -38,6 +41,9 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
     deviceInfo,
     victimInfo,
     threatLevel,
+    action,
+    threatLevelLabel,
+    showAction = false,
     successCount = 0,
     onAddToBlacklist,
     onAddToWhitelist
@@ -114,7 +120,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                                 </Space>
                             </Descriptions.Item>
                             {attackerInfo.firstAttackTime && (
-                                <Descriptions.Item label="首次攻击时间">
+                                <Descriptions.Item label={attackerInfo.attackTimeLabel || '首次攻击时间'}>
                                     {attackerInfo.firstAttackTime}
                                 </Descriptions.Item>
                             )}
@@ -129,28 +135,46 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                     </div>
                     <div className={styles.infoWrapper} style={{ marginLeft: 20 }}>
                         <Descriptions column={1} size="small">
-                            <Descriptions.Item label="风险级别">
-                                {(() => {
-                                    const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
-                                    return (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                            <RiAedFill size={20} color={config.color} />
-                                            <span style={{ color: config.color }}>{config.label}</span>
-                                        </div>
-                                    );
-                                })()}
+                            <Descriptions.Item label={threatLevelLabel || '风险级别'}>
+                                {threatLevelLabel === '威胁等级' ? (
+                                    <Tag
+                                        bordered={false}
+                                        color={threatLevel === '高危' ? 'red' : threatLevel === '中危' ? 'orange' : 'green'}
+                                    >
+                                        {threatLevel || '低危'}
+                                    </Tag>
+                                ) : (
+                                    (() => {
+                                        const config = levelConfig[threatLevel as keyof typeof levelConfig] || levelConfig['低危'];
+                                        return (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                <RiAedFill size={20} color={config.color} />
+                                                <span style={{ color: config.color }}>{config.label}</span>
+                                            </div>
+                                        );
+                                    })()
+                                )}
                             </Descriptions.Item>
                             <Descriptions.Item label="攻击结果">
-                                {successCount > 0 ? (
+                                {threatLevel === '高危' ? (
                                     <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
                                         成功
                                     </Tag>
-                                ) : (
+                                ) : threatLevel === '中危' ? (
                                     <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={13} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
                                         尝试
                                     </Tag>
+                                ) : (
+                                    <Tag color="default" bordered={false} icon={<RiQuestionLine size={13} style={{ verticalAlign: 'middle', marginRight: 2, marginTop: -2 }} />}>
+                                        未知
+                                    </Tag>
                                 )}
                             </Descriptions.Item>
+                            {showAction && (
+                                <Descriptions.Item label="处理动作">
+                                    {action || '-'}
+                                </Descriptions.Item>
+                            )}
                             {deviceInfo.lastAttackTime && (
                                 <Descriptions.Item label="最近攻击时间">
                                     {deviceInfo.lastAttackTime}
