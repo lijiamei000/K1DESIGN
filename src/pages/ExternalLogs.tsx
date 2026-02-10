@@ -5,7 +5,6 @@ import { StarOutlined, StarFilled, SearchOutlined, ReloadOutlined, SaveOutlined,
 import dayjs from 'dayjs';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
-import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
 import { RiAedFill, RiFocus2Line, RiProhibited2Line, RiQuestionLine } from '@remixicon/react';
 import ExternalPathVisualization from '@/components/ExternalPathVisualization';
 import ExternalTrendCard from '@/components/ExternalTrendCard';
@@ -190,9 +189,15 @@ interface CloudHitLog {
     threatLevel: string;       // 风险级别
     targetType: string;        // 威胁类型
     controlledHost: string;    // 受控主机
+    assetGroup: string;        // 防护资产组
     externalTarget: string;    // 外联目标
+    externalDomainOrUrl: string; // 外联域名/URL
+    destinationIp: string;     // 目的IP
+    externalPort: string;      // 外联端口
+    protocol: string;          // 协议
     location: string;          // 归属地
     externalCount: number;     // 外联次数
+    alertCount: number;        // 告警次数
     successCount: number;      // 成功次数
     attemptCount: number;      // 尝试次数
     action: string;            // 处理动作
@@ -640,15 +645,32 @@ const generateCloudHitMockData = (): CloudHitLog[] => {
 
     return Array.from({ length: 50 }, (_, index) => {
         const hitType = getRandomItem(hitTypes);
+        const protocol = getRandomItem(['HTTP', 'HTTPS', 'DNS', 'TLS', 'TCP', 'UDP']);
+        const externalTarget = getExternalTarget(hitType);
+        const destinationIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(externalTarget) ? externalTarget : getRandomIp();
+        const externalPort = protocol === 'HTTPS' || protocol === 'TLS'
+            ? '443'
+            : protocol === 'HTTP'
+                ? '80'
+                : protocol === 'DNS'
+                    ? '53'
+                    : String(getRandomNumber(1024, 65535));
+        const alertCount = getRandomNumber(1, 100);
         return {
             key: String(index + 1),
             lastExternalTime: dayjs().subtract(getRandomNumber(0, 72), 'hour').format('YYYY-MM-DD HH:mm:ss'),
             threatLevel: getRandomItem(MOCK_DATA_CONFIG.threatLevels),
             targetType: getRandomItem(TARGET_TYPES),
             controlledHost: getRandomIp(),
-            externalTarget: getExternalTarget(hitType),
+            assetGroup: getRandomItem(['核心业务组', '办公终端组', '生产业务组', '服务器组']),
+            externalTarget,
+            externalDomainOrUrl: externalTarget,
+            destinationIp,
+            externalPort,
+            protocol,
             location: getRandomItem(MOCK_DATA_CONFIG.locations),
-            externalCount: getRandomNumber(1, 100),
+            externalCount: alertCount,
+            alertCount,
             // 外联结果：40% 成功，40% 尝试，20% 未知
             ...(() => {
                 const rand = Math.random();
@@ -673,18 +695,6 @@ const FILTER_OPTIONS = {
     action: MOCK_DATA_CONFIG.actions,
     alertLevel: ['全部', '线索', '事件'],
     hitType: ['IP情报', 'URL情报', '域名情报'],
-};
-
-// 添加获取国旗组件的辅助函数
-const getFlagComponent = (country: string) => {
-    const componentMap: { [key: string]: any } = {
-        '美国': US,
-        '中国': CN,
-        '英国': GB,
-        '法国': FR,
-        '德国': DE,
-    };
-    return componentMap[country];
 };
 
 const getProtocolColor = (protocol: string) => {
@@ -1741,22 +1751,23 @@ const ExternalLogs: React.FC = () => {
     // 云端命中筛选后的数据
     const filteredCloudData = useMemo(() => {
         return cloudHitData.filter(item => {
-            const matchThreatLevel = !cloudFilterValues.threatLevel ||
-                item.threatLevel === cloudFilterValues.threatLevel;
+            const quick = cloudFilterValues.quickSearch?.toLowerCase();
+            const matchQuickSearch = !quick ||
+                item.controlledHost.toLowerCase().includes(quick) ||
+                item.assetGroup.toLowerCase().includes(quick) ||
+                item.externalDomainOrUrl.toLowerCase().includes(quick) ||
+                item.destinationIp.toLowerCase().includes(quick) ||
+                item.targetType.toLowerCase().includes(quick);
             const matchControlledHost = !cloudFilterValues.controlledHost ||
-                item.controlledHost.includes(cloudFilterValues.controlledHost);
-            const matchExternalTarget = !cloudFilterValues.externalTarget ||
-                item.externalTarget.toLowerCase().includes(cloudFilterValues.externalTarget.toLowerCase());
+                item.controlledHost.toLowerCase().includes(cloudFilterValues.controlledHost.toLowerCase());
+            const matchExternalDomainOrUrl = !cloudFilterValues.externalDomainOrUrl ||
+                item.externalDomainOrUrl.toLowerCase().includes(cloudFilterValues.externalDomainOrUrl.toLowerCase());
+            const matchDestinationIp = !cloudFilterValues.destinationIp ||
+                item.destinationIp.toLowerCase().includes(cloudFilterValues.destinationIp.toLowerCase());
             const matchTargetType = !cloudFilterValues.targetType ||
-                item.targetType === cloudFilterValues.targetType;
-            const matchAction = !cloudFilterValues.action ||
-                item.action === cloudFilterValues.action;
-            const matchAlertLevel = !cloudFilterValues.alertLevel || cloudFilterValues.alertLevel === '全部' ||
-                item.alertLevel === cloudFilterValues.alertLevel;
-            const matchHitType = !cloudFilterValues.hitType ||
-                item.hitType === cloudFilterValues.hitType;
+                item.targetType.toLowerCase().includes(cloudFilterValues.targetType.toLowerCase());
 
-            return matchThreatLevel && matchControlledHost && matchExternalTarget && matchTargetType && matchAction && matchAlertLevel && matchHitType;
+            return matchQuickSearch && matchControlledHost && matchExternalDomainOrUrl && matchDestinationIp && matchTargetType;
         });
     }, [cloudHitData, cloudFilterValues]);
 
@@ -2529,35 +2540,16 @@ const ExternalLogs: React.FC = () => {
                     <>
                         <Form form={cloudForm} onFinish={handleCloudFilter} style={{ marginBottom: 24 }}>
                             <Row gutter={[16, 16]}>
-                                <Col span={4}>
+                                <Col span={6}>
                                     <Form.Item name="quickSearch" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
+                                        <LabelInput
                                             label="快捷搜索"
-                                            placeholder="请选择"
-                                        />
-                                    </Form.Item>
-                                </Col>
-                                <Col span={4}>
-                                    <Form.Item name="threatLevel" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
-                                            label="风险级别"
+                                            placeholder="请输入快捷搜索"
                                             allowClear
-                                            placeholder="请选择风险级别"
-                                            options={FILTER_OPTIONS.threatLevel.map(item => ({ label: item, value: item }))}
                                         />
                                     </Form.Item>
                                 </Col>
-                                <Col span={4}>
-                                    <Form.Item name="targetType" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
-                                            label="威胁类型"
-                                            allowClear
-                                            placeholder="请选择威胁类型"
-                                            options={FILTER_OPTIONS.targetType.map(item => ({ label: item, value: item }))}
-                                        />
-                                    </Form.Item>
-                                </Col>
-                                <Col span={4}>
+                                <Col span={6}>
                                     <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
                                         <LabelInput
                                             label="受控主机"
@@ -2566,46 +2558,34 @@ const ExternalLogs: React.FC = () => {
                                         />
                                     </Form.Item>
                                 </Col>
-                                <Col span={4}>
-                                    <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
+                                <Col span={6}>
+                                    <Form.Item name="externalDomainOrUrl" style={{ marginBottom: 0 }}>
                                         <LabelInput
-                                            label="外联目标"
-                                            placeholder="请输入外联目标"
+                                            label="外联域名/URL"
+                                            placeholder="请输入外联域名/URL"
                                             allowClear
                                         />
                                     </Form.Item>
                                 </Col>
-                                <Col span={4}>
-                                    <Form.Item name="action" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
-                                            label="处理动作"
+                                <Col span={6}>
+                                    <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="目的IP"
+                                            placeholder="请输入目的IP"
                                             allowClear
-                                            placeholder="请选择处理动作"
-                                            options={FILTER_OPTIONS.action.map(item => ({ label: item, value: item }))}
                                         />
                                     </Form.Item>
                                 </Col>
-                                <Col span={4}>
-                                    <Form.Item name="alertLevel" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
-                                            label="告警分类"
+                                <Col span={6}>
+                                    <Form.Item name="targetType" style={{ marginBottom: 0 }}>
+                                        <LabelInput
+                                            label="威胁类型"
+                                            placeholder="请输入威胁类型"
                                             allowClear
-                                            placeholder="请选择告警分类"
-                                            options={FILTER_OPTIONS.alertLevel.map(item => ({ label: item, value: item }))}
                                         />
                                     </Form.Item>
                                 </Col>
-                                <Col span={4}>
-                                    <Form.Item name="hitType" style={{ marginBottom: 0 }}>
-                                        <LabelSelect
-                                            label="命中类型"
-                                            allowClear
-                                            placeholder="请选择命中类型"
-                                            options={FILTER_OPTIONS.hitType.map(item => ({ label: item, value: item }))}
-                                        />
-                                    </Form.Item>
-                                </Col>
-                                <Col span={8}>
+                                <Col span={6}>
                                     <Form.Item style={{ marginBottom: 0 }}>
                                         <Space>
                                             <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>
@@ -2643,44 +2623,16 @@ const ExternalLogs: React.FC = () => {
                         <Table
                             columns={[
                                 {
-                                    title: '最近外联时间',
+                                    title: '告警时间',
                                     dataIndex: 'lastExternalTime',
                                     width: 180,
                                     sorter: (a: CloudHitLog, b: CloudHitLog) => dayjs(a.lastExternalTime).unix() - dayjs(b.lastExternalTime).unix(),
                                 },
                                 {
-                                    title: '风险级别',
-                                    dataIndex: 'threatLevel',
-                                    width: 120,
-                                    sorter: (a: CloudHitLog, b: CloudHitLog) => {
-                                        const levelOrder: { [key: string]: number } = { '高': 3, '中': 2, '低': 1 };
-                                        return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
-                                    },
-                                    render: (text: string) => {
-                                        const levelConfig = {
-                                            '高': { color: '#f5222d', label: '高' },
-                                            '中': { color: '#faad14', label: '中' },
-                                            '低': { color: '#52c41a', label: '低' },
-                                        };
-                                        const config = levelConfig[text as keyof typeof levelConfig] || levelConfig['高'];
-                                        return (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                <RiAedFill size={24} color={config.color} />
-                                                <span style={{ color: config.color }}>{config.label}</span>
-                                            </div>
-                                        );
-                                    },
-                                },
-                                {
-                                    title: '威胁类型',
-                                    dataIndex: 'targetType',
-                                    width: 200,
-                                },
-                                {
                                     title: '受控主机',
                                     dataIndex: 'controlledHost',
-                                    width: 280,
-                                    render: (ip: string) => (
+                                    width: 320,
+                                    render: (ip: string, record: CloudHitLog) => (
                                         <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
                                             <Button
                                                 type="link"
@@ -2695,83 +2647,49 @@ const ExternalLogs: React.FC = () => {
                                                 <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
                                                     {ip}
                                                 </Typography.Link>
-                                                <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
+                                                <Tag color="blue" bordered={false} style={{ whiteSpace: 'nowrap' }}>{record.assetGroup || '内部资产'}</Tag>
                                             </div>
                                         </div>
                                     ),
                                 },
                                 {
-                                    title: '外联目标',
-                                    dataIndex: 'externalTarget',
-                                    width: 250,
+                                    title: '外联域名/URL',
+                                    dataIndex: 'externalDomainOrUrl',
+                                    width: 280,
                                     ellipsis: true,
                                     render: (text: string) => (
-                                        <Typography.Link
-                                            copyable
-                                            style={{ width: 230 }}
-                                            ellipsis
-                                            onClick={() => navigate(`/external-target-analysis?target=${encodeURIComponent(text)}`)}
-                                        >
+                                        <Typography.Text copyable ellipsis style={{ width: 260 }}>
                                             {text}
-                                        </Typography.Link>
+                                        </Typography.Text>
                                     )
                                 },
                                 {
-                                    title: '归属地',
-                                    dataIndex: 'location',
+                                    title: '目的IP',
+                                    dataIndex: 'destinationIp',
                                     width: 160,
-                                    render: (text: string) => {
-                                        const country = text.split('|')[0].trim();
-                                        const FlagComponent = getFlagComponent(country);
-                                        return (
-                                            <Space>
-                                                {FlagComponent && <FlagComponent style={{ width: 16 }} />}
-                                                {text}
-                                            </Space>
-                                        );
-                                    }
                                 },
                                 {
-                                    title: '外联次数',
-                                    dataIndex: 'externalCount',
+                                    title: '外联端口',
+                                    dataIndex: 'externalPort',
                                     width: 100,
-                                    sorter: (a: CloudHitLog, b: CloudHitLog) => a.externalCount - b.externalCount,
                                 },
                                 {
-                                    title: '外联结果',
-                                    dataIndex: 'successCount',
-                                    width: 240,
-                                    render: (_: number, record: CloudHitLog) => (
-                                        <Space size={8}>
-                                            <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                                                成功 {record.successCount}次
-                                            </Tag>
-                                            <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                                                尝试 {record.attemptCount}次
-                                            </Tag>
-                                        </Space>
-                                    )
+                                    title: '威胁类型',
+                                    dataIndex: 'targetType',
+                                    width: 220,
+                                    render: (text: string) => renderThreatTypeTag(text),
                                 },
                                 {
-                                    title: '处理动作',
-                                    dataIndex: 'action',
+                                    title: '协议',
+                                    dataIndex: 'protocol',
                                     width: 100,
-                                    render: (text: string) => (
-                                        <Tag color={text === '阻断' ? 'red' : 'blue'} bordered={false}>{text}</Tag>
-                                    )
+                                    render: (text: string) => text,
                                 },
                                 {
-                                    title: '告警分类',
-                                    dataIndex: 'alertLevel',
+                                    title: '告警次数',
+                                    dataIndex: 'alertCount',
                                     width: 100,
-                                    render: (text: string) => (
-                                        <Tag color="geekblue" bordered={false}>{text}</Tag>
-                                    )
-                                },
-                                {
-                                    title: '命中类型',
-                                    dataIndex: 'hitType',
-                                    width: 120,
+                                    sorter: (a: CloudHitLog, b: CloudHitLog) => a.alertCount - b.alertCount,
                                 },
                                 {
                                     title: '操作',
@@ -2896,734 +2814,862 @@ const ExternalLogs: React.FC = () => {
                 onClose={() => setSelectedLog(null)}
                 open={!!selectedLog}
             >
-                {selectedLog?.intelHitSource !== '本地告警' && (
-                    <Card title="告警概览" style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px' } }}>
-                        <ExternalPathVisualization
-                            controlledHostInfo={{
-                                ip: selectedLog?.controlledHost || '',
-                                assetGroup: '核心业务组',
-                                ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
-                                lastExternalTime: selectedLog?.lastExternalTime,
-                                firstExternalTime: selectedLog?.lastExternalTime,
-                            }}
-                            threatInfo={{
-                                threatType: selectedLog?.targetType || '',
-                                alertLevel: selectedLog?.alertLevel,
-                                alertGrade: selectedLog?.threatLevel,
-                                hitType: selectedLog?.hitType,
-                            }}
-                            externalTargetInfo={{
-                                target: selectedLog?.externalTarget || '',
-                                ...(selectedLog?.intelHitSource !== '云端命中' && {
-                                    survivalStatus: '存活',
-                                    aptGroup: '摩诃草',
-                                }),
-                                location: selectedLog?.location,
-                                action: selectedLog?.action,
-                            }}
-                            tags={selectedLog?.tags}
-                        />
-                    </Card>
+                {selectedLog?.intelHitSource === '云端命中' && (
+                    <Space direction="vertical" style={{ width: '100%' }} size="large">
+                        <Card title="告警信息详情" styles={{ body: { padding: '24px 24px 18px' } }}>
+                            <div>
+                                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16, position: 'relative' }}>
+                                    <div
+                                        style={{
+                                            position: 'absolute',
+                                            left: 92,
+                                            right: 92,
+                                            top: '50%',
+                                            transform: 'translateY(-50%)',
+                                            borderTop: '2px dashed #d9e1ef',
+                                            pointerEvents: 'none',
+                                            zIndex: 0,
+                                        }}
+                                    />
+                                    <div style={{ width: 320, display: 'flex', justifyContent: 'center', marginLeft: -50 }}>
+                                        <div
+                                            style={{
+                                                width: 64,
+                                                height: 64,
+                                                borderRadius: '50%',
+                                                background: '#f0f2f5',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                position: 'relative',
+                                                zIndex: 1,
+                                            }}
+                                        >
+                                            <img src="/images/victim.png" alt="受控主机" style={{ width: 32, height: 32 }} />
+                                        </div>
+                                    </div>
+                                    <div style={{ flex: 1 }} />
+                                    <div style={{ width: 320, display: 'flex', justifyContent: 'center', marginRight: -50 }}>
+                                        <div
+                                            style={{
+                                                width: 64,
+                                                height: 64,
+                                                borderRadius: '50%',
+                                                background: '#f0f2f5',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                position: 'relative',
+                                                zIndex: 1,
+                                            }}
+                                        >
+                                            <img src="/images/attack.png" alt="目的IP" style={{ width: 32, height: 32 }} />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <div style={{ width: 320, marginLeft: 10 }}>
+                                        <Space direction="vertical" size={10}>
+                                            <div>
+                                                <Typography.Text type="secondary">受控主机：</Typography.Text>
+                                                <Typography.Text style={{ marginLeft: 8 }} copyable>
+                                                    {selectedLog?.controlledHost}
+                                                </Typography.Text>
+                                            </div>
+                                            <div>
+                                                <Typography.Text type="secondary">威胁等级：</Typography.Text>
+                                                {(() => {
+                                                    const cfg: Record<string, { color: string; label: string }> = {
+                                                        '高': { color: 'red', label: '高危' },
+                                                        '中': { color: 'orange', label: '中危' },
+                                                        '低': { color: 'green', label: '低危' },
+                                                    };
+                                                    const level = cfg[selectedLog?.threatLevel] || cfg['低'];
+                                                    return (
+                                                        <Tag color={level.color} bordered={false} style={{ marginLeft: 8 }}>
+                                                            {level.label}
+                                                        </Tag>
+                                                    );
+                                                })()}
+                                            </div>
+                                        </Space>
+                                    </div>
+                                    <div style={{ width: 320, marginLeft: 'auto', marginRight: '-120px', textAlign: 'left' }}>
+                                        <Space direction="vertical" size={10} style={{ width: '100%' }}>
+                                            <div>
+                                                <Typography.Text type="secondary">目的IP：</Typography.Text>
+                                                <Typography.Text style={{ marginLeft: 8 }} copyable>
+                                                    {selectedLog?.destinationIp || selectedLog?.externalTarget}
+                                                </Typography.Text>
+                                            </div>
+                                            <div>
+                                                <Typography.Text type="secondary">处理动作：</Typography.Text>
+                                                <Typography.Text style={{ marginLeft: 8 }}>
+                                                    {selectedLog?.action || '-'}
+                                                </Typography.Text>
+                                            </div>
+                                        </Space>
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+
+                        <Card title="汇总数据">
+                            <Table
+                                pagination={false}
+                                columns={[
+                                    { title: '告警时间', dataIndex: 'alertTime', key: 'alertTime' },
+                                    { title: '受控主机', dataIndex: 'controlledHost', key: 'controlledHost' },
+                                    { title: '外联域名/URL', dataIndex: 'externalDomainOrUrl', key: 'externalDomainOrUrl' },
+                                    { title: '目的IP', dataIndex: 'destinationIp', key: 'destinationIp' },
+                                    { title: '威胁类型', dataIndex: 'threatType', key: 'threatType' },
+                                ]}
+                                dataSource={[
+                                    {
+                                        key: selectedLog?.key || '1',
+                                        alertTime: selectedLog?.lastExternalTime || '-',
+                                        controlledHost: selectedLog?.controlledHost || '-',
+                                        destinationIp: selectedLog?.destinationIp || selectedLog?.externalTarget || '-',
+                                        externalDomainOrUrl: selectedLog?.externalDomainOrUrl || selectedLog?.externalTarget || '-',
+                                        threatType: selectedLog?.targetType || '-',
+                                    },
+                                ]}
+                            />
+                        </Card>
+                    </Space>
                 )}
-                <Tabs
-                    tabBarStyle={selectedLog?.intelHitSource === '本地告警' ? { display: 'none' } : undefined}
-                    items={[
-                        ...(selectedLog?.intelHitSource === '智能聚合' ? [{
-                            key: 'evidenceChain',
-                            label: '关联分析',
-                            children: (
-                                <div style={{ height: '600px', width: '100%' }}>
-                                    <style>
-                                        {`
+                {selectedLog?.intelHitSource !== '云端命中' && (
+                    <>
+                        {selectedLog?.intelHitSource !== '本地告警' && (
+                            <Card title="告警概览" style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px' } }}>
+                                <ExternalPathVisualization
+                                    controlledHostInfo={{
+                                        ip: selectedLog?.controlledHost || '',
+                                        assetGroup: '核心业务组',
+                                        ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
+                                        lastExternalTime: selectedLog?.lastExternalTime,
+                                        firstExternalTime: selectedLog?.lastExternalTime,
+                                    }}
+                                    threatInfo={{
+                                        threatType: selectedLog?.targetType || '',
+                                        alertLevel: selectedLog?.alertLevel,
+                                        alertGrade: selectedLog?.threatLevel,
+                                        hitType: selectedLog?.hitType,
+                                    }}
+                                    externalTargetInfo={{
+                                        target: selectedLog?.externalTarget || '',
+                                        ...(selectedLog?.intelHitSource !== '云端命中' && {
+                                            survivalStatus: '存活',
+                                            aptGroup: '摩诃草',
+                                        }),
+                                        location: selectedLog?.location,
+                                        action: selectedLog?.action,
+                                    }}
+                                    tags={selectedLog?.tags}
+                                />
+                            </Card>
+                        )}
+                        <Tabs
+                            tabBarStyle={selectedLog?.intelHitSource === '本地告警' ? { display: 'none' } : undefined}
+                            items={[
+                                ...(selectedLog?.intelHitSource === '智能聚合' ? [{
+                                    key: 'evidenceChain',
+                                    label: '关联分析',
+                                    children: (
+                                        <div style={{ height: '600px', width: '100%' }}>
+                                            <style>
+                                                {`
                                             .react-flow__attribution {
                                                 display: none !important;
                                             }
                                         `}
-                                    </style>
-                                    <ReactFlow
-                                        nodes={getFlowData().nodes}
-                                        edges={getFlowData().edges}
-                                        nodeTypes={nodeTypes}
-                                        fitView
-                                        minZoom={0.5}
-                                        maxZoom={1.5}
-                                        nodesDraggable={false}
-                                        nodesConnectable={false}
-                                    >
-                                        <Background />
-                                        <Controls showZoom={true} showFitView={true} showInteractive={false}>
-                                            <ControlButton onClick={() => setFullscreenModal({ open: true })}>
-                                                <FullscreenOutlined />
-                                            </ControlButton>
-                                        </Controls>
-                                    </ReactFlow>
-                                </div>
-                            ),
-                        }] : []),
-                        {
-                            key: 'logDetail',
-                            label: '日志详情',
-                            children: (
-                                <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                                    {selectedLog?.intelHitSource === '本地告警' && (
-                                        <Card title="告警详情" styles={{ body: { padding: '24px 6px' } }}>
-                                        <ExternalPathVisualization
-                                            controlledHostInfo={{
-                                                ip: selectedLog?.controlledHost || '',
-                                                assetGroup: '核心业务组',
-                                                ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
-                                                lastExternalTime: selectedLog?.lastExternalTime,
-                                                firstExternalTime: selectedLog?.lastExternalTime,
-                                            }}
-                                            threatInfo={{
-                                                threatType: selectedLog?.targetType || '',
-                                                alertLevel: selectedLog?.alertLevel,
-                                                alertGrade: selectedLog?.threatLevel,
-                                                hitType: selectedLog?.hitType,
-                                            }}
-                                            externalTargetInfo={{
-                                                target: selectedLog?.externalTarget || '',
-                                                ...(selectedLog?.intelHitSource !== '云端命中' && {
-                                                    survivalStatus: '存活',
-                                                    aptGroup: '摩诃草',
-                                                }),
-                                                location: selectedLog?.location,
-                                                action: selectedLog?.action,
-                                            }}
-                                            tags={selectedLog?.tags}
-                                            variant="localAlert"
-                                        />
-                                        </Card>
-                                    )}
-                                    {selectedLog?.intelHitSource !== '本地告警' && (
-                                    <Table
-                                    columns={[
-                                        {
-                                            title: '告警时间',
-                                            dataIndex: 'alertTime',
-                                            key: 'alertTime',
-                                            width: 180,
-                                            sorter: (a: any, b: any) => dayjs(a.alertTime).unix() - dayjs(b.alertTime).unix(),
-                                        },
-                                        {
-                                            title: '威胁等级',
-                                            dataIndex: 'threatLevel',
-                                            key: 'threatLevel',
-                                            width: 120,
-                                            sorter: (a: any, b: any) => {
-                                                const levelOrder: Record<string, number> = { '高': 3, '中': 2, '低': 1 };
-                                                return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
-                                            },
-                                            render: (text: string) => {
-                                                const levelConfig: Record<string, { color: string; label: string }> = {
-                                                    '高': { color: 'red', label: '高危' },
-                                                    '中': { color: 'orange', label: '中危' },
-                                                    '低': { color: 'green', label: '低危' },
-                                                };
-                                                const config = levelConfig[text] || levelConfig['低'];
-                                                return (
-                                                    <Tag color={config.color} bordered={false}>{config.label}</Tag>
-                                                );
-                                            },
-                                        },
-                                        {
-                                            title: '威胁类型',
-                                            dataIndex: 'threatType',
-                                            key: 'threatType',
-                                            width: 200,
-                                            render: (text: string) => renderThreatTypeTag(text),
-                                        },
-                                        {
-                                            title: '源端口',
-                                            dataIndex: 'sourcePort',
-                                            key: 'sourcePort',
-                                            width: 100,
-                                        },
-                                        {
-                                            title: '目的端口',
-                                            dataIndex: 'destPort',
-                                            key: 'destPort',
-                                            width: 100,
-                                        },
-                                        {
-                                            title: '域名/URL',
-                                            dataIndex: 'domainOrUrl',
-                                            key: 'domainOrUrl',
-                                            width: 260,
-                                            ellipsis: true,
-                                        },
-                                        {
-                                            title: '下一跳DNS',
-                                            dataIndex: 'nextHopDns',
-                                            key: 'nextHopDns',
-                                            width: 160,
-                                            ellipsis: true,
-                                        },
-                                        {
-                                            title: '目的IP',
-                                            dataIndex: 'destIp',
-                                            key: 'destIp',
-                                            width: 140,
-                                        },
-                                        {
-                                            title: '处理动作',
-                                            dataIndex: 'action',
-                                            key: 'action',
-                                            width: 100,
-                                        },
-                                        {
-                                            title: '外联结果',
-                                            dataIndex: 'externalResult',
-                                            key: 'externalResult',
-                                            width: 110,
-                                            filters: [
-                                                { text: '失陷', value: 'success' },
-                                                { text: '尝试', value: 'attempt' },
-                                                { text: '未知', value: 'unknown' },
-                                            ],
-                                            onFilter: (value: any, record: any) => {
-                                                if (value === 'success') return record.successCount > 0;
-                                                if (value === 'attempt') return record.successCount === 0 && record.attemptCount > 0;
-                                                if (value === 'unknown') return record.successCount === 0 && record.attemptCount === 0;
-                                                return true;
-                                            },
-                                            render: (_: any, record: any) => {
-                                                if (record.successCount > 0) {
-                                                    return (
-                                                        <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                                                            失陷
-                                                        </Tag>
-                                                    );
-                                                } else if (record.attemptCount > 0) {
-                                                    return (
-                                                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                                                            尝试
-                                                        </Tag>
-                                                    );
-                                                } else {
-                                                    return (
-                                                        <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
-                                                            未知
-                                                        </Tag>
-                                                    );
-                                                }
-                                            },
-                                        },
-                                        {
-                                            title: '命中厂商',
-                                            dataIndex: 'hitVendors',
-                                            key: 'hitVendors',
-                                            width: 180,
-                                            render: (vendors: string[], record: any) => {
-                                                if (!vendors || vendors.length === 0) {
-                                                    return '-';
-                                                }
+                                            </style>
+                                            <ReactFlow
+                                                nodes={getFlowData().nodes}
+                                                edges={getFlowData().edges}
+                                                nodeTypes={nodeTypes}
+                                                fitView
+                                                minZoom={0.5}
+                                                maxZoom={1.5}
+                                                nodesDraggable={false}
+                                                nodesConnectable={false}
+                                            >
+                                                <Background />
+                                                <Controls showZoom={true} showFitView={true} showInteractive={false}>
+                                                    <ControlButton onClick={() => setFullscreenModal({ open: true })}>
+                                                        <FullscreenOutlined />
+                                                    </ControlButton>
+                                                </Controls>
+                                            </ReactFlow>
+                                        </div>
+                                    ),
+                                }] : []),
+                                {
+                                    key: 'logDetail',
+                                    label: '日志详情',
+                                    children: (
+                                        <Space direction="vertical" style={{ width: '100%' }} size="middle">
+                                            {selectedLog?.intelHitSource === '本地告警' && (
+                                                <Card title="告警详情" styles={{ body: { padding: '24px 6px' } }}>
+                                                    <ExternalPathVisualization
+                                                        controlledHostInfo={{
+                                                            ip: selectedLog?.controlledHost || '',
+                                                            assetGroup: '核心业务组',
+                                                            ...(selectedLog?.intelHitSource !== '云端命中' && { dataExfiltration: '32MB' }),
+                                                            lastExternalTime: selectedLog?.lastExternalTime,
+                                                            firstExternalTime: selectedLog?.lastExternalTime,
+                                                        }}
+                                                        threatInfo={{
+                                                            threatType: selectedLog?.targetType || '',
+                                                            alertLevel: selectedLog?.alertLevel,
+                                                            alertGrade: selectedLog?.threatLevel,
+                                                            hitType: selectedLog?.hitType,
+                                                        }}
+                                                        externalTargetInfo={{
+                                                            target: selectedLog?.externalTarget || '',
+                                                            ...(selectedLog?.intelHitSource !== '云端命中' && {
+                                                                survivalStatus: '存活',
+                                                                aptGroup: '摩诃草',
+                                                            }),
+                                                            location: selectedLog?.location,
+                                                            action: selectedLog?.action,
+                                                        }}
+                                                        tags={selectedLog?.tags}
+                                                        variant="localAlert"
+                                                    />
+                                                </Card>
+                                            )}
+                                            {selectedLog?.intelHitSource !== '本地告警' && (
+                                                <Table
+                                                    columns={[
+                                                        {
+                                                            title: '告警时间',
+                                                            dataIndex: 'alertTime',
+                                                            key: 'alertTime',
+                                                            width: 180,
+                                                            sorter: (a: any, b: any) => dayjs(a.alertTime).unix() - dayjs(b.alertTime).unix(),
+                                                        },
+                                                        {
+                                                            title: '威胁等级',
+                                                            dataIndex: 'threatLevel',
+                                                            key: 'threatLevel',
+                                                            width: 120,
+                                                            sorter: (a: any, b: any) => {
+                                                                const levelOrder: Record<string, number> = { '高': 3, '中': 2, '低': 1 };
+                                                                return (levelOrder[a.threatLevel] || 0) - (levelOrder[b.threatLevel] || 0);
+                                                            },
+                                                            render: (text: string) => {
+                                                                const levelConfig: Record<string, { color: string; label: string }> = {
+                                                                    '高': { color: 'red', label: '高危' },
+                                                                    '中': { color: 'orange', label: '中危' },
+                                                                    '低': { color: 'green', label: '低危' },
+                                                                };
+                                                                const config = levelConfig[text] || levelConfig['低'];
+                                                                return (
+                                                                    <Tag color={config.color} bordered={false}>{config.label}</Tag>
+                                                                );
+                                                            },
+                                                        },
+                                                        {
+                                                            title: '威胁类型',
+                                                            dataIndex: 'threatType',
+                                                            key: 'threatType',
+                                                            width: 200,
+                                                            render: (text: string) => renderThreatTypeTag(text),
+                                                        },
+                                                        {
+                                                            title: '源端口',
+                                                            dataIndex: 'sourcePort',
+                                                            key: 'sourcePort',
+                                                            width: 100,
+                                                        },
+                                                        {
+                                                            title: '目的端口',
+                                                            dataIndex: 'destPort',
+                                                            key: 'destPort',
+                                                            width: 100,
+                                                        },
+                                                        {
+                                                            title: '域名/URL',
+                                                            dataIndex: 'domainOrUrl',
+                                                            key: 'domainOrUrl',
+                                                            width: 260,
+                                                            ellipsis: true,
+                                                        },
+                                                        {
+                                                            title: '下一跳DNS',
+                                                            dataIndex: 'nextHopDns',
+                                                            key: 'nextHopDns',
+                                                            width: 160,
+                                                            ellipsis: true,
+                                                        },
+                                                        {
+                                                            title: '目的IP',
+                                                            dataIndex: 'destIp',
+                                                            key: 'destIp',
+                                                            width: 140,
+                                                        },
+                                                        {
+                                                            title: '处理动作',
+                                                            dataIndex: 'action',
+                                                            key: 'action',
+                                                            width: 100,
+                                                        },
+                                                        {
+                                                            title: '外联结果',
+                                                            dataIndex: 'externalResult',
+                                                            key: 'externalResult',
+                                                            width: 110,
+                                                            filters: [
+                                                                { text: '失陷', value: 'success' },
+                                                                { text: '尝试', value: 'attempt' },
+                                                                { text: '未知', value: 'unknown' },
+                                                            ],
+                                                            onFilter: (value: any, record: any) => {
+                                                                if (value === 'success') return record.successCount > 0;
+                                                                if (value === 'attempt') return record.successCount === 0 && record.attemptCount > 0;
+                                                                if (value === 'unknown') return record.successCount === 0 && record.attemptCount === 0;
+                                                                return true;
+                                                            },
+                                                            render: (_: any, record: any) => {
+                                                                if (record.successCount > 0) {
+                                                                    return (
+                                                                        <Tag color="magenta" bordered={false} icon={<RiFocus2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                                            失陷
+                                                                        </Tag>
+                                                                    );
+                                                                } else if (record.attemptCount > 0) {
+                                                                    return (
+                                                                        <Tag color="cyan" bordered={false} icon={<RiProhibited2Line size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                                            尝试
+                                                                        </Tag>
+                                                                    );
+                                                                } else {
+                                                                    return (
+                                                                        <Tag color="default" bordered={false} icon={<RiQuestionLine size={14} style={{ verticalAlign: 'middle', marginRight: 4, marginTop: -1 }} />}>
+                                                                            未知
+                                                                        </Tag>
+                                                                    );
+                                                                }
+                                                            },
+                                                        },
+                                                        {
+                                                            title: '命中厂商',
+                                                            dataIndex: 'hitVendors',
+                                                            key: 'hitVendors',
+                                                            width: 180,
+                                                            render: (vendors: string[], record: any) => {
+                                                                if (!vendors || vendors.length === 0) {
+                                                                    return '-';
+                                                                }
 
-                                                const isExpanded = expandedDetailHitVendors.has(record.key);
-                                                const firstVendor = vendors[0];
-                                                const remainingCount = vendors.length - 1;
+                                                                const isExpanded = expandedDetailHitVendors.has(record.key);
+                                                                const firstVendor = vendors[0];
+                                                                const remainingCount = vendors.length - 1;
 
-                                                // 渲染单个厂商 Tag
-                                                const renderVendorTag = (vendor: string, isFirst: boolean, key?: number) => (
-                                                    <Tag bordered={false} style={{ margin: 0, backgroundColor: '#f5f5f5' }} key={key}>
-                                                        {isFirst && (
-                                                            <>
-                                                                <svg width="0" height="0" style={{ position: 'absolute' }}>
-                                                                    <defs>
-                                                                        <linearGradient id="fireGradientDetail" x1="0%" y1="100%" x2="0%" y2="0%">
-                                                                            <stop offset="0%" stopColor="#FF4500" />
-                                                                            <stop offset="50%" stopColor="#FF6347" />
-                                                                            <stop offset="100%" stopColor="#FFD700" />
-                                                                        </linearGradient>
-                                                                    </defs>
-                                                                </svg>
-                                                            </>
-                                                        )}
-                                                        <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
-                                                    </Tag>
-                                                );
-
-                                                if (vendors.length === 1) {
-                                                    return renderVendorTag(firstVendor, true);
-                                                }
-
-                                                if (!isExpanded) {
-                                                    // 收起状态：显示第一个 + "+N"
-                                                    return (
-                                                        <Space size={4}>
-                                                            {renderVendorTag(firstVendor, true)}
-                                                            <Tag
-                                                                bordered={false}
-                                                                style={{
-                                                                    margin: 0,
-                                                                    cursor: 'pointer',
-                                                                    borderRadius: '50%',
-                                                                    width: '24px',
-                                                                    height: '24px',
-                                                                    display: 'inline-flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    padding: 0,
-                                                                    backgroundColor: '#f5f5f5',
-                                                                }}
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    setExpandedDetailHitVendors(prev => {
-                                                                        const newSet = new Set(prev);
-                                                                        newSet.add(record.key);
-                                                                        return newSet;
-                                                                    });
-                                                                }}
-                                                            >
-                                                                +{remainingCount}
-                                                            </Tag>
-                                                        </Space>
-                                                    );
-                                                }
-
-                                                // 展开状态：显示全部 + "-"
-                                                return (
-                                                    <Space size={4} wrap>
-                                                        {vendors.map((vendor, index) => renderVendorTag(vendor, index === 0, index))}
-                                                        <Tag
-                                                            bordered={false}
-                                                            style={{
-                                                                margin: 0,
-                                                                cursor: 'pointer',
-                                                                borderRadius: '50%',
-                                                                width: '24px',
-                                                                height: '24px',
-                                                                display: 'inline-flex',
-                                                                alignItems: 'center',
-                                                                justifyContent: 'center',
-                                                                padding: 0,
-                                                                backgroundColor: '#f5f5f5',
-                                                            }}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                setExpandedDetailHitVendors(prev => {
-                                                                    const newSet = new Set(prev);
-                                                                    newSet.delete(record.key);
-                                                                    return newSet;
-                                                                });
-                                                            }}
-                                                        >
-                                                            -
-                                                        </Tag>
-                                                    </Space>
-                                                );
-                                            },
-                                        },
-                                        ...(selectedPermissions.includes('pacp_retention') ? [{
-                                            title: '操作',
-                                            key: 'operation',
-                                            width: 120,
-                                            fixed: 'right' as const,
-                                            render: () => (
-                                                <Button type="link">
-                                                    下载PCAP
-                                                </Button>
-                                            ),
-                                        }] : []),
-                                    ]}
-                                    dataSource={logDetailData}
-                                    scroll={{ x: 1400 }}
-                                    expandable={{
-                                        expandedRowRender: (record) => (
-                                            <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                                {selectedLog?.intelHitSource !== '云端命中' && (
-                                                    <Card title="外联地址">
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                            <Tag
-                                                                color={getProtocolColor(record.protocol || '')}
-                                                                bordered={false}
-                                                            >
-                                                                {record.protocol?.toUpperCase() || 'UNKNOWN'}
-                                                            </Tag>
-                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
-                                                                <Tag color="green" bordered={false}>
-                                                                    GET
-                                                                </Tag>
-                                                            )}
-                                                            <Typography.Text copyable>
-                                                                {selectedLog?.requestInfo?.url || selectedLog?.externalTarget || ''}
-                                                            </Typography.Text>
-                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
-                                                                <Tag color="gold" bordered={false}>
-                                                                    200
-                                                                </Tag>
-                                                            )}
-                                                        </div>
-                                                    </Card>
-                                                )}
-
-                                                {selectedLog?.intelHitSource !== '云端命中' && record.protocol === 'dns' && (
-                                                    <Card title="DNS响应">
-                                                        <Tabs
-                                                            items={[
-                                                                {
-                                                                    key: 'header',
-                                                                    label: '报文头',
-                                                                    children: (
-                                                                        <Descriptions bordered column={2} size="small">
-                                                                            <Descriptions.Item label="报文标识">12345678</Descriptions.Item>
-                                                                            <Descriptions.Item label="响应标志">响应</Descriptions.Item>
-                                                                            <Descriptions.Item label="操作码">QUERY</Descriptions.Item>
-                                                                            <Descriptions.Item label="权威应答">是</Descriptions.Item>
-                                                                            <Descriptions.Item label="截断标志">否</Descriptions.Item>
-                                                                            <Descriptions.Item label="期望递归">是</Descriptions.Item>
-                                                                        </Descriptions>
-                                                                    ),
-                                                                },
-                                                                {
-                                                                    key: 'answers',
-                                                                    label: '应答记录',
-                                                                    children: (
-                                                                        <Table
-                                                                            dataSource={[
-                                                                                { key: 1, name: 'example.com', type: 'A', ttl: 300, data: '192.168.1.1' },
-                                                                                { key: 2, name: 'example.com', type: 'AAAA', ttl: 300, data: '2001:db8::1' }
-                                                                            ]}
-                                                                            columns={[
-                                                                                { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                                { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                                { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                                { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                            ]}
-                                                                            pagination={false}
-                                                                            size="small"
-                                                                        />
-                                                                    ),
-                                                                },
-                                                            ]}
-                                                        />
-                                                    </Card>
-                                                )}
-
-                                                {selectedLog?.intelHitSource !== '云端命中' && record.protocol === 'tls' && (
-                                                    <Card title="SNI扩展信息">
-                                                        <Descriptions bordered column={1} size="small">
-                                                            <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
-                                                            <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
-                                                            <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
-                                                            <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
-                                                        </Descriptions>
-                                                    </Card>
-                                                )}
-
-                                                {selectedLog?.intelHitSource !== '云端命中' && ['http', 'https'].includes(record.protocol || '') && (
-                                                    <>
-                                                        <Card title="请求信息">
-                                                            <Tabs
-                                                                items={[
-                                                                    {
-                                                                        key: 'headers',
-                                                                        label: '请求头',
-                                                                        children: (
-                                                                            <Table
-                                                                                columns={[
-                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
-                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
-                                                                                ]}
-                                                                                dataSource={[
-                                                                                    { key: 1, name: 'User-Agent', value: 'Mozilla/5.0' },
-                                                                                    { key: 2, name: 'Accept', value: 'application/json' },
-                                                                                    { key: 3, name: 'Content-Type', value: 'application/json' },
-                                                                                ]}
-                                                                                pagination={false}
-                                                                                size="small"
-                                                                            />
-                                                                        ),
-                                                                    },
-                                                                    {
-                                                                        key: 'body',
-                                                                        label: '请求体',
-                                                                        children: (
-                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                                {JSON.stringify({ action: 'getData', params: { id: 123 } }, null, 2)}
-                                                                            </pre>
-                                                                        ),
-                                                                    },
-                                                                ]}
-                                                            />
-                                                        </Card>
-
-                                                        <Card title="响应信息">
-                                                            <Tabs
-                                                                items={[
-                                                                    {
-                                                                        key: 'headers',
-                                                                        label: '响应头',
-                                                                        children: (
-                                                                            <Table
-                                                                                columns={[
-                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
-                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
-                                                                                ]}
-                                                                                dataSource={[
-                                                                                    { key: 1, name: 'Content-Type', value: 'application/json' },
-                                                                                    { key: 2, name: 'Server', value: 'nginx/1.20.1' },
-                                                                                ]}
-                                                                                pagination={false}
-                                                                                size="small"
-                                                                            />
-                                                                        ),
-                                                                    },
-                                                                    {
-                                                                        key: 'body',
-                                                                        label: '响应体',
-                                                                        children: (
-                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                                {JSON.stringify({ status: 200, message: 'Success', data: {} }, null, 2)}
-                                                                            </pre>
-                                                                        ),
-                                                                    },
-                                                                ]}
-                                                            />
-                                                        </Card>
-                                                    </>
-                                                )}
-                                            </Space>
-                                        ),
-                                    }}
-                                    pagination={{
-                                        total: 20,
-                                        pageSize: 10,
-                                        showSizeChanger: true,
-                                        showQuickJumper: true,
-                                        showTotal: (total) => `共 ${total} 条记录`,
-                                    }}
-                                />
-                                    )}
-                                {selectedLog?.intelHitSource === '本地告警' && logDetailData[0] && (
-                                    <Card title="日志详情">
-                                        {(() => {
-                                            const record = logDetailData[0];
-                                            if (!record) return <Empty description="暂无数据" />;
-                                            return (
-                                                <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                                    <Card title="外联地址">
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                                                                <Tag
-                                                                    color={getProtocolColor(record.protocol || '')}
-                                                                    bordered={false}
-                                                                >
-                                                                    {record.protocol?.toUpperCase() || 'UNKNOWN'}
-                                                                </Tag>
-                                                                {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
-                                                                    <Tag color="green" bordered={false}>
-                                                                        GET
+                                                                // 渲染单个厂商 Tag
+                                                                const renderVendorTag = (vendor: string, isFirst: boolean, key?: number) => (
+                                                                    <Tag bordered={false} style={{ margin: 0, backgroundColor: '#f5f5f5' }} key={key}>
+                                                                        {isFirst && (
+                                                                            <>
+                                                                                <svg width="0" height="0" style={{ position: 'absolute' }}>
+                                                                                    <defs>
+                                                                                        <linearGradient id="fireGradientDetail" x1="0%" y1="100%" x2="0%" y2="0%">
+                                                                                            <stop offset="0%" stopColor="#FF4500" />
+                                                                                            <stop offset="50%" stopColor="#FF6347" />
+                                                                                            <stop offset="100%" stopColor="#FFD700" />
+                                                                                        </linearGradient>
+                                                                                    </defs>
+                                                                                </svg>
+                                                                            </>
+                                                                        )}
+                                                                        <span style={{ verticalAlign: 'middle' }}>{vendor}</span>
                                                                     </Tag>
-                                                                )}
-                                                                <Typography.Text copyable>
-                                                                    {selectedLog?.requestInfo?.url || selectedLog?.externalTarget || ''}
-                                                                </Typography.Text>
-                                                                {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
-                                                                    <Tag color="gold" bordered={false}>
-                                                                        200
-                                                                    </Tag>
-                                                                )}
-                                                            </div>
-                                                            {selectedPermissions.includes('pacp_retention') && (
-                                                                <Button type="link" style={{ paddingInline: 0, flexShrink: 0 }}>
-                                                                    下载PACP
+                                                                );
+
+                                                                if (vendors.length === 1) {
+                                                                    return renderVendorTag(firstVendor, true);
+                                                                }
+
+                                                                if (!isExpanded) {
+                                                                    // 收起状态：显示第一个 + "+N"
+                                                                    return (
+                                                                        <Space size={4}>
+                                                                            {renderVendorTag(firstVendor, true)}
+                                                                            <Tag
+                                                                                bordered={false}
+                                                                                style={{
+                                                                                    margin: 0,
+                                                                                    cursor: 'pointer',
+                                                                                    borderRadius: '50%',
+                                                                                    width: '24px',
+                                                                                    height: '24px',
+                                                                                    display: 'inline-flex',
+                                                                                    alignItems: 'center',
+                                                                                    justifyContent: 'center',
+                                                                                    padding: 0,
+                                                                                    backgroundColor: '#f5f5f5',
+                                                                                }}
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    setExpandedDetailHitVendors(prev => {
+                                                                                        const newSet = new Set(prev);
+                                                                                        newSet.add(record.key);
+                                                                                        return newSet;
+                                                                                    });
+                                                                                }}
+                                                                            >
+                                                                                +{remainingCount}
+                                                                            </Tag>
+                                                                        </Space>
+                                                                    );
+                                                                }
+
+                                                                // 展开状态：显示全部 + "-"
+                                                                return (
+                                                                    <Space size={4} wrap>
+                                                                        {vendors.map((vendor, index) => renderVendorTag(vendor, index === 0, index))}
+                                                                        <Tag
+                                                                            bordered={false}
+                                                                            style={{
+                                                                                margin: 0,
+                                                                                cursor: 'pointer',
+                                                                                borderRadius: '50%',
+                                                                                width: '24px',
+                                                                                height: '24px',
+                                                                                display: 'inline-flex',
+                                                                                alignItems: 'center',
+                                                                                justifyContent: 'center',
+                                                                                padding: 0,
+                                                                                backgroundColor: '#f5f5f5',
+                                                                            }}
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                setExpandedDetailHitVendors(prev => {
+                                                                                    const newSet = new Set(prev);
+                                                                                    newSet.delete(record.key);
+                                                                                    return newSet;
+                                                                                });
+                                                                            }}
+                                                                        >
+                                                                            -
+                                                                        </Tag>
+                                                                    </Space>
+                                                                );
+                                                            },
+                                                        },
+                                                        ...(selectedPermissions.includes('pacp_retention') ? [{
+                                                            title: '操作',
+                                                            key: 'operation',
+                                                            width: 120,
+                                                            fixed: 'right' as const,
+                                                            render: () => (
+                                                                <Button type="link">
+                                                                    下载PCAP
                                                                 </Button>
-                                                            )}
+                                                            ),
+                                                        }] : []),
+                                                    ]}
+                                                    dataSource={logDetailData}
+                                                    scroll={{ x: 1400 }}
+                                                    expandable={{
+                                                        expandedRowRender: (record) => (
+                                                            <Space direction="vertical" style={{ width: '100%' }} size="large">
+                                                                {selectedLog?.intelHitSource !== '云端命中' && (
+                                                                    <Card title="外联地址">
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                                            <Tag
+                                                                                color={getProtocolColor(record.protocol || '')}
+                                                                                bordered={false}
+                                                                            >
+                                                                                {record.protocol?.toUpperCase() || 'UNKNOWN'}
+                                                                            </Tag>
+                                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
+                                                                                <Tag color="green" bordered={false}>
+                                                                                    GET
+                                                                                </Tag>
+                                                                            )}
+                                                                            <Typography.Text copyable>
+                                                                                {selectedLog?.requestInfo?.url || selectedLog?.externalTarget || ''}
+                                                                            </Typography.Text>
+                                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
+                                                                                <Tag color="gold" bordered={false}>
+                                                                                    200
+                                                                                </Tag>
+                                                                            )}
+                                                                        </div>
+                                                                    </Card>
+                                                                )}
+
+                                                                {selectedLog?.intelHitSource !== '云端命中' && record.protocol === 'dns' && (
+                                                                    <Card title="DNS响应">
+                                                                        <Tabs
+                                                                            items={[
+                                                                                {
+                                                                                    key: 'header',
+                                                                                    label: '报文头',
+                                                                                    children: (
+                                                                                        <Descriptions bordered column={2} size="small">
+                                                                                            <Descriptions.Item label="报文标识">12345678</Descriptions.Item>
+                                                                                            <Descriptions.Item label="响应标志">响应</Descriptions.Item>
+                                                                                            <Descriptions.Item label="操作码">QUERY</Descriptions.Item>
+                                                                                            <Descriptions.Item label="权威应答">是</Descriptions.Item>
+                                                                                            <Descriptions.Item label="截断标志">否</Descriptions.Item>
+                                                                                            <Descriptions.Item label="期望递归">是</Descriptions.Item>
+                                                                                        </Descriptions>
+                                                                                    ),
+                                                                                },
+                                                                                {
+                                                                                    key: 'answers',
+                                                                                    label: '应答记录',
+                                                                                    children: (
+                                                                                        <Table
+                                                                                            dataSource={[
+                                                                                                { key: 1, name: 'example.com', type: 'A', ttl: 300, data: '192.168.1.1' },
+                                                                                                { key: 2, name: 'example.com', type: 'AAAA', ttl: 300, data: '2001:db8::1' }
+                                                                                            ]}
+                                                                                            columns={[
+                                                                                                { title: '域名', dataIndex: 'name', key: 'name' },
+                                                                                                { title: '记录类型', dataIndex: 'type', key: 'type' },
+                                                                                                { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
+                                                                                                { title: '记录值', dataIndex: 'data', key: 'data' },
+                                                                                            ]}
+                                                                                            pagination={false}
+                                                                                            size="small"
+                                                                                        />
+                                                                                    ),
+                                                                                },
+                                                                            ]}
+                                                                        />
+                                                                    </Card>
+                                                                )}
+
+                                                                {selectedLog?.intelHitSource !== '云端命中' && record.protocol === 'tls' && (
+                                                                    <Card title="SNI扩展信息">
+                                                                        <Descriptions bordered column={1} size="small">
+                                                                            <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
+                                                                            <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
+                                                                            <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
+                                                                            <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
+                                                                        </Descriptions>
+                                                                    </Card>
+                                                                )}
+
+                                                                {selectedLog?.intelHitSource !== '云端命中' && ['http', 'https'].includes(record.protocol || '') && (
+                                                                    <>
+                                                                        <Card title="请求信息">
+                                                                            <Tabs
+                                                                                items={[
+                                                                                    {
+                                                                                        key: 'headers',
+                                                                                        label: '请求头',
+                                                                                        children: (
+                                                                                            <Table
+                                                                                                columns={[
+                                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
+                                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
+                                                                                                ]}
+                                                                                                dataSource={[
+                                                                                                    { key: 1, name: 'User-Agent', value: 'Mozilla/5.0' },
+                                                                                                    { key: 2, name: 'Accept', value: 'application/json' },
+                                                                                                    { key: 3, name: 'Content-Type', value: 'application/json' },
+                                                                                                ]}
+                                                                                                pagination={false}
+                                                                                                size="small"
+                                                                                            />
+                                                                                        ),
+                                                                                    },
+                                                                                    {
+                                                                                        key: 'body',
+                                                                                        label: '请求体',
+                                                                                        children: (
+                                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                                                {JSON.stringify({ action: 'getData', params: { id: 123 } }, null, 2)}
+                                                                                            </pre>
+                                                                                        ),
+                                                                                    },
+                                                                                ]}
+                                                                            />
+                                                                        </Card>
+
+                                                                        <Card title="响应信息">
+                                                                            <Tabs
+                                                                                items={[
+                                                                                    {
+                                                                                        key: 'headers',
+                                                                                        label: '响应头',
+                                                                                        children: (
+                                                                                            <Table
+                                                                                                columns={[
+                                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
+                                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
+                                                                                                ]}
+                                                                                                dataSource={[
+                                                                                                    { key: 1, name: 'Content-Type', value: 'application/json' },
+                                                                                                    { key: 2, name: 'Server', value: 'nginx/1.20.1' },
+                                                                                                ]}
+                                                                                                pagination={false}
+                                                                                                size="small"
+                                                                                            />
+                                                                                        ),
+                                                                                    },
+                                                                                    {
+                                                                                        key: 'body',
+                                                                                        label: '响应体',
+                                                                                        children: (
+                                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                                                {JSON.stringify({ status: 200, message: 'Success', data: {} }, null, 2)}
+                                                                                            </pre>
+                                                                                        ),
+                                                                                    },
+                                                                                ]}
+                                                                            />
+                                                                        </Card>
+                                                                    </>
+                                                                )}
+                                                            </Space>
+                                                        ),
+                                                    }}
+                                                    pagination={{
+                                                        total: 20,
+                                                        pageSize: 10,
+                                                        showSizeChanger: true,
+                                                        showQuickJumper: true,
+                                                        showTotal: (total) => `共 ${total} 条记录`,
+                                                    }}
+                                                />
+                                            )}
+                                            {selectedLog?.intelHitSource === '本地告警' && logDetailData[0] && (
+                                                <Card title="日志详情">
+                                                    {(() => {
+                                                        const record = logDetailData[0];
+                                                        if (!record) return <Empty description="暂无数据" />;
+                                                        return (
+                                                            <Space direction="vertical" style={{ width: '100%' }} size="large">
+                                                                <Card title="外联地址">
+                                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                                                            <Tag
+                                                                                color={getProtocolColor(record.protocol || '')}
+                                                                                bordered={false}
+                                                                            >
+                                                                                {record.protocol?.toUpperCase() || 'UNKNOWN'}
+                                                                            </Tag>
+                                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
+                                                                                <Tag color="green" bordered={false}>
+                                                                                    GET
+                                                                                </Tag>
+                                                                            )}
+                                                                            <Typography.Text copyable>
+                                                                                {selectedLog?.requestInfo?.url || selectedLog?.externalTarget || ''}
+                                                                            </Typography.Text>
+                                                                            {!['dns', 'tcp', 'udp'].includes(record.protocol || '') && (
+                                                                                <Tag color="gold" bordered={false}>
+                                                                                    200
+                                                                                </Tag>
+                                                                            )}
+                                                                        </div>
+                                                                        {selectedPermissions.includes('pacp_retention') && (
+                                                                            <Button type="link" style={{ paddingInline: 0, flexShrink: 0 }}>
+                                                                                下载PACP
+                                                                            </Button>
+                                                                        )}
+                                                                    </div>
+                                                                </Card>
+
+                                                                {record.protocol === 'dns' && (
+                                                                    <Card title="DNS响应">
+                                                                        <Tabs
+                                                                            items={[
+                                                                                {
+                                                                                    key: 'header',
+                                                                                    label: '报文头',
+                                                                                    children: (
+                                                                                        <Descriptions bordered column={2} size="small">
+                                                                                            <Descriptions.Item label="报文标识">12345678</Descriptions.Item>
+                                                                                            <Descriptions.Item label="响应标志">响应</Descriptions.Item>
+                                                                                            <Descriptions.Item label="操作码">QUERY</Descriptions.Item>
+                                                                                            <Descriptions.Item label="权威应答">是</Descriptions.Item>
+                                                                                            <Descriptions.Item label="截断标志">否</Descriptions.Item>
+                                                                                            <Descriptions.Item label="期望递归">是</Descriptions.Item>
+                                                                                        </Descriptions>
+                                                                                    ),
+                                                                                },
+                                                                                {
+                                                                                    key: 'answers',
+                                                                                    label: '应答记录',
+                                                                                    children: (
+                                                                                        <Table
+                                                                                            dataSource={[
+                                                                                                { key: 1, name: 'example.com', type: 'A', ttl: 300, data: '192.168.1.1' },
+                                                                                                { key: 2, name: 'example.com', type: 'AAAA', ttl: 300, data: '2001:db8::1' }
+                                                                                            ]}
+                                                                                            columns={[
+                                                                                                { title: '域名', dataIndex: 'name', key: 'name' },
+                                                                                                { title: '记录类型', dataIndex: 'type', key: 'type' },
+                                                                                                { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
+                                                                                                { title: '记录值', dataIndex: 'data', key: 'data' },
+                                                                                            ]}
+                                                                                            pagination={false}
+                                                                                            size="small"
+                                                                                        />
+                                                                                    ),
+                                                                                },
+                                                                            ]}
+                                                                        />
+                                                                    </Card>
+                                                                )}
+
+                                                                {record.protocol === 'tls' && (
+                                                                    <Card title="SNI扩展信息">
+                                                                        <Descriptions bordered column={1} size="small">
+                                                                            <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
+                                                                            <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
+                                                                            <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
+                                                                            <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
+                                                                        </Descriptions>
+                                                                    </Card>
+                                                                )}
+
+                                                                {['http', 'https'].includes(record.protocol || '') && (
+                                                                    <>
+                                                                        <Card title="请求信息">
+                                                                            <Tabs
+                                                                                items={[
+                                                                                    {
+                                                                                        key: 'headers',
+                                                                                        label: '请求头',
+                                                                                        children: (
+                                                                                            <Table
+                                                                                                columns={[
+                                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
+                                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
+                                                                                                ]}
+                                                                                                dataSource={[
+                                                                                                    { key: 1, name: 'User-Agent', value: 'Mozilla/5.0' },
+                                                                                                    { key: 2, name: 'Accept', value: 'application/json' },
+                                                                                                    { key: 3, name: 'Content-Type', value: 'application/json' },
+                                                                                                ]}
+                                                                                                pagination={false}
+                                                                                                size="small"
+                                                                                            />
+                                                                                        ),
+                                                                                    },
+                                                                                    {
+                                                                                        key: 'body',
+                                                                                        label: '请求体',
+                                                                                        children: (
+                                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                                                {JSON.stringify({ action: 'getData', params: { id: 123 } }, null, 2)}
+                                                                                            </pre>
+                                                                                        ),
+                                                                                    },
+                                                                                ]}
+                                                                            />
+                                                                        </Card>
+
+                                                                        <Card title="响应信息">
+                                                                            <Tabs
+                                                                                items={[
+                                                                                    {
+                                                                                        key: 'headers',
+                                                                                        label: '响应头',
+                                                                                        children: (
+                                                                                            <Table
+                                                                                                columns={[
+                                                                                                    { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
+                                                                                                    { title: '值', dataIndex: 'value', key: 'value' },
+                                                                                                ]}
+                                                                                                dataSource={[
+                                                                                                    { key: 1, name: 'Content-Type', value: 'application/json' },
+                                                                                                    { key: 2, name: 'Server', value: 'nginx/1.20.1' },
+                                                                                                ]}
+                                                                                                pagination={false}
+                                                                                                size="small"
+                                                                                            />
+                                                                                        ),
+                                                                                    },
+                                                                                    {
+                                                                                        key: 'body',
+                                                                                        label: '响应体',
+                                                                                        children: (
+                                                                                            <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                                                                {JSON.stringify({ status: 200, message: 'Success', data: {} }, null, 2)}
+                                                                                            </pre>
+                                                                                        ),
+                                                                                    },
+                                                                                ]}
+                                                                            />
+                                                                        </Card>
+                                                                    </>
+                                                                )}
+                                                            </Space>
+                                                        );
+                                                    })()}
+                                                </Card>
+                                            )}
+                                        </Space>
+                                    ),
+                                },
+                                ...(selectedLog?.intelHitSource !== '云端命中' && selectedLog?.intelHitSource !== '本地告警' && selectedPermissions.includes('kv_linkage') ? [{
+                                    key: 'evidenceDetail',
+                                    label: '取证详情',
+                                    children: (
+                                        <Space direction="vertical" style={{ width: '100%' }} size="large">
+                                            {selectedLog?.tag === 'KV联动' ? (
+                                                <>
+                                                    <Card title={
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                            <span>取证分析</span>
+                                                            <Button icon={<DownloadOutlined />}>下载报告</Button>
+                                                        </div>
+                                                    }>
+                                                        <Row gutter={24} align="middle">
+                                                            <Col span={4} style={{ paddingLeft: 0 }}>
+                                                                <img src="/images/取证.png" alt="取证" style={{ width: '103%', objectFit: 'contain' }} />
+                                                            </Col>
+                                                            <Col span={20}>
+                                                                <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: '120px', whiteSpace: 'nowrap' }}>
+                                                                    <Descriptions.Item label="受控主机">
+                                                                        {selectedLog?.controlledHost}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="目标地址">
+                                                                        <Space>
+                                                                            <span>{selectedLog?.destinationIp || selectedLog?.externalDomain}</span>
+                                                                            <Tag color={selectedLog?.threatLevel === '高' ? 'red' : selectedLog?.threatLevel === '中' ? 'orange' : 'green'}>
+                                                                                {selectedLog?.threatLevel}
+                                                                            </Tag>
+                                                                        </Space>
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="威胁类型">
+                                                                        {selectedLog?.targetType}
+                                                                    </Descriptions.Item>
+                                                                    <Descriptions.Item label="取证配置">
+                                                                        {selectedLog?.hitConfig}
+                                                                    </Descriptions.Item>
+                                                                </Descriptions>
+                                                            </Col>
+                                                        </Row>
+                                                        <div style={{ marginTop: 16, padding: '8px 12px', background: '#f5f5f5', borderRadius: 4 }}>
+                                                            <div>{getCoreConclusion(selectedLog)}</div>
+                                                            <div style={{ marginTop: 8 }}>{getSuggestedAction(selectedLog)}</div>
+                                                            <div style={{ marginTop: 8 }}>
+                                                                <Typography.Text>
+                                                                    本次取证主机数量<span style={{ color: '#1890ff', fontWeight: 500 }}>2</span>个。
+                                                                </Typography.Text>
+                                                            </div>
                                                         </div>
                                                     </Card>
-
-                                                    {record.protocol === 'dns' && (
-                                                        <Card title="DNS响应">
-                                                            <Tabs
-                                                                items={[
-                                                                    {
-                                                                        key: 'header',
-                                                                        label: '报文头',
-                                                                        children: (
-                                                                            <Descriptions bordered column={2} size="small">
-                                                                                <Descriptions.Item label="报文标识">12345678</Descriptions.Item>
-                                                                                <Descriptions.Item label="响应标志">响应</Descriptions.Item>
-                                                                                <Descriptions.Item label="操作码">QUERY</Descriptions.Item>
-                                                                                <Descriptions.Item label="权威应答">是</Descriptions.Item>
-                                                                                <Descriptions.Item label="截断标志">否</Descriptions.Item>
-                                                                                <Descriptions.Item label="期望递归">是</Descriptions.Item>
-                                                                            </Descriptions>
-                                                                        ),
-                                                                    },
-                                                                    {
-                                                                        key: 'answers',
-                                                                        label: '应答记录',
-                                                                        children: (
-                                                                            <Table
-                                                                                dataSource={[
-                                                                                    { key: 1, name: 'example.com', type: 'A', ttl: 300, data: '192.168.1.1' },
-                                                                                    { key: 2, name: 'example.com', type: 'AAAA', ttl: 300, data: '2001:db8::1' }
-                                                                                ]}
-                                                                                columns={[
-                                                                                    { title: '域名', dataIndex: 'name', key: 'name' },
-                                                                                    { title: '记录类型', dataIndex: 'type', key: 'type' },
-                                                                                    { title: 'TTL', dataIndex: 'ttl', key: 'ttl' },
-                                                                                    { title: '记录值', dataIndex: 'data', key: 'data' },
-                                                                                ]}
-                                                                                pagination={false}
-                                                                                size="small"
-                                                                            />
-                                                                        ),
-                                                                    },
-                                                                ]}
-                                                            />
-                                                        </Card>
-                                                    )}
-
-                                                    {record.protocol === 'tls' && (
-                                                        <Card title="SNI扩展信息">
-                                                            <Descriptions bordered column={1} size="small">
-                                                                <Descriptions.Item label="服务器名称列表长度">32</Descriptions.Item>
-                                                                <Descriptions.Item label="服务器名称类型">host_name (0)</Descriptions.Item>
-                                                                <Descriptions.Item label="服务器名称长度">29</Descriptions.Item>
-                                                                <Descriptions.Item label="服务器名称">v10.events.data.microsoft.com</Descriptions.Item>
-                                                            </Descriptions>
-                                                        </Card>
-                                                    )}
-
-                                                    {['http', 'https'].includes(record.protocol || '') && (
-                                                        <>
-                                                            <Card title="请求信息">
-                                                                <Tabs
-                                                                    items={[
-                                                                        {
-                                                                            key: 'headers',
-                                                                            label: '请求头',
-                                                                            children: (
-                                                                                <Table
-                                                                                    columns={[
-                                                                                        { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
-                                                                                        { title: '值', dataIndex: 'value', key: 'value' },
-                                                                                    ]}
-                                                                                    dataSource={[
-                                                                                        { key: 1, name: 'User-Agent', value: 'Mozilla/5.0' },
-                                                                                        { key: 2, name: 'Accept', value: 'application/json' },
-                                                                                        { key: 3, name: 'Content-Type', value: 'application/json' },
-                                                                                    ]}
-                                                                                    pagination={false}
-                                                                                    size="small"
-                                                                                />
-                                                                            ),
-                                                                        },
-                                                                        {
-                                                                            key: 'body',
-                                                                            label: '请求体',
-                                                                            children: (
-                                                                                <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                                    {JSON.stringify({ action: 'getData', params: { id: 123 } }, null, 2)}
-                                                                                </pre>
-                                                                            ),
-                                                                        },
-                                                                    ]}
-                                                                />
-                                                            </Card>
-
-                                                            <Card title="响应信息">
-                                                                <Tabs
-                                                                    items={[
-                                                                        {
-                                                                            key: 'headers',
-                                                                            label: '响应头',
-                                                                            children: (
-                                                                                <Table
-                                                                                    columns={[
-                                                                                        { title: '名称', dataIndex: 'name', key: 'name', width: 200 },
-                                                                                        { title: '值', dataIndex: 'value', key: 'value' },
-                                                                                    ]}
-                                                                                    dataSource={[
-                                                                                        { key: 1, name: 'Content-Type', value: 'application/json' },
-                                                                                        { key: 2, name: 'Server', value: 'nginx/1.20.1' },
-                                                                                    ]}
-                                                                                    pagination={false}
-                                                                                    size="small"
-                                                                                />
-                                                                            ),
-                                                                        },
-                                                                        {
-                                                                            key: 'body',
-                                                                            label: '响应体',
-                                                                            children: (
-                                                                                <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                                                    {JSON.stringify({ status: 200, message: 'Success', data: {} }, null, 2)}
-                                                                                </pre>
-                                                                            ),
-                                                                        },
-                                                                    ]}
-                                                                />
-                                                            </Card>
-                                                        </>
-                                                    )}
-                                                </Space>
-                                            );
-                                        })()}
-                                    </Card>
-                                )}
-                                </Space>
-                            ),
-                        },
-                        ...(selectedLog?.intelHitSource !== '云端命中' && selectedLog?.intelHitSource !== '本地告警' && selectedPermissions.includes('kv_linkage') ? [{
-                            key: 'evidenceDetail',
-                            label: '取证详情',
-                            children: (
-                                <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                    {selectedLog?.tag === 'KV联动' ? (
-                                        <>
-                                            <Card title={
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <span>取证分析</span>
-                                                    <Button icon={<DownloadOutlined />}>下载报告</Button>
-                                                </div>
-                                            }>
-                                                <Row gutter={24} align="middle">
-                                                    <Col span={4} style={{ paddingLeft: 0 }}>
-                                                        <img src="/images/取证.png" alt="取证" style={{ width: '103%', objectFit: 'contain' }} />
-                                                    </Col>
-                                                    <Col span={20}>
-                                                        <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: '120px', whiteSpace: 'nowrap' }}>
-                                                            <Descriptions.Item label="受控主机">
-                                                                {selectedLog?.controlledHost}
-                                                            </Descriptions.Item>
-                                                            <Descriptions.Item label="目标地址">
-                                                                <Space>
-                                                                    <span>{selectedLog?.destinationIp || selectedLog?.externalDomain}</span>
-                                                                    <Tag color={selectedLog?.threatLevel === '高' ? 'red' : selectedLog?.threatLevel === '中' ? 'orange' : 'green'}>
-                                                                        {selectedLog?.threatLevel}
-                                                                    </Tag>
-                                                                </Space>
-                                                            </Descriptions.Item>
-                                                            <Descriptions.Item label="威胁类型">
-                                                                {selectedLog?.targetType}
-                                                            </Descriptions.Item>
-                                                            <Descriptions.Item label="取证配置">
-                                                                {selectedLog?.hitConfig}
-                                                            </Descriptions.Item>
-                                                        </Descriptions>
-                                                    </Col>
-                                                </Row>
-                                                <div style={{ marginTop: 16, padding: '8px 12px', background: '#f5f5f5', borderRadius: 4 }}>
-                                                    <div>{getCoreConclusion(selectedLog)}</div>
-                                                    <div style={{ marginTop: 8 }}>{getSuggestedAction(selectedLog)}</div>
-                                                    <div style={{ marginTop: 8 }}>
-                                                        <Typography.Text>
-                                                            本次取证主机数量<span style={{ color: '#1890ff', fontWeight: 500 }}>2</span>个。
-                                                        </Typography.Text>
-                                                    </div>
-                                                </div>
-                                            </Card>
-                                            <EvidenceFlowReactFlow />
-                                        </>
-                                    ) : <Empty description="暂无数据" />}
-                                </Space>
-                            ),
-                        }] : []),
-                    ]}
-                />
+                                                    <EvidenceFlowReactFlow />
+                                                </>
+                                            ) : <Empty description="暂无数据" />}
+                                        </Space>
+                                    ),
+                                }] : []),
+                            ]}
+                        />
+                    </>
+                )}
             </Drawer>
 
             <Modal
