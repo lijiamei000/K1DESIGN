@@ -476,7 +476,7 @@ const AttackIpAnalysis: React.FC = () => {
             key: 'attackedIP',
         },
         {
-            title: '所属资产组',
+            title: '防护资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
             render: (text: string) => (

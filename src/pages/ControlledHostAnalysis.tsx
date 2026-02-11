@@ -109,7 +109,7 @@ const ControlledHostAnalysis: React.FC = () => {
             ),
         },
         {
-            title: '所属资产组',
+            title: '防护资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
             width: 120,

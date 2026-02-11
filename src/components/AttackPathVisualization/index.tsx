@@ -193,7 +193,7 @@ const AttackPathVisual: React.FC<AttackPathVisualProps> = ({
                             <Descriptions.Item label="被攻击IP">
                                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
                             </Descriptions.Item>
-                            <Descriptions.Item label="所属资产组">{victimInfo.assetGroup}</Descriptions.Item>
+                            <Descriptions.Item label="防护资产组">{victimInfo.assetGroup}</Descriptions.Item>
                             <Descriptions.Item label="命中情报源">{deviceInfo.intelSource}</Descriptions.Item>
                         </Descriptions>
                     </div>

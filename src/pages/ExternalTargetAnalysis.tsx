@@ -296,7 +296,7 @@ const ExternalTargetAnalysis: React.FC = () => {
             key: 'controlledHost',
         },
         {
-            title: '所属资产组',
+            title: '防护资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
             render: (text: string) => <Tag color="blue" bordered={false}>{text}</Tag>,

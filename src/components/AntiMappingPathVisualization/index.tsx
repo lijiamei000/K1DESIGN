@@ -162,7 +162,7 @@ const AntiMappingPathVisualization: React.FC<AntiMappingPathVisualizationProps> 
                                 <Typography.Text copyable>{victimInfo.ip}</Typography.Text>
                             </Descriptions.Item>
                             <Descriptions.Item label="目的端口">{victimInfo.port}</Descriptions.Item>
-                            <Descriptions.Item label="所属资产组">{victimInfo.assetGroup}</Descriptions.Item>
+                            <Descriptions.Item label="防护资产组">{victimInfo.assetGroup}</Descriptions.Item>
                         </Descriptions>
                     </div>
                 </div>

@@ -88,7 +88,7 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                                 <Typography.Text copyable>{controlledHostInfo.ip}</Typography.Text>
                             </Descriptions.Item>
                             {controlledHostInfo.assetGroup && (
-                                <Descriptions.Item label="所属资产组">
+                                <Descriptions.Item label="防护资产组">
                                     {controlledHostInfo.assetGroup}
                                 </Descriptions.Item>
                             )}

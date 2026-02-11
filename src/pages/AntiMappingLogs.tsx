@@ -332,7 +332,7 @@ const AntiMappingLog: React.FC = () => {
             key: 'targetPort',
         },
         {
-            title: '所属资产分组',
+            title: '防护资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
         },
@@ -583,7 +583,7 @@ const AntiMappingLog: React.FC = () => {
                     <Col span={4}>
                         <Form.Item name="assetGroup" style={{ marginBottom: 0 }}>
                             <LabelInput
-                                label="所属资产分组"
+                                label="防护资产组"
                                 placeholder="请输入"
                             />
                         </Form.Item>

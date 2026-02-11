@@ -174,7 +174,7 @@ const AttackedIpAnalysis: React.FC = () => {
             )
         },
         {
-            title: '所属资产分组',
+            title: '防护资产组',
             dataIndex: 'assetGroup',
             key: 'assetGroup',
             render: (text: string) => (
@@ -449,7 +449,7 @@ const AttackedIpAnalysis: React.FC = () => {
                     <Col span={5}>
                         <Form.Item name="assetGroup" style={{ marginBottom: 0 }}>
                             <LabelInput
-                                label="所属资产组"
+                                label="防护资产组"
                                 placeholder="请输入"
                             />
                         </Form.Item>
