@@ -2064,15 +2064,6 @@ const ExternalLogs: React.FC = () => {
                     </Form.Item>
                 </Col>
                 <Col span={6}>
-                    <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
-                        <LabelInput
-                            label="外联目标"
-                            placeholder="请输入外联目标"
-                            allowClear
-                        />
-                    </Form.Item>
-                </Col>
-                <Col span={6}>
                     <Form.Item name="hitVendor" style={{ marginBottom: 0 }}>
                         <LabelSelect
                             label="命中厂商"
@@ -2282,11 +2273,6 @@ const ExternalLogs: React.FC = () => {
                                 <Col span={6}>
                                     <Form.Item name="sourcePort" style={{ marginBottom: 0 }}>
                                         <LabelInput label="源端口" placeholder="请输入源端口" allowClear />
-                                    </Form.Item>
-                                </Col>
-                                <Col span={6}>
-                                    <Form.Item name="externalTarget" style={{ marginBottom: 0 }}>
-                                        <LabelInput label="外联目标" placeholder="请输入外联目标" allowClear />
                                     </Form.Item>
                                 </Col>
                                 <Col span={6}>
