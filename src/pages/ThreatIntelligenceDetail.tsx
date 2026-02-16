@@ -1551,7 +1551,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                         key: 'frontalAttack',
                         label: (
                             <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                正面攻击
+                                正向攻击
                                 <span style={{
                                     backgroundColor: '#f3f3f3',
                                     color: '#666',
@@ -2477,7 +2477,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         // 随机决定哪些标签是激活状态
                                         const tags = [
                                             { label: '受控外联', active: Math.random() > 0.5 },
-                                            { label: '正面攻击', active: Math.random() > 0.5 },
+                                            { label: '正向攻击', active: Math.random() > 0.5 },
                                             { label: '本地黑名单', active: Math.random() > 0.5 },
                                             { label: '本地白名单', active: Math.random() > 0.5 },
                                             { label: '私有情报', active: Math.random() > 0.5 }
@@ -2634,7 +2634,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     >
                                         <Radio value="全部情报">全部情报</Radio>
                                         <Radio value="受控外联">受控外联</Radio>
-                                        <Radio value="正面攻击">正面攻击</Radio>
+                                        <Radio value="正向攻击">正向攻击</Radio>
                                     </Radio.Group>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -2742,7 +2742,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                             {/* 攻击类型tag */}
                                                             {vendor.name !== '华为情报' && (() => {
                                                                 const isGonganYisuo = vendor.name === '公安一所';
-                                                                const attackType = isGonganYisuo ? '正面攻击' : '受控外联';
+                                                                const attackType = isGonganYisuo ? '正向攻击' : '受控外联';
                                                                 return (
                                                                     <Tag
                                                                         icon={<ArrowUpOutlined style={isGonganYisuo ? { transform: 'rotate(180deg)' } : {}} />}
