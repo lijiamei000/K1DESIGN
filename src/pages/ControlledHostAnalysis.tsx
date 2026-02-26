@@ -371,7 +371,32 @@ const ControlledHostAnalysis: React.FC = () => {
                             />
                         </Form.Item>
                     </Col>
-                    <Col span={18}>
+                    <Col span={6}>
+                        <Form.Item name="hitType" style={{ marginBottom: 0 }}>
+                            <LabelSelect
+                                label="命中类型"
+                                placeholder="请选择"
+                                allowClear
+                            >
+                                <Option value="域名情报">域名情报</Option>
+                                <Option value="URL情报">URL情报</Option>
+                                <Option value="IP情报">IP情报</Option>
+                            </LabelSelect>
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
+                        <Form.Item name="actionType" style={{ marginBottom: 0 }}>
+                            <LabelSelect
+                                label="处理动作"
+                                placeholder="请选择"
+                                allowClear
+                            >
+                                <Option value="阻断">阻断</Option>
+                                <Option value="监控">监控</Option>
+                            </LabelSelect>
+                        </Form.Item>
+                    </Col>
+                    <Col span={12}>
                         <Form.Item style={{ marginBottom: 0 }}>
                             <Space style={{ width: '100%', justifyContent: 'flex-start' }}>
                                 <Button type="primary" htmlType="submit" icon={<SearchOutlined />}>

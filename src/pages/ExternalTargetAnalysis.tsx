@@ -439,6 +439,15 @@ const ExternalTargetAnalysis: React.FC = () => {
                         </Form.Item>
                     </Col>
                     <Col span={6}>
+                        <Form.Item name="domainOrUrl" style={{ marginBottom: 0 }}>
+                            <LabelInput
+                                label="域名/URL"
+                                placeholder="请输入"
+                                allowClear
+                            />
+                        </Form.Item>
+                    </Col>
+                    <Col span={6}>
                         <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
                             <LabelInput
                                 label="目的IP"
