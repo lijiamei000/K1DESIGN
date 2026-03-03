@@ -38,7 +38,7 @@ const MainLayout = () => {
         token: { colorBgContainer },
     } = theme.useToken();
     const [autoRefresh, setAutoRefresh] = useState(false);
-    const { selectedPermissions, selectedExceptions } = useAuthSimulation();
+    const { selectedModel, selectedPermissions, selectedExceptions } = useAuthSimulation();
 
     // 消息通知相关状态
     const [_hasNotification, setHasNotification] = useState(true);
@@ -436,7 +436,7 @@ const MainLayout = () => {
                     },
                 ],
             }] : []),
-            {
+            ...(selectedModel !== 'sangfor' ? [{
                 key: 'policy',
                 icon: <SettingOutlined />,
                 label: '策略配置',
@@ -469,7 +469,7 @@ const MainLayout = () => {
                         label: '反测绘监测策略',
                     }] : []),
                 ],
-            },
+            }] : []),
             {
                 key: 'reports',
                 icon: <FileOutlined />,
@@ -543,7 +543,7 @@ const MainLayout = () => {
         ];
 
         return allItems;
-    }, [selectedPermissions, selectedExceptions]);
+    }, [selectedModel, selectedPermissions, selectedExceptions]);
 
     const userMenuItems = [
         {

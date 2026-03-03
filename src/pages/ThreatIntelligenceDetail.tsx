@@ -220,9 +220,6 @@ const ThreatIntelligenceDetail: React.FC = () => {
     // 攻击轨迹子tabs
     const [attackTraceSubTabKey, setAttackTraceSubTabKey] = useState<string>('frontalAttack');
 
-    // 攻击标签展开状态
-    const [expandedAttackTags, setExpandedAttackTags] = useState<Set<string>>(new Set());
-
     // 随机选择显示的图片
     const randomStatusImage = useMemo(() =>
         Math.random() > 0.5 ? '/images/eyi.png' : '/images/anquan.png',
@@ -1333,96 +1330,6 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     title: '攻击类型',
                                     dataIndex: 'attackType',
                                     key: 'attackType',
-                                },
-                                {
-                                    title: '攻击标签',
-                                    dataIndex: 'attackTags',
-                                    key: 'attackTags',
-                                    width: 280,
-                                    render: (tags: string[], record: any) => {
-                                        if (!tags || tags.length === 0) return null;
-
-                                        // 只有第二条数据需要展开/收起功能
-                                        const needCollapse = record.key === '2';
-
-                                        if (!needCollapse) {
-                                            return (
-                                                <Space size={[4, 4]} wrap>
-                                                    {tags.map((tag, index) => (
-                                                        <Tag key={index} color="geekblue" bordered={false}>{tag}</Tag>
-                                                    ))}
-                                                </Space>
-                                            );
-                                        }
-
-                                        const isExpanded = expandedAttackTags.has(record.key);
-
-                                        const toggleExpand = () => {
-                                            setExpandedAttackTags(prev => {
-                                                const newSet = new Set(prev);
-                                                if (newSet.has(record.key)) {
-                                                    newSet.delete(record.key);
-                                                } else {
-                                                    newSet.add(record.key);
-                                                }
-                                                return newSet;
-                                            });
-                                        };
-
-                                        if (isExpanded) {
-                                            return (
-                                                <Space size={[4, 4]} wrap>
-                                                    {tags.map((tag, index) => (
-                                                        <Tag key={index} color="geekblue" bordered={false}>{tag}</Tag>
-                                                    ))}
-                                                    <Tag
-                                                        style={{
-                                                            width: 24,
-                                                            height: 24,
-                                                            borderRadius: '50%',
-                                                            display: 'inline-flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            padding: 0,
-                                                            cursor: 'pointer',
-                                                            fontSize: 14,
-                                                            fontWeight: 500
-                                                        }}
-                                                        color="geekblue"
-                                                        bordered={false}
-                                                        onClick={toggleExpand}
-                                                    >
-                                                        -
-                                                    </Tag>
-                                                </Space>
-                                            );
-                                        }
-
-                                        return (
-                                            <Space size={[4, 4]} wrap>
-                                                <Tag color="geekblue" bordered={false}>{tags[0]}</Tag>
-                                                <Tag
-                                                    style={{
-                                                        width: 24,
-                                                        height: 24,
-                                                        borderRadius: '50%',
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        padding: 0,
-                                                        cursor: 'pointer',
-                                                        fontSize: 12,
-                                                        fontWeight: 500
-                                                    }}
-                                                    color="geekblue"
-                                                    bordered={false}
-                                                    onClick={toggleExpand}
-                                                >
-                                                    +{tags.length - 1}
-                                                </Tag>
-                                            </Space>
-                                        );
-                                    }
                                 },
                                 {
                                     title: '攻击次数',
