@@ -510,6 +510,7 @@ const AttackLogs: React.FC = () => {
     const prevDurationRef = useRef<number>(0);
     const [activeMainTab, setActiveMainTab] = useState<'intelligence' | 'alert'>('intelligence');
     const [detailSourceTab, setDetailSourceTab] = useState<'intelligence' | 'alert'>('intelligence');
+    const [alertDetailTab, setAlertDetailTab] = useState<'alertLogDetail' | 'intelTraceability'>('alertLogDetail');
 
     // 威胁类型展开状态
     const [expandedIntelTypes, setExpandedIntelTypes] = useState<Set<string>>(new Set());
@@ -2196,6 +2197,94 @@ const AttackLogs: React.FC = () => {
         </Form>
     );
 
+    const renderAlertDetailCard = ({ withIntelAnalysis = false, title = '告警详情' }: { withIntelAnalysis?: boolean; title?: string } = {}) => (
+        <Card title={title} style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px' } }}>
+            <AttackPathVisualization
+                attackerInfo={{
+                    ip: selectedLog?.attackIp || '',
+                    location: selectedLog?.location || '',
+                    firstAttackTime: selectedLog?.firstAttackTime,
+                    attackTimeLabel: withIntelAnalysis ? '首次攻击时间' : '攻击时间',
+                }}
+                deviceInfo={{
+                    intelSource: selectedLog?.intelSource || '',
+                    lastAttackTime: withIntelAnalysis ? selectedLog?.lastAttackTime : undefined,
+                }}
+                victimInfo={{
+                    ip: selectedLog?.targetIp || '',
+                    assetGroup: selectedLog?.assetGroup || '默认资产组',
+                }}
+                threatLevel={selectedLog?.threatLevel || ''}
+                action={selectedLog?.action || ''}
+                threatLevelLabel={withIntelAnalysis ? '风险级别' : '威胁等级'}
+                showAction={!withIntelAnalysis}
+                alertLevel={selectedLog?.alertLevel || '线索'}
+                successCount={selectedLog?.successCount || 0}
+                attemptCount={selectedLog?.attemptCount || 0}
+                onAddToBlacklist={(ip) => {
+                    setSelectedLog({ ...selectedLog, attackIp: ip });
+                    setListType('black');
+                    setTimeModalVisible(true);
+                }}
+                onAddToWhitelist={(ip) => {
+                    setSelectedLog({ ...selectedLog, attackIp: ip });
+                    setListType('white');
+                    setTimeModalVisible(true);
+                }}
+            />
+            <div style={{ marginTop: 14, padding: '0 20px' }}>
+                <div style={{ marginBottom: 8 }}>
+                    <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>情报标签：</span>
+                </div>
+                <div style={{
+                    backgroundColor: '#fafafa',
+                    padding: '12px 16px',
+                    borderRadius: '4px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '8px'
+                }}>
+                    {selectedLog?.tags?.map((tag: string, index: number) => (
+                        <Tag
+                            key={index}
+                            color="geekblue"
+                            bordered={false}
+                            style={{ margin: 0 }}
+                        >
+                            {tag}
+                        </Tag>
+                    ))}
+                    {(!selectedLog?.tags || selectedLog.tags.length === 0) && (
+                        <span style={{ color: 'rgba(0, 0, 0, 0.25)' }}>暂无情报标签</span>
+                    )}
+                </div>
+
+                {withIntelAnalysis && (
+                    <>
+                        <div style={{ marginTop: 14, marginBottom: 8 }}>
+                            <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>告警分析：</span>
+                        </div>
+                        <div style={{
+                            padding: '12px 16px',
+                            background: '#fafafa',
+                            borderRadius: '4px'
+                        }}>
+                            <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                                <Typography.Text strong>{selectedLog?.attackIp}</Typography.Text> 根据情报显示，此IP处于<Typography.Text strong> 持续活跃期</Typography.Text> ，近期攻击过<Typography.Text strong> 中****院、北****司 </Typography.Text>等单位组织，常见的攻击手法包括但不限于<Typography.Text strong> SQL注入、钓鱼 </Typography.Text>等，偏好的攻击行业包括<Typography.Text strong> 航天、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> 海莲花 </Typography.Text>组织。
+                            </Typography.Paragraph>
+                            <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                                在本次攻击链路中，共计攻击<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，成功攻击<Typography.Text strong> 33次 </Typography.Text>。
+                            </Typography.Paragraph>
+                            <Typography.Paragraph style={{ marginBottom: '8px' }}>
+                                此IP最近攻击我方资产共计<Typography.Text strong style={{ color: '#ff4d4f' }}> 1023 </Typography.Text>次，其攻击行为偏好<Typography.Text strong> 命令注入，反序列化漏洞 </Typography.Text>等。均已被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供完整的证据链信息。针对<Typography.Text strong> {selectedLog?.attackIp} </Typography.Text>建议处置为加入黑名单，建议时间为<Typography.Text strong style={{ color: '#ff4d4f' }}> 1个月 </Typography.Text>。
+                            </Typography.Paragraph>
+                        </div>
+                    </>
+                )}
+            </div>
+        </Card>
+    );
+
     // 返回JSX
     return (
         <div>
@@ -2418,7 +2507,7 @@ const AttackLogs: React.FC = () => {
             <Drawer
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>攻击告警</Typography.Title>
+                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>告警日志</Typography.Title>
                     </div>
                 }
                 placement="right"
@@ -2426,254 +2515,194 @@ const AttackLogs: React.FC = () => {
                 onClose={() => setSelectedLog(null)}
                 open={!!selectedLog}
             >
-                <Card title={detailSourceTab === 'alert' ? '告警详情' : '告警概览'} style={{ marginBottom: 16 }} styles={{ body: { padding: '24px 6px' } }}>
-                    <AttackPathVisualization
-                        attackerInfo={{
-                            ip: selectedLog?.attackIp || '',
-                            location: selectedLog?.location || '',
-                            firstAttackTime: selectedLog?.firstAttackTime,
-                            attackTimeLabel: detailSourceTab === 'alert' ? '攻击时间' : '首次攻击时间',
-                        }}
-                        deviceInfo={{
-                            intelSource: selectedLog?.intelSource || '',
-                            lastAttackTime: detailSourceTab === 'alert' ? undefined : selectedLog?.lastAttackTime,
-                        }}
-                        victimInfo={{
-                            ip: selectedLog?.targetIp || '',
-                            assetGroup: selectedLog?.assetGroup || '默认资产组',
-                        }}
-                        threatLevel={selectedLog?.threatLevel || ''}
-                        action={selectedLog?.action || ''}
-                        threatLevelLabel={detailSourceTab === 'alert' ? '威胁等级' : '风险级别'}
-                        showAction={detailSourceTab === 'alert'}
-                        alertLevel={selectedLog?.alertLevel || '线索'}
-                        successCount={selectedLog?.successCount || 0}
-                        attemptCount={selectedLog?.attemptCount || 0}
-                        onAddToBlacklist={(ip) => {
-                            setSelectedLog({ ...selectedLog, attackIp: ip });
-                            setListType('black');
-                            setTimeModalVisible(true);
-                        }}
-                        onAddToWhitelist={(ip) => {
-                            setSelectedLog({ ...selectedLog, attackIp: ip });
-                            setListType('white');
-                            setTimeModalVisible(true);
-                        }}
+                {detailSourceTab === 'alert' ? (
+                    <Tabs
+                        activeKey={alertDetailTab}
+                        onChange={(key) => setAlertDetailTab(key as 'alertLogDetail' | 'intelTraceability')}
+                        style={{ marginBottom: 16 }}
+                        items={[
+                            {
+                                key: 'alertLogDetail',
+                                label: '告警日志详情',
+                                children: renderAlertDetailCard(),
+                            },
+                            {
+                                key: 'intelTraceability',
+                                label: '情报溯源',
+                                children: (
+                                    <Empty description="暂无情报溯源内容" />
+                                ),
+                            },
+                        ]}
                     />
-                    <div style={{ marginTop: 14, padding: '0 20px' }}>
-                        <div style={{ marginBottom: 8 }}>
-                            <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>情报标签：</span>
-                        </div>
-                        <div style={{
-                            backgroundColor: '#fafafa',
-                            padding: '12px 16px',
-                            borderRadius: '4px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '8px'
-                        }}>
-                            {selectedLog?.tags?.map((tag: string, index: number) => (
-                                <Tag
-                                    key={index}
-                                    color="geekblue"
-                                    bordered={false}
-                                    style={{ margin: 0 }}
-                                >
-                                    {tag}
-                                </Tag>
-                            ))}
-                            {(!selectedLog?.tags || selectedLog.tags.length === 0) && (
-                                <span style={{ color: 'rgba(0, 0, 0, 0.25)' }}>暂无情报标签</span>
-                            )}
-                        </div>
-
-                        {detailSourceTab !== 'alert' && (
-                            <>
-                                <div style={{ marginTop: 14, marginBottom: 8 }}>
-                                    <span style={{ color: 'rgba(0, 0, 0, 0.45)', fontSize: '14px' }}>告警分析：</span>
-                                </div>
-                                <div style={{
-                                    padding: '12px 16px',
-                                    background: '#fafafa',
-                                    borderRadius: '4px'
-                                }}>
-                                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
-                                        <Typography.Text strong>{selectedLog?.attackIp}</Typography.Text> 根据情报显示，此IP处于<Typography.Text strong> 持续活跃期</Typography.Text> ，近期攻击过<Typography.Text strong> 中****院、北****司 </Typography.Text>等单位组织，常见的攻击手法包括但不限于<Typography.Text strong> SQL注入、钓鱼 </Typography.Text>等，偏好的攻击行业包括<Typography.Text strong> 航天、能源 </Typography.Text>等，历史上关联过<Typography.Text strong> 海莲花 </Typography.Text>组织。
-                                    </Typography.Paragraph>
-                                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
-                                        在本次攻击链路中，共计攻击<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，成功攻击<Typography.Text strong> 33次 </Typography.Text>。
-                                    </Typography.Paragraph>
-                                    <Typography.Paragraph style={{ marginBottom: '8px' }}>
-                                        此IP最近攻击我方资产共计<Typography.Text strong style={{ color: '#ff4d4f' }}> 1023 </Typography.Text>次，其攻击行为偏好<Typography.Text strong> 命令注入，反序列化漏洞 </Typography.Text>等。均已被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供完整的证据链信息。针对<Typography.Text strong> {selectedLog?.attackIp} </Typography.Text>建议处置为加入黑名单，建议时间为<Typography.Text strong style={{ color: '#ff4d4f' }}> 1个月 </Typography.Text>。
-                                    </Typography.Paragraph>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </Card>
+                ) : (
+                    renderAlertDetailCard({ withIntelAnalysis: true, title: '告警概览' })
+                )}
 
                 {detailSourceTab === 'alert' ? (
-                    <Card title="日志详情">
-                        <Space direction="vertical" style={{ width: '100%' }} size="large">
-                            <Card title="请求地址">
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                                        <Tag
-                                            color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}
-                                            bordered={false}
-                                        >
-                                            {(selectedLog?.requestInfo?.protocol || 'unknown').toUpperCase()}
-                                        </Tag>
-                                        <Tag color="green" bordered={false}>
-                                            {selectedLog?.requestInfo?.method || 'GET'}
-                                        </Tag>
-                                        <Typography.Text copyable>
-                                            {selectedLog?.requestInfo?.url || selectedLog?.targetIp || ''}
-                                        </Typography.Text>
-                                        {selectedLog?.responseInfo?.statusCode && (
-                                            <Tag color="gold" bordered={false}>
-                                                {selectedLog.responseInfo.statusCode}
+                    alertDetailTab === 'alertLogDetail' ? (
+                        <Card title="日志详情">
+                            <Space direction="vertical" style={{ width: '100%' }} size="large">
+                                <Card title="请求地址">
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                            <Tag
+                                                color={getProtocolColor(selectedLog?.requestInfo?.protocol || '')}
+                                                bordered={false}
+                                            >
+                                                {(selectedLog?.requestInfo?.protocol || 'unknown').toUpperCase()}
                                             </Tag>
+                                            <Tag color="green" bordered={false}>
+                                                {selectedLog?.requestInfo?.method || 'GET'}
+                                            </Tag>
+                                            <Typography.Text copyable>
+                                                {selectedLog?.requestInfo?.url || selectedLog?.targetIp || ''}
+                                            </Typography.Text>
+                                            {selectedLog?.responseInfo?.statusCode && (
+                                                <Tag color="gold" bordered={false}>
+                                                    {selectedLog.responseInfo.statusCode}
+                                                </Tag>
+                                            )}
+                                        </div>
+                                        {selectedPermissions.includes('pacp_retention') && (
+                                            <Button
+                                                type="link"
+                                                onClick={() => message.info('正在准备下载PCAP包...')}
+                                                style={{ padding: 0, flexShrink: 0 }}
+                                            >
+                                                下载PCAP
+                                            </Button>
                                         )}
                                     </div>
-                                    {selectedPermissions.includes('pacp_retention') && (
-                                        <Button
-                                            type="link"
-                                            onClick={() => message.info('正在准备下载PCAP包...')}
-                                            style={{ padding: 0, flexShrink: 0 }}
-                                        >
-                                            下载PCAP
-                                        </Button>
-                                    )}
-                                </div>
-                            </Card>
-
-                            {selectedLog?.requestInfo && (
-                                <Card title="请求信息">
-                                    <Tabs
-                                        items={[
-                                            {
-                                                key: 'headers',
-                                                label: '请求头',
-                                                children: (
-                                                    <Table
-                                                        columns={[
-                                                            { title: '名称', dataIndex: 'name', key: 'name' },
-                                                            { title: '值', dataIndex: 'value', key: 'value' },
-                                                        ]}
-                                                        dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
-                                                            key: index,
-                                                            name: key,
-                                                            value: value
-                                                        }))}
-                                                        pagination={false}
-                                                        size="small"
-                                                    />
-                                                ),
-                                            },
-                                            {
-                                                key: 'body',
-                                                label: '请求体',
-                                                children: (
-                                                    <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                        {selectedLog.requestInfo.body ? JSON.stringify(selectedLog.requestInfo.body, null, 2) : ''}
-                                                    </pre>
-                                                ),
-                                            },
-                                            {
-                                                key: 'params',
-                                                label: '请求参数',
-                                                children: <Empty description="暂无数据" />,
-                                            },
-                                        ]}
-                                    />
                                 </Card>
-                            )}
 
-                            {selectedLog?.responseInfo && (
-                                <Card title="响应信息">
-                                    <Tabs
-                                        items={[
-                                            {
-                                                key: 'headers',
-                                                label: '响应头',
-                                                children: (
-                                                    <Table
-                                                        columns={[
-                                                            { title: '名称', dataIndex: 'name', key: 'name' },
-                                                            { title: '值', dataIndex: 'value', key: 'value' },
-                                                        ]}
-                                                        dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({
-                                                            key: index,
-                                                            name: key,
-                                                            value: value
-                                                        }))}
-                                                        pagination={false}
-                                                        size="small"
-                                                    />
-                                                ),
-                                            },
-                                            {
-                                                key: 'body',
-                                                label: '响应体',
-                                                children: (
-                                                    <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
-                                                        {selectedLog.responseInfo.body ? JSON.stringify(selectedLog.responseInfo.body, null, 2) : ''}
-                                                    </pre>
-                                                ),
-                                            },
-                                        ]}
-                                    />
-                                </Card>
-                            )}
+                                {selectedLog?.requestInfo && (
+                                    <Card title="请求信息">
+                                        <Tabs
+                                            items={[
+                                                {
+                                                    key: 'headers',
+                                                    label: '请求头',
+                                                    children: (
+                                                        <Table
+                                                            columns={[
+                                                                { title: '名称', dataIndex: 'name', key: 'name' },
+                                                                { title: '值', dataIndex: 'value', key: 'value' },
+                                                            ]}
+                                                            dataSource={Object.entries(selectedLog.requestInfo.headers).map(([key, value], index: number) => ({
+                                                                key: index,
+                                                                name: key,
+                                                                value: value
+                                                            }))}
+                                                            pagination={false}
+                                                            size="small"
+                                                        />
+                                                    ),
+                                                },
+                                                {
+                                                    key: 'body',
+                                                    label: '请求体',
+                                                    children: (
+                                                        <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                            {selectedLog.requestInfo.body ? JSON.stringify(selectedLog.requestInfo.body, null, 2) : ''}
+                                                        </pre>
+                                                    ),
+                                                },
+                                                {
+                                                    key: 'params',
+                                                    label: '请求参数',
+                                                    children: <Empty description="暂无数据" />,
+                                                },
+                                            ]}
+                                        />
+                                    </Card>
+                                )}
 
-                            {selectedLog?.localVerification && (
-                                <Card title="二次本地校准">
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <Typography.Text strong style={{ width: '80px' }}>威胁等级：</Typography.Text>
-                                            <Tag color={selectedLog.threatLevel === '高危' ? 'red' : (selectedLog.threatLevel === '中危' ? 'orange' : 'default')}>
-                                                {selectedLog.threatLevel}
-                                            </Tag>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                            <Typography.Text strong style={{ width: '80px', flexShrink: 0 }}>行为描述：</Typography.Text>
-                                            <Typography.Text>{selectedLog.localVerification.ruleName}</Typography.Text>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                            <Typography.Text strong style={{ width: '80px', flexShrink: 0 }}>攻击危害：</Typography.Text>
-                                            <Typography.Text>
-                                                {selectedLog.intelTypes?.[0]}攻击可能导致系统安全风险，建议立即进行安全加固和漏洞修复。攻击者可能利用此漏洞获取敏感信息或控制系统权限。
-                                            </Typography.Text>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                            <Typography.Text strong style={{ width: '80px', flexShrink: 0 }}>Payload：</Typography.Text>
-                                            <div style={{ flex: 1, background: '#fafafa', padding: '12px', borderRadius: '4px' }}>
-                                                <Typography.Text code style={{ wordBreak: 'break-all', whiteSpace: 'pre-wrap' }}>
-                                                    {(() => {
-                                                        const payload = selectedLog.requestInfo?.body?.payload || 'Base64编码的攻击载荷...';
-                                                        const highlight = selectedLog.requestInfo?.body?.highlight;
-                                                        if (!highlight) return payload;
-                                                        const parts = payload.split(highlight);
-                                                        if (parts.length === 1) return payload;
-                                                        return (
-                                                            <>
-                                                                {parts[0]}
-                                                                <span style={{ backgroundColor: '#fff566', color: '#000', padding: '0 2px' }}>
-                                                                    {highlight}
-                                                                </span>
-                                                                {parts[1]}
-                                                            </>
-                                                        );
-                                                    })()}
+                                {selectedLog?.responseInfo && (
+                                    <Card title="响应信息">
+                                        <Tabs
+                                            items={[
+                                                {
+                                                    key: 'headers',
+                                                    label: '响应头',
+                                                    children: (
+                                                        <Table
+                                                            columns={[
+                                                                { title: '名称', dataIndex: 'name', key: 'name' },
+                                                                { title: '值', dataIndex: 'value', key: 'value' },
+                                                            ]}
+                                                            dataSource={Object.entries(selectedLog.responseInfo.headers).map(([key, value], index: number) => ({
+                                                                key: index,
+                                                                name: key,
+                                                                value: value
+                                                            }))}
+                                                            pagination={false}
+                                                            size="small"
+                                                        />
+                                                    ),
+                                                },
+                                                {
+                                                    key: 'body',
+                                                    label: '响应体',
+                                                    children: (
+                                                        <pre style={{ whiteSpace: 'pre-wrap', wordWrap: 'break-word' }}>
+                                                            {selectedLog.responseInfo.body ? JSON.stringify(selectedLog.responseInfo.body, null, 2) : ''}
+                                                        </pre>
+                                                    ),
+                                                },
+                                            ]}
+                                        />
+                                    </Card>
+                                )}
+
+                                {selectedLog?.localVerification && (
+                                    <Card title="二次本地校准">
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <Typography.Text strong style={{ width: '80px' }}>威胁等级：</Typography.Text>
+                                                <Tag color={selectedLog.threatLevel === '高危' ? 'red' : (selectedLog.threatLevel === '中危' ? 'orange' : 'default')}>
+                                                    {selectedLog.threatLevel}
+                                                </Tag>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <Typography.Text strong style={{ width: '80px', flexShrink: 0 }}>行为描述：</Typography.Text>
+                                                <Typography.Text>{selectedLog.localVerification.ruleName}</Typography.Text>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <Typography.Text strong style={{ width: '80px', flexShrink: 0 }}>攻击危害：</Typography.Text>
+                                                <Typography.Text>
+                                                    {selectedLog.intelTypes?.[0]}攻击可能导致系统安全风险，建议立即进行安全加固和漏洞修复。攻击者可能利用此漏洞获取敏感信息或控制系统权限。
                                                 </Typography.Text>
                                             </div>
+                                            <div style={{ display: 'flex', gap: '8px' }}>
+                                                <Typography.Text strong style={{ width: '80px', flexShrink: 0 }}>Payload：</Typography.Text>
+                                                <div style={{ flex: 1, background: '#fafafa', padding: '12px', borderRadius: '4px' }}>
+                                                    <Typography.Text code style={{ wordBreak: 'break-all', whiteSpace: 'pre-wrap' }}>
+                                                        {(() => {
+                                                            const payload = selectedLog.requestInfo?.body?.payload || 'Base64编码的攻击载荷...';
+                                                            const highlight = selectedLog.requestInfo?.body?.highlight;
+                                                            if (!highlight) return payload;
+                                                            const parts = payload.split(highlight);
+                                                            if (parts.length === 1) return payload;
+                                                            return (
+                                                                <>
+                                                                    {parts[0]}
+                                                                    <span style={{ backgroundColor: '#fff566', color: '#000', padding: '0 2px' }}>
+                                                                        {highlight}
+                                                                    </span>
+                                                                    {parts[1]}
+                                                                </>
+                                                            );
+                                                        })()}
+                                                    </Typography.Text>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </Card>
-                            )}
-                        </Space>
-                    </Card>
+                                    </Card>
+                                )}
+                            </Space>
+                        </Card>
+                    ) : null
                 ) : (
                     <Tabs
                         destroyInactiveTabPane

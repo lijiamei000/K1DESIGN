@@ -727,6 +727,7 @@ const ExternalLogs: React.FC = () => {
     const [timeUnit, setTimeUnit] = useState<string>('hour');
     const prevDurationRef = useRef<number>(0);
     const [activeLogTab, setActiveLogTab] = useState<'intelligence' | 'local' | 'cloud'>('intelligence');
+    const [localAlertDetailTab, setLocalAlertDetailTab] = useState<'alertLogDetail' | 'intelTraceability'>('alertLogDetail');
     const [localForm] = Form.useForm();
     const [localFilterValues, setLocalFilterValues] = useState<LocalAlertFilterValues>({});
     const [localSelectedRows, setLocalSelectedRows] = useState<any[]>([]);
@@ -753,6 +754,12 @@ const ExternalLogs: React.FC = () => {
     const [fullscreenModal, setFullscreenModal] = useState<{ open: boolean }>({
         open: false
     });
+
+    useEffect(() => {
+        if (selectedLog?.intelHitSource === '本地告警') {
+            setLocalAlertDetailTab('alertLogDetail');
+        }
+    }, [selectedLog?.key, selectedLog?.intelHitSource]);
 
     // 切换节点展开/折叠状态
     const toggleNode = useCallback((nodeId: string) => {
@@ -2739,7 +2746,7 @@ const ExternalLogs: React.FC = () => {
             <Drawer
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>外联告警</Typography.Title>
+                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>本地告警</Typography.Title>
                     </div>
                 }
                 placement="right"
@@ -2943,6 +2950,16 @@ const ExternalLogs: React.FC = () => {
                                     children: (
                                         <Space direction="vertical" style={{ width: '100%' }} size="middle">
                                             {selectedLog?.intelHitSource === '本地告警' && (
+                                                <Tabs
+                                                    activeKey={localAlertDetailTab}
+                                                    onChange={(key) => setLocalAlertDetailTab(key as 'alertLogDetail' | 'intelTraceability')}
+                                                    items={[
+                                                        { key: 'alertLogDetail', label: '告警日志详情' },
+                                                        { key: 'intelTraceability', label: '情报溯源' },
+                                                    ]}
+                                                />
+                                            )}
+                                            {selectedLog?.intelHitSource === '本地告警' && localAlertDetailTab === 'alertLogDetail' && (
                                                 <Card title="告警详情" styles={{ body: { padding: '24px 6px' } }}>
                                                     <ExternalPathVisualization
                                                         controlledHostInfo={{
@@ -3372,7 +3389,7 @@ const ExternalLogs: React.FC = () => {
                                                     }}
                                                 />
                                             )}
-                                            {selectedLog?.intelHitSource === '本地告警' && logDetailData[0] && (
+                                            {selectedLog?.intelHitSource === '本地告警' && localAlertDetailTab === 'alertLogDetail' && logDetailData[0] && (
                                                 <Card title="日志详情">
                                                     {(() => {
                                                         const record = logDetailData[0];
@@ -3540,6 +3557,9 @@ const ExternalLogs: React.FC = () => {
                                                         );
                                                     })()}
                                                 </Card>
+                                            )}
+                                            {selectedLog?.intelHitSource === '本地告警' && localAlertDetailTab === 'intelTraceability' && (
+                                                <Empty description="暂无情报溯源内容" />
                                             )}
                                         </Space>
                                     ),
