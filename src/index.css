@@ -150,3 +150,8 @@ h2 {
 .controlled-host-analysis-table .ant-table-cell {
   white-space: nowrap;
 }
+
+/* 全局按钮左右内边距 */
+.ant-btn {
+  padding-inline: 12px !important;
+}

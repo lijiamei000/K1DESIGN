@@ -7,7 +7,7 @@ import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
 import LabelInput from '@/components/LabelInput';
 import LabelTextArea from '@/components/LabelTextArea';
 import type { UploadFile, UploadProps } from 'antd';
-import { RiFileCopyLine, RiFullscreenLine, RiPulseAiLine, RiMicroscopeLine, RiFileTextLine } from "@remixicon/react";
+import { RiFileCopyLine, RiFullscreenLine, RiMicroscopeLine, RiFileTextLine } from "@remixicon/react";
 import { ReactFlow, Controls, Background, MarkerType, Handle, Position, NodeProps, BackgroundVariant } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -2575,14 +2575,21 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 {getVendorsByQueryType().map((vendor) => {
                                     // 为每个厂商生成独立的随机状态
                                     const vendorPulseRandom = Math.random();
-                                    let vendorPulseStatus: 'alive' | 'inactive' | 'managed';
-                                    if (vendorPulseRandom < 0.33) {
+                                    let vendorPulseStatus: 'alive' | 'inactive' | 'managed' | 'unknown';
+                                    if (vendorPulseRandom < 0.25) {
                                         vendorPulseStatus = 'alive';
-                                    } else if (vendorPulseRandom < 0.66) {
+                                    } else if (vendorPulseRandom < 0.5) {
                                         vendorPulseStatus = 'inactive';
-                                    } else {
+                                    } else if (vendorPulseRandom < 0.75) {
                                         vendorPulseStatus = 'managed';
+                                    } else {
+                                        vendorPulseStatus = 'unknown';
                                     }
+                                    const vendorPulseStatusText =
+                                        vendorPulseStatus === 'alive' ? '存活' :
+                                            vendorPulseStatus === 'inactive' ? '失活' :
+                                                vendorPulseStatus === 'managed' ? '被安全机构托管' :
+                                                    '未知';
                                     const vendorMicroscopeStatus = Math.random() > 0.5;
 
                                     return (
@@ -2602,31 +2609,6 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                             <img src={vendor.logo} alt={vendor.name} style={{ width: 32, height: 32 }} />
                                                             <span style={{ fontSize: 16, fontWeight: 500, color: '#262626' }}>{vendor.name}</span>
-                                                            <Tooltip title={
-                                                                vendorPulseStatus === 'alive' ? '存活' :
-                                                                    vendorPulseStatus === 'inactive' ? '失活' :
-                                                                        '被安全机构托管'
-                                                            }>
-                                                                <div style={{
-                                                                    width: 20,
-                                                                    height: 20,
-                                                                    borderRadius: '50%',
-                                                                    backgroundColor:
-                                                                        vendorPulseStatus === 'alive' ? '#e6f7ff' :
-                                                                            vendorPulseStatus === 'inactive' ? '#f5f5f5' :
-                                                                                '#f6ffed',
-                                                                    color:
-                                                                        vendorPulseStatus === 'alive' ? '#1890ff' :
-                                                                            vendorPulseStatus === 'inactive' ? '#999' :
-                                                                                '#52c41a',
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    justifyContent: 'center',
-                                                                    cursor: 'pointer'
-                                                                }}>
-                                                                    <RiPulseAiLine size={12} />
-                                                                </div>
-                                                            </Tooltip>
                                                             {vendorMicroscopeStatus && (
                                                                 <Tooltip title="已研判">
                                                                     <div style={{
@@ -2886,6 +2868,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                 </div>
                                                             )}
                                                         </div>
+                                                        {/* 存活状态 */}
+                                                        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
+                                                            <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>存活状态</span>
+                                                            <span style={{ fontSize: 14, color: '#262626' }}>{vendorPulseStatusText}</span>
+                                                        </div>
                                                     </div>
 
                                                 </Card>
@@ -2899,13 +2886,15 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                 dataSource={getVendorsByQueryType().map((vendor) => {
                                     // 为每个厂商生成独立的随机状态
                                     const vendorPulseRandom = Math.random();
-                                    let vendorPulseStatus: 'alive' | 'inactive' | 'managed';
-                                    if (vendorPulseRandom < 0.33) {
+                                    let vendorPulseStatus: 'alive' | 'inactive' | 'managed' | 'unknown';
+                                    if (vendorPulseRandom < 0.25) {
                                         vendorPulseStatus = 'alive';
-                                    } else if (vendorPulseRandom < 0.66) {
+                                    } else if (vendorPulseRandom < 0.5) {
                                         vendorPulseStatus = 'inactive';
-                                    } else {
+                                    } else if (vendorPulseRandom < 0.75) {
                                         vendorPulseStatus = 'managed';
+                                    } else {
+                                        vendorPulseStatus = 'unknown';
                                     }
                                     const vendorMicroscopeStatus = Math.random() > 0.5;
 
@@ -3107,10 +3096,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         dataIndex: 'pulseStatus',
                                         key: 'pulseStatus',
                                         width: 100,
-                                        render: (status: 'alive' | 'inactive' | 'managed') => {
+                                        render: (status: 'alive' | 'inactive' | 'managed' | 'unknown') => {
                                             if (status === 'alive') return '存活';
                                             if (status === 'inactive') return '失活';
-                                            return '托管';
+                                            if (status === 'managed') return '被安全机构托管';
+                                            return '未知';
                                         }
                                     },
                                     {

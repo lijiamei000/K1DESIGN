@@ -451,7 +451,7 @@ const generateMockData = (): AttackLog[] => {
 
     return Array.from({ length: 100 }, (_, index) => {
         // 智能聚合tab的数据固定为智能聚合
-        const intelHitSource = '智能聚合';
+        const intelHitSource = '聚合分析';
 
         let hitType = getRandomItem(hitTypes);
         let protocol;
@@ -709,7 +709,6 @@ const ExternalLogs: React.FC = () => {
     const navigate = useNavigate();
     const { selectedPermissions } = useAuthSimulation();
     // 状态定义
-    const [selectedRows, setSelectedRows] = useState<any[]>([]);
     const [filterValues, setFilterValues] = useState<FilterValues>({});
     const [form] = Form.useForm();
     const [modalState, setModalState] = useState({
@@ -2141,7 +2140,7 @@ const ExternalLogs: React.FC = () => {
                     zIndex: 2
                 }}
                 tabList={[
-                    { key: 'intelligence', tab: '智能聚合' },
+                    { key: 'intelligence', tab: '聚合分析' },
                     { key: 'local', tab: '本地告警' },
                     { key: 'cloud', tab: '云端告警' },
                 ]}
@@ -2152,25 +2151,11 @@ const ExternalLogs: React.FC = () => {
                 {activeLogTab === 'intelligence' ? (
                     <>
                         {renderFilterForm()}
-                        {selectedRows.length > 0 && (
-                            <div style={{ marginBottom: 16 }}>
-                                <Space>
-                                    <Button icon={<ExportOutlined />}>
-                                        导出{selectedRows.length > 0 ? `(${selectedRows.length})` : ''}
-                                    </Button>
-                                    <Button icon={<DeleteOutlined />} onClick={() => setSelectedRows([])}>
-                                        清空{selectedRows.length > 0 ? `(${selectedRows.length})` : ''}
-                                    </Button>
-                                </Space>
-                                <Alert
-                                    message="所选数据将以原始日志格式导出"
-                                    type="info"
-                                    showIcon
-                                    closable
-                                    style={{ marginTop: 12 }}
-                                />
-                            </div>
-                        )}
+                        <div style={{ marginBottom: 16 }}>
+                            <Button icon={<DeleteOutlined />} onClick={handleReset}>
+                                清空
+                            </Button>
+                        </div>
 
                         <div
                             style={{
@@ -2181,62 +2166,6 @@ const ExternalLogs: React.FC = () => {
                             <Table
                                 columns={columns}
                                 dataSource={filteredData}
-                                rowSelection={{
-                                    selectedRowKeys: selectedRows.map(row => row.key),
-                                    onChange: (_, rows) => setSelectedRows(rows),
-                                    columnWidth: 50,
-                                    renderCell: (_checked, record, _index, originNode) => (
-                                        <div style={{
-                                            position: 'relative',
-                                            height: '100%',
-                                            minHeight: '32px',
-                                            padding: 0,
-                                            margin: 0,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center'
-                                        }}>
-                                            {/* 云端命中时不显示取证标签，需要KV联动权限 */}
-                                            {record.tag === 'KV联动' && record.intelHitSource !== '云端命中' && selectedPermissions.includes('kv_linkage') && (
-                                                <div style={{
-                                                    position: 'absolute',
-                                                    top: -16,
-                                                    left: -18,
-                                                    width: 0,
-                                                    height: 0,
-                                                    borderTop: '42px solid rgba(114, 46, 209, 0.8)',
-                                                    borderRight: '42px solid transparent',
-                                                    zIndex: 1
-                                                }}>
-                                                    <div style={{
-                                                        position: 'absolute',
-                                                        top: -40,
-                                                        left: 0,
-                                                        width: '40px',
-                                                        height: '20px',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        transform: 'rotate(-45deg)',
-                                                        transformOrigin: 'center'
-                                                    }}>
-                                                        <span style={{
-                                                            fontSize: '9px',
-                                                            color: 'white',
-                                                            fontWeight: 'bold',
-                                                            lineHeight: '8px',
-                                                            textAlign: 'center',
-                                                            whiteSpace: 'nowrap'
-                                                        }}>
-                                                            取证
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            )}
-                                            {originNode}
-                                        </div>
-                                    )
-                                }}
                                 scroll={{ x: 1800 }}
                                 pagination={{
                                     total: filteredData.length,
@@ -2345,25 +2274,32 @@ const ExternalLogs: React.FC = () => {
                                 </Col>
                             </Row>
                         </Form>
-                        {localSelectedRows.length > 0 && (
-                            <div style={{ marginBottom: 16 }}>
-                                <Space>
-                                    <Button icon={<ExportOutlined />}>
-                                        导出{localSelectedRows.length > 0 ? `(${localSelectedRows.length})` : ''}
-                                    </Button>
-                                    <Button icon={<DeleteOutlined />} onClick={() => setLocalSelectedRows([])}>
-                                        清空{localSelectedRows.length > 0 ? `(${localSelectedRows.length})` : ''}
-                                    </Button>
-                                </Space>
+                        <div style={{ marginBottom: 16 }}>
+                            <Space>
+                                <Button icon={<ExportOutlined />}>
+                                    导出
+                                </Button>
+                                <Button icon={<DeleteOutlined />} onClick={() => setLocalSelectedRows([])}>
+                                    清空
+                                </Button>
+                            </Space>
+                            {localSelectedRows.length > 0 && (
                                 <Alert
-                                    message="所选数据将以原始日志格式导出"
+                                    message={
+                                        <span>
+                                            已选择{' '}
+                                            <span style={{ color: '#1677ff', fontWeight: 700 }}>{localSelectedRows.length}</span>
+                                            {' '}条，总计:{' '}
+                                            <span style={{ color: '#1677ff', fontWeight: 700 }}>{filteredLocalAlertData.length}</span>
+                                            {' '}条，单次导出最大限制为 50 万条
+                                        </span>
+                                    }
                                     type="info"
                                     showIcon
-                                    closable
                                     style={{ marginTop: 12 }}
                                 />
-                            </div>
-                        )}
+                            )}
+                        </div>
                         <Table
                             rowSelection={{
                                 selectedRowKeys: localSelectedRows.map(row => row.key),
@@ -2547,7 +2483,7 @@ const ExternalLogs: React.FC = () => {
                                 <Col span={6}>
                                     <Form.Item name="externalDomainOrUrl" style={{ marginBottom: 0 }}>
                                         <LabelInput
-                                            label="外联域名/URL"
+                                            label="域名/URL"
                                             placeholder="请输入外联域名/URL"
                                             allowClear
                                         />
@@ -2594,18 +2530,29 @@ const ExternalLogs: React.FC = () => {
                                 </Col>
                             </Row>
                         </Form>
-                        {cloudSelectedRows.length > 0 && (
-                            <div style={{ marginBottom: 16 }}>
-                                <Space>
-                                    <Button icon={<ExportOutlined />}>
-                                        导出{cloudSelectedRows.length > 0 ? `(${cloudSelectedRows.length})` : ''}
-                                    </Button>
-                                    <Button icon={<DeleteOutlined />} onClick={() => setCloudSelectedRows([])}>
-                                        清空{cloudSelectedRows.length > 0 ? `(${cloudSelectedRows.length})` : ''}
-                                    </Button>
-                                </Space>
-                            </div>
-                        )}
+                        <div style={{ marginBottom: 16 }}>
+                            <Space>
+                                <Button icon={<ExportOutlined />}>
+                                    导出
+                                </Button>
+                            </Space>
+                            {cloudSelectedRows.length > 0 && (
+                                <Alert
+                                    message={
+                                        <span>
+                                            已选择{' '}
+                                            <span style={{ color: '#1677ff', fontWeight: 700 }}>{cloudSelectedRows.length}</span>
+                                            {' '}条，总计:{' '}
+                                            <span style={{ color: '#1677ff', fontWeight: 700 }}>{filteredCloudData.length}</span>
+                                            {' '}条，单次导出最大限制为 50 万条
+                                        </span>
+                                    }
+                                    type="info"
+                                    showIcon
+                                    style={{ marginTop: 12 }}
+                                />
+                            )}
+                        </div>
                         <Table
                             columns={[
                                 {
@@ -2639,7 +2586,7 @@ const ExternalLogs: React.FC = () => {
                                     ),
                                 },
                                 {
-                                    title: '外联域名/URL',
+                                    title: '域名/URL',
                                     dataIndex: 'externalDomainOrUrl',
                                     width: 280,
                                     ellipsis: true,
@@ -2906,7 +2853,7 @@ const ExternalLogs: React.FC = () => {
                                 columns={[
                                     { title: '告警时间', dataIndex: 'alertTime', key: 'alertTime' },
                                     { title: '受控主机', dataIndex: 'controlledHost', key: 'controlledHost' },
-                                    { title: '外联域名/URL', dataIndex: 'externalDomainOrUrl', key: 'externalDomainOrUrl' },
+                                    { title: '域名/URL', dataIndex: 'externalDomainOrUrl', key: 'externalDomainOrUrl' },
                                     { title: '目的IP', dataIndex: 'destinationIp', key: 'destinationIp' },
                                     { title: '威胁类型', dataIndex: 'threatType', key: 'threatType' },
                                 ]}
@@ -2958,7 +2905,7 @@ const ExternalLogs: React.FC = () => {
                         <Tabs
                             tabBarStyle={selectedLog?.intelHitSource === '本地告警' ? { display: 'none' } : undefined}
                             items={[
-                                ...(selectedLog?.intelHitSource === '智能聚合' ? [{
+                                ...(selectedLog?.intelHitSource === '聚合分析' ? [{
                                     key: 'evidenceChain',
                                     label: '关联分析',
                                     children: (

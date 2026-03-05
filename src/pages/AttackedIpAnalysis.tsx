@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Form, Select, Button, Table, Space, Row, Col, Modal, Input, message, Drawer, Alert, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ReloadOutlined, ExportOutlined, DeleteOutlined, SaveOutlined, StarOutlined, StarFilled, ExclamationCircleOutlined } from '@ant-design/icons';
+import { SearchOutlined, ReloadOutlined, ExportOutlined, SaveOutlined, StarOutlined, StarFilled, ExclamationCircleOutlined } from '@ant-design/icons';
 import LabelSelect from '@/components/LabelSelect';
 import LabelInput from '@/components/LabelInput';
 import { US, CN, GB, FR, DE } from 'country-flag-icons/react/3x2';
@@ -475,27 +475,36 @@ const AttackedIpAnalysis: React.FC = () => {
                 </Row>
             </Form>
 
-            <Alert
-                message="基于攻击监测日志，对被攻击IP每日记录进行分析"
-                type="info"
-                showIcon
-                closable
-                style={{ marginBottom: 16 }}
-            />
-
-            {/* 条件渲染按钮 */}
-            {selectedRowKeys.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                    <Space>
-                        <Button icon={<ExportOutlined />}>
-                            导出{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
-                        </Button>
-                        <Button icon={<DeleteOutlined />}>
-                            清空{selectedRowKeys.length > 0 ? `(${selectedRowKeys.length})` : ''}
-                        </Button>
-                    </Space>
-                </div>
-            )}
+            <div style={{ marginBottom: 16 }}>
+                <Space>
+                    <Button icon={<ExportOutlined />}>
+                        导出
+                    </Button>
+                </Space>
+                <Alert
+                    message="基于攻击监测日志，对被攻击IP每日记录进行分析"
+                    type="info"
+                    showIcon
+                    closable
+                    style={{ marginTop: 12 }}
+                />
+                {selectedRowKeys.length > 0 && (
+                    <Alert
+                        message={
+                            <span>
+                                已选择{' '}
+                                <span style={{ color: '#1677ff', fontWeight: 700 }}>{selectedRowKeys.length}</span>
+                                {' '}项，总计：{' '}
+                                <span style={{ color: '#1677ff', fontWeight: 700 }}>{mockData.length}</span>
+                                {' '}项，单次导出最大限制为 50 万条
+                            </span>
+                        }
+                        type="info"
+                        showIcon
+                        style={{ marginTop: 12 }}
+                    />
+                )}
+            </div>
 
             <Table
                 rowSelection={rowSelection}
