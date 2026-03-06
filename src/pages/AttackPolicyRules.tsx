@@ -738,12 +738,12 @@ const AttackPolicyRules: React.FC = () => {
 
           <Form.Item
             name="action"
-            rules={[{ required: true, message: '请选择处置动作' }]}
+            rules={[{ required: true, message: '请选择处理动作' }]}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
               <span style={{ minWidth: '100px' }}>
                 <span style={{ color: '#ff4d4f', marginRight: '4px', fontFamily: 'SimSun, sans-serif' }}>*</span>
-                处置动作
+                处理动作
               </span>
               <Radio.Group style={{ flex: 1 }}>
                 {/* 阻断选项 - 根据权限控制 */}
