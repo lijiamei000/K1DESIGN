@@ -161,7 +161,7 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                             {isLocalAlert ? (
                                 <>
                                     {externalTargetInfo.action && (
-                                        <Descriptions.Item label="处置动作">
+                                        <Descriptions.Item label="处理动作">
                                             {externalTargetInfo.action}
                                         </Descriptions.Item>
                                     )}

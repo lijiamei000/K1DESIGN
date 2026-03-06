@@ -219,6 +219,7 @@ interface LocalAlertLog {
     threatLevel: string;
     hitType: string;
     action: string;
+    tag?: string;
     raw: AttackLog;
 }
 
@@ -727,7 +728,7 @@ const ExternalLogs: React.FC = () => {
     const [timeUnit, setTimeUnit] = useState<string>('hour');
     const prevDurationRef = useRef<number>(0);
     const [activeLogTab, setActiveLogTab] = useState<'intelligence' | 'local' | 'cloud'>('intelligence');
-    const [localAlertDetailTab, setLocalAlertDetailTab] = useState<'alertLogDetail' | 'intelTraceability'>('alertLogDetail');
+    const [localAlertDetailTab, setLocalAlertDetailTab] = useState<'alertLogDetail' | 'intelTraceability' | 'evidenceDetail'>('alertLogDetail');
     const [localForm] = Form.useForm();
     const [localFilterValues, setLocalFilterValues] = useState<LocalAlertFilterValues>({});
     const [localSelectedRows, setLocalSelectedRows] = useState<any[]>([]);
@@ -1807,6 +1808,7 @@ const ExternalLogs: React.FC = () => {
                 threatLevel: item.threatLevel,
                 hitType: item.hitType,
                 action: item.action,
+                tag: item.tag,
                 raw: item,
             };
         });
@@ -2025,6 +2027,60 @@ const ExternalLogs: React.FC = () => {
                 <Typography.Text style={highlightStyle}>{externalTarget}</Typography.Text>
                 {'。'}
             </>
+        );
+    };
+
+    const renderForensicsDetails = (log?: AttackLog | null) => {
+        if (!log) return <Empty description="暂无数据" />;
+        if (!selectedPermissions.includes('kv_linkage')) return <Empty description="暂无权限查看取证详情" />;
+        if (log.tag !== 'KV联动') return <Empty description="暂无数据" />;
+
+        return (
+            <Space direction="vertical" style={{ width: '100%' }} size="large">
+                <Card title={
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>取证分析</span>
+                        <Button icon={<DownloadOutlined />}>下载报告</Button>
+                    </div>
+                }>
+                    <Row gutter={24} align="middle">
+                        <Col span={4} style={{ paddingLeft: 0 }}>
+                            <img src="/images/取证.png" alt="取证" style={{ width: '103%', objectFit: 'contain' }} />
+                        </Col>
+                        <Col span={20}>
+                            <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: '120px', whiteSpace: 'nowrap' }}>
+                                <Descriptions.Item label="受控主机">
+                                    {log.controlledHost}
+                                </Descriptions.Item>
+                                <Descriptions.Item label="目标地址">
+                                    <Space>
+                                        <span>{log.externalTarget}</span>
+                                        <Tag color={log.threatLevel === '高' ? 'red' : log.threatLevel === '中' ? 'orange' : 'green'}>
+                                            {log.threatLevel}
+                                        </Tag>
+                                    </Space>
+                                </Descriptions.Item>
+                                <Descriptions.Item label="威胁类型">
+                                    {log.targetType}
+                                </Descriptions.Item>
+                                <Descriptions.Item label="取证配置">
+                                    {log.hitConfig}
+                                </Descriptions.Item>
+                            </Descriptions>
+                        </Col>
+                    </Row>
+                    <div style={{ marginTop: 16, padding: '8px 12px', background: '#f5f5f5', borderRadius: 4 }}>
+                        <div>{getCoreConclusion(log)}</div>
+                        <div style={{ marginTop: 8 }}>{getSuggestedAction(log)}</div>
+                        <div style={{ marginTop: 8 }}>
+                            <Typography.Text>
+                                本次取证主机数量<span style={{ color: '#1890ff', fontWeight: 500 }}>2</span>个。
+                            </Typography.Text>
+                        </div>
+                    </div>
+                </Card>
+                <EvidenceFlowReactFlow />
+            </Space>
         );
     };
 
@@ -2311,7 +2367,57 @@ const ExternalLogs: React.FC = () => {
                             rowSelection={{
                                 selectedRowKeys: localSelectedRows.map(row => row.key),
                                 onChange: (_, rows) => setLocalSelectedRows(rows),
-                                columnWidth: 50
+                                columnWidth: 50,
+                                renderCell: (_checked, record, _index, originNode) => (
+                                    <div style={{
+                                        position: 'relative',
+                                        height: '100%',
+                                        minHeight: '32px',
+                                        padding: 0,
+                                        margin: 0,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}>
+                                        {record.tag === 'KV联动' && selectedPermissions.includes('kv_linkage') && (
+                                            <div style={{
+                                                position: 'absolute',
+                                                top: -16,
+                                                left: -18,
+                                                width: 0,
+                                                height: 0,
+                                                borderTop: '42px solid rgba(114, 46, 209, 0.8)',
+                                                borderRight: '42px solid transparent',
+                                                zIndex: 1
+                                            }}>
+                                                <div style={{
+                                                    position: 'absolute',
+                                                    top: -40,
+                                                    left: 0,
+                                                    width: '40px',
+                                                    height: '20px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    transform: 'rotate(-45deg)',
+                                                    transformOrigin: 'center'
+                                                }}>
+                                                    <span style={{
+                                                        fontSize: '9px',
+                                                        color: 'white',
+                                                        fontWeight: 'bold',
+                                                        lineHeight: '8px',
+                                                        textAlign: 'center',
+                                                        whiteSpace: 'nowrap'
+                                                    }}>
+                                                        取证
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {originNode}
+                                    </div>
+                                )
                             }}
                             columns={[
                                 {
@@ -2952,10 +3058,13 @@ const ExternalLogs: React.FC = () => {
                                             {selectedLog?.intelHitSource === '本地告警' && (
                                                 <Tabs
                                                     activeKey={localAlertDetailTab}
-                                                    onChange={(key) => setLocalAlertDetailTab(key as 'alertLogDetail' | 'intelTraceability')}
+                                                    onChange={(key) => setLocalAlertDetailTab(key as 'alertLogDetail' | 'intelTraceability' | 'evidenceDetail')}
                                                     items={[
                                                         { key: 'alertLogDetail', label: '告警日志详情' },
                                                         { key: 'intelTraceability', label: '情报溯源' },
+                                                        ...(selectedLog?.tag === 'KV联动' && selectedPermissions.includes('kv_linkage')
+                                                            ? [{ key: 'evidenceDetail', label: '取证详情' }]
+                                                            : []),
                                                     ]}
                                                 />
                                             )}
@@ -3561,6 +3670,9 @@ const ExternalLogs: React.FC = () => {
                                             {selectedLog?.intelHitSource === '本地告警' && localAlertDetailTab === 'intelTraceability' && (
                                                 <Empty description="暂无情报溯源内容" />
                                             )}
+                                            {selectedLog?.intelHitSource === '本地告警' && localAlertDetailTab === 'evidenceDetail' && (
+                                                renderForensicsDetails(selectedLog)
+                                            )}
                                         </Space>
                                     ),
                                 },
@@ -3568,55 +3680,7 @@ const ExternalLogs: React.FC = () => {
                                     key: 'evidenceDetail',
                                     label: '取证详情',
                                     children: (
-                                        <Space direction="vertical" style={{ width: '100%' }} size="large">
-                                            {selectedLog?.tag === 'KV联动' ? (
-                                                <>
-                                                    <Card title={
-                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                            <span>取证分析</span>
-                                                            <Button icon={<DownloadOutlined />}>下载报告</Button>
-                                                        </div>
-                                                    }>
-                                                        <Row gutter={24} align="middle">
-                                                            <Col span={4} style={{ paddingLeft: 0 }}>
-                                                                <img src="/images/取证.png" alt="取证" style={{ width: '103%', objectFit: 'contain' }} />
-                                                            </Col>
-                                                            <Col span={20}>
-                                                                <Descriptions column={1} size="small" layout="horizontal" bordered labelStyle={{ width: '120px', whiteSpace: 'nowrap' }}>
-                                                                    <Descriptions.Item label="受控主机">
-                                                                        {selectedLog?.controlledHost}
-                                                                    </Descriptions.Item>
-                                                                    <Descriptions.Item label="目标地址">
-                                                                        <Space>
-                                                                            <span>{selectedLog?.destinationIp || selectedLog?.externalDomain}</span>
-                                                                            <Tag color={selectedLog?.threatLevel === '高' ? 'red' : selectedLog?.threatLevel === '中' ? 'orange' : 'green'}>
-                                                                                {selectedLog?.threatLevel}
-                                                                            </Tag>
-                                                                        </Space>
-                                                                    </Descriptions.Item>
-                                                                    <Descriptions.Item label="威胁类型">
-                                                                        {selectedLog?.targetType}
-                                                                    </Descriptions.Item>
-                                                                    <Descriptions.Item label="取证配置">
-                                                                        {selectedLog?.hitConfig}
-                                                                    </Descriptions.Item>
-                                                                </Descriptions>
-                                                            </Col>
-                                                        </Row>
-                                                        <div style={{ marginTop: 16, padding: '8px 12px', background: '#f5f5f5', borderRadius: 4 }}>
-                                                            <div>{getCoreConclusion(selectedLog)}</div>
-                                                            <div style={{ marginTop: 8 }}>{getSuggestedAction(selectedLog)}</div>
-                                                            <div style={{ marginTop: 8 }}>
-                                                                <Typography.Text>
-                                                                    本次取证主机数量<span style={{ color: '#1890ff', fontWeight: 500 }}>2</span>个。
-                                                                </Typography.Text>
-                                                            </div>
-                                                        </div>
-                                                    </Card>
-                                                    <EvidenceFlowReactFlow />
-                                                </>
-                                            ) : <Empty description="暂无数据" />}
-                                        </Space>
+                                        renderForensicsDetails(selectedLog)
                                     ),
                                 }] : []),
                             ]}
