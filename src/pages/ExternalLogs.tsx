@@ -2482,7 +2482,7 @@ const ExternalLogs: React.FC = () => {
                                     <Form.Item name="controlledHost" style={{ marginBottom: 0 }}>
                                         <LabelInput
                                             label="受控主机"
-                                            placeholder="请输入受控主机"
+                                            placeholder="请输入受控主机，暂不支持IP段"
                                             allowClear
                                         />
                                     </Form.Item>
@@ -2500,7 +2500,7 @@ const ExternalLogs: React.FC = () => {
                                     <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
                                         <LabelInput
                                             label="目的IP"
-                                            placeholder="请输入目的IP"
+                                            placeholder="请输入目的IP，暂不支持IP段"
                                             allowClear
                                         />
                                     </Form.Item>
@@ -2629,7 +2629,6 @@ const ExternalLogs: React.FC = () => {
                                     title: '告警次数',
                                     dataIndex: 'alertCount',
                                     width: 100,
-                                    sorter: (a: CloudHitLog, b: CloudHitLog) => a.alertCount - b.alertCount,
                                 },
                                 {
                                     title: '操作',
