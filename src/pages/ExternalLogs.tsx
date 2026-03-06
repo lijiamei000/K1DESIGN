@@ -1419,6 +1419,56 @@ const ExternalLogs: React.FC = () => {
                 },
             },
             {
+                title: '受控主机',
+                dataIndex: 'controlledHost',
+                width: 280,
+                render: (ip: string) => {
+                    if (!ip) return '-';
+                    return (
+                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                            <Button
+                                type="link"
+                                style={{ padding: 0, minWidth: 32, marginRight: 8 }}
+                                icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    addToFavorites(ip, 'attack');
+                                }}
+                            />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                                <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
+                                    {ip}
+                                </Typography.Link>
+                                <Tag color="blue" bordered={false} style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
+                            </div>
+                        </div>
+                    );
+                },
+            },
+            {
+                title: (
+                    <Space size={4}>
+                        <span>外联目标</span>
+                        <Tooltip title="命中的威胁情报">
+                            <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+                        </Tooltip>
+                    </Space>
+                ),
+                dataIndex: 'externalTarget',
+                width: 250,
+                ellipsis: true,
+                render: (text: string) => (
+                    <Typography.Link
+                        copyable
+                        style={{ width: 230 }}
+                        ellipsis
+                        onClick={() => navigate(`/external-target-analysis?target=${encodeURIComponent(text)}`)}
+                    >
+                        {text}
+                    </Typography.Link>
+                )
+            },
+            {
                 title: '威胁类型',
                 dataIndex: 'targetTypes',
                 width: 200,
@@ -1497,56 +1547,6 @@ const ExternalLogs: React.FC = () => {
                         </Space>
                     );
                 },
-            },
-            {
-                title: '受控主机',
-                dataIndex: 'controlledHost',
-                width: 280,
-                render: (ip: string) => {
-                    if (!ip) return '-';
-                    return (
-                        <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                            <Button
-                                type="link"
-                                style={{ padding: 0, minWidth: 32, marginRight: 8 }}
-                                icon={favoriteIps.includes(ip) ? <StarFilled style={{ color: '#faad14' }} /> : <StarOutlined />}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    addToFavorites(ip, 'attack');
-                                }}
-                            />
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                                <Typography.Link onClick={() => navigate('/controlled-host')} copyable>
-                                    {ip}
-                                </Typography.Link>
-                                <Tag color="blue" bordered={false} style={{ whiteSpace: 'nowrap' }}>内部资产</Tag>
-                            </div>
-                        </div>
-                    );
-                },
-            },
-            {
-                title: (
-                    <Space size={4}>
-                        <span>外联目标</span>
-                        <Tooltip title="命中的威胁情报">
-                            <ExclamationCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
-                        </Tooltip>
-                    </Space>
-                ),
-                dataIndex: 'externalTarget',
-                width: 250,
-                ellipsis: true,
-                render: (text: string) => (
-                    <Typography.Link
-                        copyable
-                        style={{ width: 230 }}
-                        ellipsis
-                        onClick={() => navigate(`/external-target-analysis?target=${encodeURIComponent(text)}`)}
-                    >
-                        {text}
-                    </Typography.Link>
-                )
             },
             {
                 title: '外联次数',
@@ -2274,7 +2274,7 @@ const ExternalLogs: React.FC = () => {
                                 </Col>
                                 <Col span={6}>
                                     <Form.Item name="destinationIp" style={{ marginBottom: 0 }}>
-                                        <LabelInput label="目的IP" placeholder="请输入目的IP" allowClear />
+                                        <LabelInput label="下一跳DNS/目的IP" placeholder="请输入下一跳DNS/目的IP" allowClear />
                                     </Form.Item>
                                 </Col>
                                 <Col span={6}>
@@ -2851,7 +2851,13 @@ const ExternalLogs: React.FC = () => {
             <Drawer
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>本地告警</Typography.Title>
+                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>
+                            {selectedLog?.intelHitSource === '聚合分析'
+                                ? '聚合分析'
+                                : selectedLog?.intelHitSource === '云端命中'
+                                    ? '云端告警'
+                                    : '本地告警'}
+                        </Typography.Title>
                     </div>
                 }
                 placement="right"
@@ -3675,13 +3681,6 @@ const ExternalLogs: React.FC = () => {
                                         </Space>
                                     ),
                                 },
-                                ...(selectedLog?.intelHitSource !== '云端命中' && selectedLog?.intelHitSource !== '本地告警' && selectedPermissions.includes('kv_linkage') ? [{
-                                    key: 'evidenceDetail',
-                                    label: '取证详情',
-                                    children: (
-                                        renderForensicsDetails(selectedLog)
-                                    ),
-                                }] : []),
                             ]}
                         />
                     </>

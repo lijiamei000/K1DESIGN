@@ -2507,7 +2507,9 @@ const AttackLogs: React.FC = () => {
             <Drawer
                 title={
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>告警日志</Typography.Title>
+                        <Typography.Title level={4} style={{ margin: 0, fontSize: '18px' }}>
+                            {detailSourceTab === 'intelligence' ? '聚合分析' : '告警日志'}
+                        </Typography.Title>
                     </div>
                 }
                 placement="right"
