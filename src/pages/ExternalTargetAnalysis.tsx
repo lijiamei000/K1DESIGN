@@ -506,7 +506,7 @@ const ExternalTargetAnalysis: React.FC = () => {
                             <span>
                                 已选择{' '}
                                 <span style={{ color: '#1677ff', fontWeight: 700 }}>{selectedRowKeys.length}</span>
-                                {' '}项，总计：{' '}
+                                {' '}项，总计:{' '}
                                 <span style={{ color: '#1677ff', fontWeight: 700 }}>{mockData.length}</span>
                                 {' '}项，单次导出最大限制为 50 万条
                             </span>
