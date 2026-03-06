@@ -310,7 +310,7 @@ const ExternalPathVisualization: React.FC<ExternalPathVisualizationProps> = ({
                             在本次外联链路中，共计外联<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，失陷外联<Typography.Text strong> 33次 </Typography.Text>。
                         </Typography.Paragraph>
                         <Typography.Paragraph style={{ marginBottom: 0 }}>
-                            我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等。均被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供相关的证据链信息。
+                            我方资产共计对此目标外联<Typography.Text strong style={{ color: '#ff4d4f' }}> 156 </Typography.Text>次，其外联类型包括<Typography.Text strong> 僵尸网络、矿池 </Typography.Text>等，且提供相关的证据链信息。
                         </Typography.Paragraph>
                     </div>
                 </div>

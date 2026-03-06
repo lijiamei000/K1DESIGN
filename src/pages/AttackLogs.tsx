@@ -2276,7 +2276,7 @@ const AttackLogs: React.FC = () => {
                                 在本次攻击链路中，共计攻击<Typography.Text strong> 143次</Typography.Text> ，其中尝试行为<Typography.Text strong> 34次 </Typography.Text>，未知行为<Typography.Text strong> 76次 </Typography.Text>，成功攻击<Typography.Text strong> 33次 </Typography.Text>。
                             </Typography.Paragraph>
                             <Typography.Paragraph style={{ marginBottom: '8px' }}>
-                                此IP最近攻击我方资产共计<Typography.Text strong style={{ color: '#ff4d4f' }}> 1023 </Typography.Text>次，其攻击行为偏好<Typography.Text strong> 命令注入，反序列化漏洞 </Typography.Text>等。均已被<Typography.Text strong style={{ color: '#ff4d4f' }}> K01发现并证实 </Typography.Text>，且提供完整的证据链信息。针对<Typography.Text strong> {selectedLog?.attackIp} </Typography.Text>建议处置为加入黑名单，建议时间为<Typography.Text strong style={{ color: '#ff4d4f' }}> 1个月 </Typography.Text>。
+                                此IP最近攻击我方资产共计<Typography.Text strong style={{ color: '#ff4d4f' }}> 1023 </Typography.Text>次，其攻击行为偏好<Typography.Text strong> 命令注入，反序列化漏洞 </Typography.Text>等，且提供完整的证据链信息。针对<Typography.Text strong> {selectedLog?.attackIp} </Typography.Text>建议处置为加入黑名单，建议时间为<Typography.Text strong style={{ color: '#ff4d4f' }}> 1个月 </Typography.Text>。
                             </Typography.Paragraph>
                         </div>
                     </>
