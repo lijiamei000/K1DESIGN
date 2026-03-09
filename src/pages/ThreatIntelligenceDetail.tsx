@@ -7,7 +7,7 @@ import { US, CN, GB, FR, DE, RU } from 'country-flag-icons/react/3x2';
 import LabelInput from '@/components/LabelInput';
 import LabelTextArea from '@/components/LabelTextArea';
 import type { UploadFile, UploadProps } from 'antd';
-import { RiFileCopyLine, RiFullscreenLine, RiMicroscopeLine, RiFileTextLine } from "@remixicon/react";
+import { RiFileCopyLine, RiFullscreenLine, RiMicroscopeLine, RiFileTextLine, RiAlbumLine } from "@remixicon/react";
 import { ReactFlow, Controls, Background, MarkerType, Handle, Position, NodeProps, BackgroundVariant } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -2590,7 +2590,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             vendorPulseStatus === 'inactive' ? '失活' :
                                                 vendorPulseStatus === 'managed' ? '被安全机构托管' :
                                                     '未知';
-                                    const showJudgementRibbon = Math.random() > 0.5;
+                                    const showJudgedBadge = Math.random() > 0.5;
 
                                     return (
                                         <div key={vendor.name} style={{
@@ -2604,46 +2604,33 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                     style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'visible', position: 'relative' }}
                                                     styles={{ body: { padding: '16px', overflow: 'visible' } }}
                                                 >
-                                                    {showJudgementRibbon && (
-                                                        <>
-                                                            <div
-                                                                style={{
-                                                                    position: 'absolute',
-                                                                    top: 0,
-                                                                    left: 0,
-                                                                    width: 44,
-                                                                    height: 44,
-                                                                    borderTopLeftRadius: 8,
-                                                                    overflow: 'hidden',
-                                                                    background: 'linear-gradient(135deg, #f0f5ff 0 50%, transparent 50% 100%)',
-                                                                    zIndex: 2,
-                                                                    pointerEvents: 'none'
-                                                                }}
-                                                            />
-                                                            <div
-                                                                style={{
-                                                                    position: 'absolute',
-                                                                    top: 22,
-                                                                    left: 1,
-                                                                    transform: 'rotate(-45deg)',
-                                                                    transformOrigin: 'left top',
-                                                                    color: '#2f54eb',
-                                                                    fontSize: 9,
-                                                                    lineHeight: 1,
-                                                                    zIndex: 3,
-                                                                    pointerEvents: 'none',
-                                                                    fontWeight: 700
-                                                                }}
-                                                            >
-                                                                已研判
-                                                            </div>
-                                                        </>
-                                                    )}
                                                     {/* 标题区域 */}
                                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                             <img src={vendor.logo} alt={vendor.name} style={{ width: 32, height: 32 }} />
                                                             <span style={{ fontSize: 16, fontWeight: 500, color: '#262626' }}>{vendor.name}</span>
+                                                            {showJudgedBadge && (
+                                                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', marginLeft: '4px', width: 36, height: 36 }}>
+                                                                    <RiAlbumLine size={24} color="#1890ff" />
+                                                                    <RiAlbumLine size={16} color="#1890ff" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }} />
+                                                                    <span style={{
+                                                                        position: 'absolute',
+                                                                        fontSize: '8px',
+                                                                        color: '#1890ff',
+                                                                        fontWeight: 600,
+                                                                        transform: 'rotate(15deg) translate(-50%, -50%)',
+                                                                        whiteSpace: 'nowrap',
+                                                                        top: 'calc(50% + 3px)',
+                                                                        left: 'calc(50% - 1px)',
+                                                                        transformOrigin: 'center center',
+                                                                        backgroundColor: '#fff',
+                                                                        padding: '0 1px',
+                                                                        lineHeight: 1,
+                                                                        borderRadius: '2px',
+                                                                        zIndex: 1
+                                                                    }}>已研判</span>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                             {/* 攻击类型tag */}
