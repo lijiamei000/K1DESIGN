@@ -482,7 +482,7 @@ const AttackedIpAnalysis: React.FC = () => {
                     </Button>
                 </Space>
                 <Alert
-                    message="基于攻击监测日志，对被攻击IP每日记录进行分析"
+                    message="基于攻击监测日志，对被攻击IP每日记录进行分析。"
                     type="info"
                     showIcon
                     closable

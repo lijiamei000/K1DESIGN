@@ -424,7 +424,7 @@ const ControlledHostAnalysis: React.FC = () => {
                     </Button>
                 </Space>
                 <Alert
-                    message="基于外联检测日志，对受控主机每日记录进行分析"
+                    message="基于外联检测日志，对受控主机每日记录进行分析。"
                     type="info"
                     showIcon
                     closable
