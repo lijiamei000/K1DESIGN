@@ -1748,6 +1748,39 @@ const AttackLogs: React.FC = () => {
         setAlertFilterValues({});
     };
 
+    // 清空全部聚合分析数据
+    const handleClearIntelligence = () => {
+        Modal.confirm({
+            title: '确认清空',
+            icon: <ExclamationCircleOutlined />,
+            content: '是否清空全部聚合分析数据？此操作不可恢复。',
+            okText: '确认清空',
+            okType: 'primary',
+            cancelText: '取消',
+            onOk() {
+                setMockData([]);
+                message.success('聚合分析数据已清空');
+            },
+        });
+    };
+
+    // 清空全部告警日志数据
+    const handleClearAlert = () => {
+        Modal.confirm({
+            title: '确认清空',
+            icon: <ExclamationCircleOutlined />,
+            content: '是否清空全部告警日志数据？此操作不可恢复。',
+            okText: '确认清空',
+            okType: 'primary',
+            cancelText: '取消',
+            onOk() {
+                setMockData([]);
+                setAlertSelectedRows([]);
+                message.success('告警日志数据已清空');
+            },
+        });
+    };
+
     const saveToLocalStorage = (filters: SavedFilter[]) => {
         localStorage.setItem('attackLogsSavedFilters', JSON.stringify(filters));
         setSavedFilters(filters);
@@ -2330,7 +2363,7 @@ const AttackLogs: React.FC = () => {
                     <>
                         {renderFilterForm()}
                         <div style={{ marginBottom: 16 }}>
-                            <Button icon={<DeleteOutlined />} onClick={handleReset}>
+                            <Button icon={<DeleteOutlined />} onClick={handleClearIntelligence}>
                                 清空
                             </Button>
                         </div>
@@ -2362,7 +2395,7 @@ const AttackLogs: React.FC = () => {
                                 <Button icon={<ExportOutlined />}>
                                     导出
                                 </Button>
-                                <Button icon={<DeleteOutlined />} onClick={() => setAlertSelectedRows([])}>
+                                <Button icon={<DeleteOutlined />} onClick={handleClearAlert}>
                                     清空
                                 </Button>
                             </Space>

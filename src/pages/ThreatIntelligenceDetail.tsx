@@ -191,6 +191,15 @@ const ThreatIntelligenceDetail: React.FC = () => {
     const [whoisLoading, setWhoisLoading] = useState(false);
     const [subdomainsLoading, setSubdomainsLoading] = useState(false);
 
+    // 模拟超时状态 - 当搜索 2.2.2.2 时启用
+    const [isSimulatingTimeout, setIsSimulatingTimeout] = useState(false);
+    // 超时后显示空数据
+    const [showEmptyData, setShowEmptyData] = useState(false);
+    // 基础信息卡片加载状态
+    const [basicInfoLoading, setBasicInfoLoading] = useState(false);
+    // 攻击者画像加载状态
+    const [attackPortraitLoading, setAttackPortraitLoading] = useState(false);
+
     const [communicationModalVisible, setCommunicationModalVisible] = useState(false);
     const [currentVendor] = useState<string>('');
     const [virusFamilyModalVisible, setVirusFamilyModalVisible] = useState(false);
@@ -378,6 +387,90 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         }
     }, [queryType, inputType]);
 
+    // 模拟 2.2.2.2 查询超时效果
+    useEffect(() => {
+        if (query === '2.2.2.2') {
+            // 设置为模拟超时模式
+            setIsSimulatingTimeout(true);
+            setShowEmptyData(false);
+
+            // 设置所有 loading 状态为 true
+            setAttackTraceLoading(true);
+            setExternalTraceLoading(true);
+            setFingerprintLoading(true);
+            setPortsLoading(true);
+            setSameSegmentLoading(true);
+            setReverseDomainLoading(true);
+            setDnsRecordsLoading(true);
+            setWhoisLoading(true);
+            setSubdomainsLoading(true);
+            setIocInfoLoading(true);
+            setBasicInfoLoading(true);
+            setAttackPortraitLoading(true);
+
+            // 设置所有厂商 loading 状态为 true
+            setVendorLoadingStates({
+                '公安一所': true,
+                '奇安信': true,
+                '华为情报': true,
+                '腾讯': true,
+                '360': true,
+                '绿盟': true,
+                '阿里云': true,
+                '知道创宇': true
+            });
+
+            // 10秒后显示超时提示，清空 loading 状态，显示空内容
+            const timeoutTimer = setTimeout(() => {
+                message.error('查询超时');
+                setShowEmptyData(true);
+                // 清除所有 loading 状态
+                setAttackTraceLoading(false);
+                setExternalTraceLoading(false);
+                setFingerprintLoading(false);
+                setPortsLoading(false);
+                setSameSegmentLoading(false);
+                setReverseDomainLoading(false);
+                setDnsRecordsLoading(false);
+                setWhoisLoading(false);
+                setSubdomainsLoading(false);
+                setIocInfoLoading(false);
+                setBasicInfoLoading(false);
+                setAttackPortraitLoading(false);
+                setVendorLoadingStates({
+                    '公安一所': false,
+                    '奇安信': false,
+                    '华为情报': false,
+                    '腾讯': false,
+                    '360': false,
+                    '绿盟': false,
+                    '阿里云': false,
+                    '知道创宇': false
+                });
+            }, 10000);
+
+            return () => {
+                clearTimeout(timeoutTimer);
+            };
+        } else {
+            setIsSimulatingTimeout(false);
+            setShowEmptyData(false);
+            setBasicInfoLoading(false);
+            setAttackPortraitLoading(false);
+            // 重置所有其他 loading 状态
+            setAttackTraceLoading(false);
+            setExternalTraceLoading(false);
+            setFingerprintLoading(false);
+            setPortsLoading(false);
+            setSameSegmentLoading(false);
+            setReverseDomainLoading(false);
+            setDnsRecordsLoading(false);
+            setWhoisLoading(false);
+            setSubdomainsLoading(false);
+            setIocInfoLoading(false);
+        }
+    }, [query]);
+
     // 移除了设置饼图初始状态的 useEffect，因为已经在 useState 初始化时设置
 
 
@@ -385,6 +478,9 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
 
     // 控制多源威胁情报厂商的loading状态
     useEffect(() => {
+        // 如果正在模拟超时，不执行正常的数据加载
+        if (isSimulatingTimeout) return;
+
         const timers: NodeJS.Timeout[] = [];
 
         // 统一使用相同的厂商列表
@@ -403,9 +499,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         return () => {
             timers.forEach(timer => clearTimeout(timer));
         };
-    }, []);
+    }, [isSimulatingTimeout]);
 
     useEffect(() => {
+        if (isSimulatingTimeout) return;
         if (relatedInfoTabKey === 'externalTrace') {
             setExternalTraceLoading(true);
             const timer = setTimeout(() => {
@@ -413,9 +510,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
             }, 1000);
             return () => clearTimeout(timer);
         }
-    }, [relatedInfoTabKey]);
+    }, [relatedInfoTabKey, isSimulatingTimeout]);
 
     useEffect(() => {
+        if (isSimulatingTimeout) return;
         if (activeTabKey === 'attackTrace') {
             setAttackTraceLoading(true);
             const timer = setTimeout(() => {
@@ -479,16 +577,17 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
             }, 1000);
             return () => clearTimeout(timer);
         }
-    }, [activeTabKey]);
+    }, [activeTabKey, isSimulatingTimeout]);
 
     // 控制IOC信息的loading状态
     useEffect(() => {
+        if (isSimulatingTimeout) return;
         const timer = setTimeout(() => {
             setIocInfoLoading(false);
         }, 2500); // 2.5秒后显示内容
 
         return () => clearTimeout(timer);
-    }, []);
+    }, [isSimulatingTimeout]);
 
     const handleTabChange = (key: string) => {
         setActiveTabKey(key);
@@ -1642,6 +1741,10 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
 
     // 动态生成攻击画像的nodes和edges
     const { attackNodes, attackEdges } = useMemo(() => {
+        // 如果超时显示空数据，返回空的 nodes 和 edges
+        if (showEmptyData) {
+            return { attackNodes: [], attackEdges: [] };
+        }
         const nodes: any[] = [];
         const edges: any[] = [];
 
@@ -2048,11 +2151,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
         });
 
         return { attackNodes: nodes, attackEdges: edges };
-    }, [expandedNodes, expandedSubNodes, attackPortraitMockData]);
+    }, [expandedNodes, expandedSubNodes, attackPortraitMockData, showEmptyData]);
 
     // 根据查询类型获取厂商列表
     const getVendorsByQueryType = () => {
-        return [
+        const vendors = [
             {
                 name: '公安一所',
                 logo: '/images/公安一所.png',
@@ -2150,6 +2253,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 sampleCount: 4
             }
         ];
+        return vendors;
     };
 
     // 病毒家族详细信息数据
@@ -2302,6 +2406,24 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 {/* 威胁情报概览卡片 */}
                 <Col span={24}>
                     <Card style={{ overflow: 'visible', position: 'relative' }}>
+                        {basicInfoLoading && (
+                            <div style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                                backdropFilter: 'blur(4px)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                zIndex: 10,
+                                borderRadius: '8px'
+                            }}>
+                                <WaveLoading size={12} color="#1890ff" />
+                            </div>
+                        )}
                         <Row gutter={24} align="top">
                             {/* 左侧 - 固定宽度186px */}
                             <Col flex="0 0 186px" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 8 }}>
@@ -2310,7 +2432,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     alt="威胁状态"
                                     style={{ width: '100%', height: 'auto', maxWidth: '186px' }}
                                 />
-                                <div style={{ fontSize: 24, color: '#666', fontWeight: 500, marginTop: 12 }}>2/7</div>
+                                <div style={{ fontSize: 24, color: '#666', fontWeight: 500, marginTop: 12 }}>{showEmptyData ? '-' : '2/7'}</div>
                             </Col>
 
                             {/* 中间 - 根据inputType调整宽度 */}
@@ -2366,7 +2488,9 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     </Button>
                                 </div>
                                 <div style={{ fontSize: 14, color: '#666', marginBottom: 12 }}>
-                                    {(() => {
+                                    {showEmptyData ? (
+                                        <span>7家情报源综合分析：- 家 判定恶意 | - 家 判定安全 | - 家 判定未知</span>
+                                    ) : (() => {
                                         // 生成三个随机数，总和为7
                                         const malicious = Math.floor(Math.random() * 8); // 0-7
                                         const safe = Math.floor(Math.random() * (8 - malicious)); // 0到(7-malicious)
@@ -2380,7 +2504,15 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                     })()}
                                 </div>
                                 <div style={{ marginBottom: 16 }}>
-                                    {(() => {
+                                    {showEmptyData ? (
+                                        <Space size={8}>
+                                            <Tag color="default" style={{ color: '#999', borderColor: '#d9d9d9' }}>受控外联</Tag>
+                                            <Tag color="default" style={{ color: '#999', borderColor: '#d9d9d9' }}>正向攻击</Tag>
+                                            <Tag color="default" style={{ color: '#999', borderColor: '#d9d9d9' }}>本地黑名单</Tag>
+                                            <Tag color="default" style={{ color: '#999', borderColor: '#d9d9d9' }}>本地白名单</Tag>
+                                            <Tag color="default" style={{ color: '#999', borderColor: '#d9d9d9' }}>私有情报</Tag>
+                                        </Space>
+                                    ) : (() => {
                                         // 随机决定哪些标签是激活状态
                                         const tags = [
                                             { label: '受控外联', active: Math.random() > 0.5 },
@@ -2424,31 +2556,31 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>注册时间：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>2023-01-15 10:30:00</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : '2023-01-15 10:30:00'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>过期时间：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>2024-01-15 10:30:00</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : '2024-01-15 10:30:00'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>域名注册商：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>阿里云</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : '阿里云'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>域名服务器：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>ns3.4cun.com; ns4.4cun.com</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : 'ns3.4cun.com; ns4.4cun.com'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>域名注册邮箱：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>admin@example.com</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : 'admin@example.com'}</span>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -2467,31 +2599,31 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>归属地：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>中国 北京</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : '中国 北京'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>经纬度：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>116.4074, 39.9042</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : '116.4074, 39.9042'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>ASN：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>AS4134 China Telecom</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : 'AS4134 China Telecom'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>运营商：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>中国电信</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : '中国电信'}</span>
                                                 </div>
                                             </Col>
                                             <Col span={8}>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <span style={{ color: '#8c8c8c', fontSize: 14, whiteSpace: 'nowrap' }}>资产标签：</span>
-                                                    <span style={{ color: '#262626', fontSize: 14 }}>Web服务器, 数据库</span>
+                                                    <span style={{ color: '#262626', fontSize: 14 }}>{showEmptyData ? '-' : 'Web服务器, 数据库'}</span>
                                                 </div>
                                             </Col>
                                         </Row>
@@ -2649,7 +2781,11 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                 );
                                                             })()}
                                                             {/* 威胁等级tag */}
-                                                            {vendor.threatLevel === 'unknown' ? (
+                                                            {showEmptyData ? (
+                                                                <Tag color="default" style={{ fontSize: '12px', padding: '2px 6px' }}>
+                                                                    -
+                                                                </Tag>
+                                                            ) : vendor.threatLevel === 'unknown' ? (
                                                                 <>
                                                                     <Tag color="default" style={{ fontSize: '12px', padding: '2px 6px' }}>
                                                                         未知
@@ -2773,12 +2909,12 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                     style={{
                                                                         fontSize: '12px',
                                                                         padding: '2px 6px',
-                                                                        backgroundColor: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '#ff0000' : vendor.threatLevel === 'green' ? '#52c41a' : undefined,
-                                                                        color: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' || vendor.threatLevel === 'green' ? '#fff' : undefined,
-                                                                        border: vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '1px solid #ff0000' : vendor.threatLevel === 'green' ? '1px solid #52c41a' : undefined
+                                                                        backgroundColor: showEmptyData ? undefined : (vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '#ff0000' : vendor.threatLevel === 'green' ? '#52c41a' : undefined),
+                                                                        color: showEmptyData ? undefined : (vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' || vendor.threatLevel === 'green' ? '#fff' : undefined),
+                                                                        border: showEmptyData ? undefined : (vendor.threatLevel === 'red' || vendor.threatLevel === 'orange' ? '1px solid #ff0000' : vendor.threatLevel === 'green' ? '1px solid #52c41a' : undefined)
                                                                     }}
                                                                 >
-                                                                    {vendor.threatLevel === 'red' ? '恶意' : vendor.threatLevel === 'orange' ? '恶意' : vendor.threatLevel === 'green' ? '安全' : '安全'}
+                                                                    {showEmptyData ? '-' : (vendor.threatLevel === 'red' ? '恶意' : vendor.threatLevel === 'orange' ? '恶意' : vendor.threatLevel === 'green' ? '安全' : '安全')}
                                                                 </Tag>
                                                             )}
                                                         </div>
@@ -2788,14 +2924,14 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
                                                             <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>威胁类型</span>
                                                             <span style={{ fontSize: 14, color: '#262626' }}>
-                                                                {vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击'}
+                                                                {showEmptyData || vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击'}
                                                             </span>
                                                         </div>
 
                                                         {/* 病毒家族 */}
                                                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
                                                             <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>病毒家族</span>
-                                                            {vendor.threatLevel === 'unknown' ? (
+                                                            {showEmptyData || vendor.threatLevel === 'unknown' ? (
                                                                 <span style={{ fontSize: 14, color: '#262626' }}>-</span>
                                                             ) : (
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', flex: 1, maxWidth: 'calc(100% - 72px)' }}>
@@ -2844,7 +2980,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         {/* 情报标签 */}
                                                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
                                                             <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>情报标签</span>
-                                                            {vendor.threatLevel === 'unknown' ? (
+                                                            {showEmptyData || vendor.threatLevel === 'unknown' ? (
                                                                 <span style={{ fontSize: 14, color: '#262626' }}>-</span>
                                                             ) : (
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflow: 'hidden', flex: 1, maxWidth: 'calc(100% - 10px)' }}>
@@ -2876,7 +3012,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                         {/* 存活状态 */}
                                                         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 0' }}>
                                                             <span style={{ fontSize: 14, color: '#8c8c8c', fontWeight: 500, minWidth: '60px' }}>存活状态</span>
-                                                            <span style={{ fontSize: 14, color: '#262626' }}>{vendorPulseStatusText}</span>
+                                                            <span style={{ fontSize: 14, color: '#262626' }}>{showEmptyData ? '-' : vendorPulseStatusText}</span>
                                                         </div>
                                                     </div>
 
@@ -2907,27 +3043,27 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         key: vendor.name,
                                         vendor: vendor.name,
                                         logo: vendor.logo,
-                                        pulseStatus: vendorPulseStatus,
-                                        microscopeStatus: vendorMicroscopeStatus,
-                                        intelType: vendor.threatLevel === 'unknown' ? '未知' : (vendor.threatLevel === 'green' ? '安全' : '恶意'),
-                                        threatLevel: vendor.threatLevel === 'unknown' ? '-' : vendor.threatLevel,
-                                        confidenceLevel: vendor.confidenceLevel,
-                                        threatType: vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击',
-                                        virusFamily: vendor.virusFamily === '--' ? '-' : vendor.virusFamily,
-                                        intelTags: vendor.threatLevel === 'unknown' ? [] : [
+                                        pulseStatus: showEmptyData ? 'unknown' : vendorPulseStatus,
+                                        microscopeStatus: showEmptyData ? false : vendorMicroscopeStatus,
+                                        intelType: showEmptyData ? '-' : (vendor.threatLevel === 'unknown' ? '未知' : (vendor.threatLevel === 'green' ? '安全' : '恶意')),
+                                        threatLevel: showEmptyData ? '-' : (vendor.threatLevel === 'unknown' ? '-' : vendor.threatLevel),
+                                        confidenceLevel: showEmptyData ? 0 : vendor.confidenceLevel,
+                                        threatType: showEmptyData ? '-' : (vendor.threatLevel === 'unknown' ? '-' : 'DDoS攻击'),
+                                        virusFamily: showEmptyData ? '-' : (vendor.virusFamily === '--' ? '-' : vendor.virusFamily),
+                                        intelTags: showEmptyData ? [] : (vendor.threatLevel === 'unknown' ? [] : [
                                             { label: 'APT组织', type: 'geekblue' },
                                             { label: 'C2服务器', type: 'geekblue' },
                                             { label: '僵尸网络', type: 'geekblue' },
                                             { label: '钓鱼网站', type: 'geekblue' },
                                             { label: '恶意域名', type: 'geekblue' },
                                             { label: '远控木马', type: 'geekblue' }
-                                        ],
-                                        protocol: vendor.threatLevel === 'unknown' ? '-' : 'HTTP',
-                                        affectedSystem: vendor.threatLevel === 'unknown' ? '-' : ['Windows 10', 'Windows Server 2016', 'Linux Ubuntu 20.04'],
-                                        remoteControlType: vendor.threatLevel === 'unknown' ? '-' : 'C2通信',
-                                        lastActiveTime: vendor.lastSeen === '--' ? '-' : vendor.lastSeen,
-                                        firstSeenTime: vendor.firstSeen === '--' ? '-' : vendor.firstSeen,
-                                        relatedInfo: vendor.sampleCount
+                                        ]),
+                                        protocol: showEmptyData ? '-' : (vendor.threatLevel === 'unknown' ? '-' : 'HTTP'),
+                                        affectedSystem: showEmptyData ? '-' : (vendor.threatLevel === 'unknown' ? '-' : ['Windows 10', 'Windows Server 2016', 'Linux Ubuntu 20.04']),
+                                        remoteControlType: showEmptyData ? '-' : (vendor.threatLevel === 'unknown' ? '-' : 'C2通信'),
+                                        lastActiveTime: showEmptyData ? '-' : (vendor.lastSeen === '--' ? '-' : vendor.lastSeen),
+                                        firstSeenTime: showEmptyData ? '-' : (vendor.firstSeen === '--' ? '-' : vendor.firstSeen),
+                                        relatedInfo: showEmptyData ? 0 : vendor.sampleCount
                                     };
                                 })}
                                 columns={[
@@ -3375,8 +3511,26 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 <Col span={24}>
                     <Card
                         title="攻击者画像"
-                        style={{ borderRadius: 8, overflow: 'visible' }}
+                        style={{ borderRadius: 8, overflow: 'visible', position: 'relative' }}
                     >
+                        {attackPortraitLoading && (
+                            <div style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                                backdropFilter: 'blur(4px)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                zIndex: 10,
+                                borderRadius: '8px'
+                            }}>
+                                <WaveLoading size={12} color="#1890ff" />
+                            </div>
+                        )}
                         <style dangerouslySetInnerHTML={{ __html: attackPortraitStyles }} />
                         <div style={{
                             width: '100%',
@@ -3433,7 +3587,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
             >
                 <Table
                     pagination={false}
-                    dataSource={vendorSamples[currentVendor]}
+                    dataSource={vendorSamples[currentVendor] || []}
                     columns={[
                         { title: '样本Hash', dataIndex: 'hash', key: 'hash', ellipsis: true }
                     ]}
@@ -3544,7 +3698,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                             <p className="ant-upload-drag-icon"><InboxOutlined /></p>
                             <p className="ant-upload-text">上传附件</p>
                             <p className="ant-upload-hint" style={{ color: '#999', fontSize: 12, paddingLeft: 16, paddingRight: 16 }}>
-                                支持png、jpg、jpeg、gif、pdf、docx、doc格式，最多上传5个文件，单个文件不超过5MB。
+                                支持png、jpg、jpeg、gif、pdf、docx、doc格式，最多上传4个文件，单个文件不超过4MB。
                             </p>
                         </Upload.Dragger>
                     </Form.Item>
@@ -3581,7 +3735,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                 width={600}
             >
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    {vendorThreatTypes['奇安信'].map((type, index) => (
+                    {(vendorThreatTypes['奇安信'] || []).map((type, index) => (
                         <Tag key={index} color="volcano" style={{ margin: 0, padding: '4px 8px' }}>
                             {type}
                         </Tag>
