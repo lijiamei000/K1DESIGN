@@ -1005,7 +1005,7 @@ const ThreatIntelligenceDetail: React.FC = () => {
                                 paddingLeft: 16,
                                 paddingRight: 16
                             }}>
-                                支持png、jpg、jpeg、gif、pdf、docx、doc格式，最多上传4个文件，单个文件不超过4MB。
+                                支持png、jpg、jpeg、gif、pdf、docx、doc格式，最多上传5个文件，单个文件不超过5MB。
                             </p>
                         </Upload.Dragger>
                     </Form.Item>

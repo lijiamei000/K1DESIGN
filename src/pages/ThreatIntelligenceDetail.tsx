@@ -8,6 +8,23 @@ import LabelInput from '@/components/LabelInput';
 import LabelTextArea from '@/components/LabelTextArea';
 import type { UploadFile, UploadProps } from 'antd';
 import { RiFileCopyLine, RiFullscreenLine, RiMicroscopeLine, RiFileTextLine, RiAlbumLine } from "@remixicon/react";
+
+// 渐变火苗图标组件
+const FireIcon: React.FC<{ size?: number }> = ({ size = 12 }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <defs>
+            <linearGradient id="fireGradient" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stopColor="#ff0000" />
+                <stop offset="50%" stopColor="#ff4500" />
+                <stop offset="100%" stopColor="#ffa500" />
+            </linearGradient>
+        </defs>
+        <path
+            d="M12 2C10.5 5 8 8 8 11C8 13.5 9.5 15.5 12 16C11 14.5 11 13 12 12C13 13 14.5 14 14.5 16C14.5 19 12 22 12 22C12 22 19 18 19 11C19 7 15 3 12 2ZM7 11C7 9 8 7 9 6C6 7 3 9 3 13C3 17 7 20 7 20C7 20 6 17 6 15C6 13.5 6.5 12 7 11Z"
+            fill="url(#fireGradient)"
+        />
+    </svg>
+);
 import { ReactFlow, Controls, Background, MarkerType, Handle, Position, NodeProps, BackgroundVariant } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -2856,6 +2873,22 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                         <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>操作系统暴力破解攻击</td>
                                                                                         <td style={{ padding: '8px 12px' }}>
                                                                                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                                                                <Tooltip title="热点">
+                                                                                                    <Tag
+                                                                                                        style={{
+                                                                                                            fontSize: '11px',
+                                                                                                            padding: '2px 4px',
+                                                                                                            display: 'flex',
+                                                                                                            alignItems: 'center',
+                                                                                                            justifyContent: 'center',
+                                                                                                            cursor: 'pointer',
+                                                                                                            backgroundColor: '#f0f5ff',
+                                                                                                            border: 'none'
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        <FireIcon size={10} />
+                                                                                                    </Tag>
+                                                                                                </Tooltip>
                                                                                                 <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
                                                                                                     恶意IP
                                                                                                 </Tag>
@@ -2870,6 +2903,22 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                         <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>恶意软件</td>
                                                                                         <td style={{ padding: '8px 12px' }}>
                                                                                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                                                                <Tooltip title="热点">
+                                                                                                    <Tag
+                                                                                                        style={{
+                                                                                                            fontSize: '11px',
+                                                                                                            padding: '2px 4px',
+                                                                                                            display: 'flex',
+                                                                                                            alignItems: 'center',
+                                                                                                            justifyContent: 'center',
+                                                                                                            cursor: 'pointer',
+                                                                                                            backgroundColor: '#f0f5ff',
+                                                                                                            border: 'none'
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        <FireIcon size={10} />
+                                                                                                    </Tag>
+                                                                                                </Tooltip>
                                                                                                 <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
                                                                                                     可疑域名
                                                                                                 </Tag>
@@ -2887,6 +2936,22 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                                                                         <td style={{ padding: '8px 12px', color: '#262626', width: '110px', verticalAlign: 'top' }}>钓鱼攻击</td>
                                                                                         <td style={{ padding: '8px 12px' }}>
                                                                                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                                                                                                <Tooltip title="热点">
+                                                                                                    <Tag
+                                                                                                        style={{
+                                                                                                            fontSize: '11px',
+                                                                                                            padding: '2px 4px',
+                                                                                                            display: 'flex',
+                                                                                                            alignItems: 'center',
+                                                                                                            justifyContent: 'center',
+                                                                                                            cursor: 'pointer',
+                                                                                                            backgroundColor: '#f0f5ff',
+                                                                                                            border: 'none'
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        <FireIcon size={10} />
+                                                                                                    </Tag>
+                                                                                                </Tooltip>
                                                                                                 <Tag color="default" style={{ fontSize: '11px', padding: '1px 4px' }}>
                                                                                                     钓鱼网站
                                                                                                 </Tag>
@@ -2993,6 +3058,22 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
 
                                                                         return (
                                                                             <>
+                                                                                {/* 火苗icon标签 */}
+                                                                                <Tooltip title="热点">
+                                                                                    <Tag
+                                                                                        color="geekblue"
+                                                                                        bordered={false}
+                                                                                        style={{
+                                                                                            padding: '2px 6px',
+                                                                                            display: 'flex',
+                                                                                            alignItems: 'center',
+                                                                                            justifyContent: 'center',
+                                                                                            cursor: 'pointer'
+                                                                                        }}
+                                                                                    >
+                                                                                        <FireIcon size={12} />
+                                                                                    </Tag>
+                                                                                </Tooltip>
                                                                                 {visibleTags.map((tag, index) => (
                                                                                     <Tag key={index} color="geekblue" bordered={false}>
                                                                                         {tag}
@@ -3181,11 +3262,36 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                                         width: 350,
                                         render: (tags: Array<{ label: string; type: string }>) => {
                                             if (tags.length === 0) return '-';
+                                            const maxVisible = 4;
+                                            const visibleTags = tags.slice(0, maxVisible);
+                                            const hiddenCount = tags.length - maxVisible;
                                             return (
-                                                <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap' }}>
-                                                    {tags.map((tag, index) => (
+                                                <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap', alignItems: 'center' }}>
+                                                    {/* 火苗icon标签 */}
+                                                    <Tooltip title="热点">
+                                                        <Tag
+                                                            color="geekblue"
+                                                            bordered={false}
+                                                            style={{
+                                                                marginRight: 0,
+                                                                padding: '2px 6px',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                cursor: 'pointer'
+                                                            }}
+                                                        >
+                                                            <FireIcon size={12} />
+                                                        </Tag>
+                                                    </Tooltip>
+                                                    {visibleTags.map((tag, index) => (
                                                         <Tag key={index} color="geekblue" bordered={false} style={{ marginRight: 0 }}>{tag.label}</Tag>
                                                     ))}
+                                                    {hiddenCount > 0 && (
+                                                        <Tag color="geekblue" bordered={false} style={{ marginRight: 0 }}>
+                                                            +{hiddenCount}
+                                                        </Tag>
+                                                    )}
                                                 </div>
                                             );
                                         }
@@ -3698,7 +3804,7 @@ TechniqueRefer: ${currentEvidence.TechniqueRefer}`;
                             <p className="ant-upload-drag-icon"><InboxOutlined /></p>
                             <p className="ant-upload-text">上传附件</p>
                             <p className="ant-upload-hint" style={{ color: '#999', fontSize: 12, paddingLeft: 16, paddingRight: 16 }}>
-                                支持png、jpg、jpeg、gif、pdf、docx、doc格式，最多上传4个文件，单个文件不超过4MB。
+                                支持png、jpg、jpeg、gif、pdf、docx、doc格式，最多上传5个文件，单个文件不超过5MB。
                             </p>
                         </Upload.Dragger>
                     </Form.Item>
